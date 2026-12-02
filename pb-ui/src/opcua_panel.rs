@@ -1052,7 +1052,7 @@ fn labeled_text(ui: &mut egui::Ui, label: &str, value: &mut String, p: &ThemePal
             .add(
                 egui::TextEdit::singleline(value)
                     .desired_width(w)
-                    .margin(egui::Margin::symmetric(6.0, 3.0)),
+                    .margin(egui::Margin::symmetric(6, 3)),
             )
             .changed();
     });
@@ -1074,7 +1074,7 @@ fn labeled_password(ui: &mut egui::Ui, label: &str, value: &mut String, p: &Them
                 egui::TextEdit::singleline(value)
                     .password(true)
                     .desired_width(w)
-                    .margin(egui::Margin::symmetric(6.0, 3.0)),
+                    .margin(egui::Margin::symmetric(6, 3)),
             )
             .changed();
     });

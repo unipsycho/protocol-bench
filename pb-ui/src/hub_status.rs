@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Align2, Color32, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
+use eframe::egui::{self, Align2, Color32, Pos2, Rect, CornerRadius, Sense, Stroke, Vec2};
 
 use crate::hubs::{HubModel, HubProto};
 use crate::mqtt_panel::MqttPanelState;
@@ -312,7 +312,7 @@ pub fn banner_strip(
     for chip in &chips {
         let r = Rect::from_min_size(Pos2::new(x, cy - STRIP_H * 0.5), Vec2::new(chip.w, STRIP_H));
         let resp = ui.interact(r, ui.id().with(("hub_chip", chip.name)), Sense::hover());
-        let round = Rounding::same(8.0);
+        let round = CornerRadius::from(8.0);
         let hot = resp.hovered();
         painter.rect_filled(
             r,
@@ -322,8 +322,8 @@ pub fn banner_strip(
         painter.rect_stroke(
             r.shrink(0.5),
             round,
-            Stroke::new(1.0, tint(chip.color, if chip.running { 150 } else { 80 })),
-        );
+            Stroke::new(1.0, tint(chip.color, if chip.running { 150 } else { 80 })), egui::StrokeKind::Middle,
+);
         // Status dot: pulsing halo while live.
         let dot = Pos2::new(r.min.x + 12.0, r.center().y);
         if chip.running {

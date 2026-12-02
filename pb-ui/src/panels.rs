@@ -1,7 +1,7 @@
 //! Pane bodies. Tables are empty on purpose: this build does not read or write a link.
 //! MQTT lives in `mqtt_panel` (connections); hub Input/Output nodes own point binds.
 
-use egui::{Align2, Color32, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
+use egui::{Align2, Color32, Pos2, Rect, CornerRadius, Sense, Stroke, Vec2};
 use crate::engine_api::EngineHandle;
 use pb_engine::HostSnapshot;
 
@@ -516,7 +516,7 @@ fn hero_well(ui: &mut egui::Ui, pane: DockPane, p: &ThemePalette) {
     // Scope blue over the theme background (lighter on Frost/Daylight). Art stays on top.
     painter.rect_filled(
         rect,
-        Rounding::same(8.0),
+        CornerRadius::from(8.0),
         crate::theme::blend_scope(p.bg, p.is_light),
     );
     let step = 18.0;
@@ -547,9 +547,9 @@ fn hero_well(ui: &mut egui::Ui, pane: DockPane, p: &ThemePalette) {
     );
     ui.painter().rect_stroke(
         rect,
-        Rounding::same(8.0),
-        Stroke::new(1.0, tint(p.accent, 150)),
-    );
+        CornerRadius::from(8.0),
+        Stroke::new(1.0, tint(p.accent, 150)), egui::StrokeKind::Middle,
+);
 }
 
 fn table_block(ui: &mut egui::Ui, pane: DockPane, p: &ThemePalette) {
@@ -557,14 +557,14 @@ fn table_block(ui: &mut egui::Ui, pane: DockPane, p: &ThemePalette) {
     let height = ui.available_height().max(72.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
     let painter = ui.painter();
-    painter.rect_filled(rect, Rounding::same(6.0), p.control);
-    painter.rect_stroke(rect, Rounding::same(6.0), Stroke::new(1.0, p.line));
+    painter.rect_filled(rect, CornerRadius::from(6.0), p.control);
+    painter.rect_stroke(rect, CornerRadius::from(6.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
 
     let header_h = 28.0;
     let header = Rect::from_min_size(rect.min, Vec2::new(rect.width(), header_h));
     painter.rect_filled(
         header,
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: 6.0,
             ne: 6.0,
             sw: 0.0,
@@ -725,7 +725,7 @@ fn project_panel(
                                     egui::TextEdit::singleline(&mut settings.name)
                                         .desired_width(ui.available_width().max(120.0))
                                         .hint_text(crate::theme::hint(ui, fallback))
-                                        .margin(egui::Margin::symmetric(6.0, 3.0)),
+                                        .margin(egui::Margin::symmetric(6, 3)),
                                 )
                                 .changed()
                             {
@@ -751,7 +751,7 @@ fn project_panel(
                                 .desired_width(ui.available_width().max(120.0))
                                 .desired_rows(3)
                                 .hint_text(crate::theme::hint(ui, "Optional notes for this project"))
-                                .margin(egui::Margin::symmetric(6.0, 4.0)),
+                                .margin(egui::Margin::symmetric(6, 4)),
                         )
                         .changed()
                     {
@@ -1079,11 +1079,11 @@ fn stat_tile_action(
 ) -> bool {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 54.0), Sense::hover());
     let painter = ui.painter();
-    painter.rect_filled(rect, Rounding::same(6.0), p.control);
-    painter.rect_stroke(rect, Rounding::same(6.0), Stroke::new(1.0, p.line));
+    painter.rect_filled(rect, CornerRadius::from(6.0), p.control);
+    painter.rect_stroke(rect, CornerRadius::from(6.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
     painter.rect_filled(
         Rect::from_min_size(rect.min, Vec2::new(rect.width(), 2.0)),
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: 6.0,
             ne: 6.0,
             sw: 0.0,
@@ -1150,7 +1150,7 @@ fn list_section_with(
     );
     if resp.hovered() {
         ui.painter()
-            .rect_filled(bar, Rounding::same(3.0), tint(p.accent, 16));
+            .rect_filled(bar, CornerRadius::from(3.0), tint(p.accent, 16));
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     // Chevron: ▶ collapsed, ▼ open.

@@ -1,6 +1,6 @@
 //! Protocol Bench palettes. Copper is the product theme; the others are alternates.
 
-use egui::{Color32, FontFamily, FontId, Rect, Rounding, Stroke, TextStyle, Vec2, Visuals};
+use egui::{Color32, FontFamily, FontId, Rect, CornerRadius, Stroke, TextStyle, Vec2, Visuals};
 
 pub const MIN_PANE: f32 = 168.0;
 pub const SEP: f32 = 8.0;
@@ -387,7 +387,7 @@ pub fn after_field(ui: &mut egui::Ui) {
 pub fn install_chrome_style(ctx: &egui::Context) {
     ctx.style_mut(|style| {
         style.spacing.item_spacing = egui::vec2(space::ITEM_X, space::ITEM_Y);
-        style.spacing.window_margin = egui::Margin::same(SEP);
+        style.spacing.window_margin = egui::Margin::same(SEP as i8);
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.interact_size = egui::vec2(32.0, 28.0);
         style.spacing.icon_spacing = 6.0;
@@ -431,12 +431,12 @@ pub fn apply_theme(ctx: &egui::Context, theme: AppTheme) {
     visuals.warn_fg_color = p.warn;
     visuals.error_fg_color = p.err;
     visuals.override_text_color = Some(p.text);
-    visuals.window_rounding = Rounding::same(10.0);
-    visuals.menu_rounding = Rounding::same(8.0);
-    visuals.widgets.noninteractive.rounding = Rounding::same(6.0);
-    visuals.widgets.inactive.rounding = Rounding::same(6.0);
-    visuals.widgets.hovered.rounding = Rounding::same(6.0);
-    visuals.widgets.active.rounding = Rounding::same(6.0);
+    visuals.window_corner_radius = CornerRadius::from(10.0);
+    visuals.menu_corner_radius = CornerRadius::from(8.0);
+    visuals.widgets.noninteractive.corner_radius = CornerRadius::from(6.0);
+    visuals.widgets.inactive.corner_radius = CornerRadius::from(6.0);
+    visuals.widgets.hovered.corner_radius = CornerRadius::from(6.0);
+    visuals.widgets.active.corner_radius = CornerRadius::from(6.0);
     ctx.set_visuals(visuals);
 }
 
@@ -449,7 +449,7 @@ pub fn corner_glow_radius(screen: egui::Vec2) -> f32 {
 pub fn paint_root_bg(ctx: &egui::Context, p: &ThemePalette) {
     let screen = ctx.screen_rect();
     let painter = ctx.layer_painter(egui::LayerId::background());
-    painter.rect_filled(screen, Rounding::ZERO, p.bg);
+    painter.rect_filled(screen, CornerRadius::ZERO, p.bg);
     let radius = corner_glow_radius(screen.size());
     let peak = tint(p.accent, if p.is_light { 40 } else { 72 });
     // Same accent wash in both corners. A vertex mesh interpolates it, so it does not band.
@@ -523,14 +523,14 @@ pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts
         .font_data
-        .insert("inter".into(), egui::FontData::from_static(INTER));
+        .insert("inter".into(), std::sync::Arc::new(egui::FontData::from_static(INTER)));
     fonts.font_data.insert(
         "inter_semibold".into(),
-        egui::FontData::from_static(INTER_SEMI),
+        std::sync::Arc::new(egui::FontData::from_static(INTER_SEMI)),
     );
     fonts
         .font_data
-        .insert("jetbrains".into(), egui::FontData::from_static(JET));
+        .insert("jetbrains".into(), std::sync::Arc::new(egui::FontData::from_static(JET)));
 
     fonts
         .families

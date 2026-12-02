@@ -2,7 +2,7 @@
 //!
 //! Label click selects; × inside the same chip requests delete (caller confirms).
 
-use egui::{Align2, Color32, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
+use egui::{Align2, Color32, Pos2, Rect, CornerRadius, Sense, Stroke, Vec2};
 
 use crate::theme::{font_ui, space, ThemePalette};
 
@@ -42,9 +42,9 @@ pub fn selectable_chip(
 
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
     ui.painter()
-        .rect_filled(rect, Rounding::same(5.0), fill);
+        .rect_filled(rect, CornerRadius::from(5.0), fill);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(5.0), Stroke::new(1.0, p.line));
+        .rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
 
     let label_right = if show_delete {
         rect.max.x - pad_x - close_slot - gap * 0.5
@@ -87,7 +87,7 @@ pub fn selectable_chip(
         if close_resp.hovered() {
             ui.painter().rect_filled(
                 close_rect.shrink(2.0),
-                Rounding::same(3.0),
+                CornerRadius::from(3.0),
                 if selected {
                     Color32::from_rgba_unmultiplied(0, 0, 0, 40)
                 } else {

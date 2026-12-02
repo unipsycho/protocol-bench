@@ -1,6 +1,6 @@
 //! Painted mark, rail icons, hero displays, and chrome glyphs. No image assets.
 
-use egui::{Color32, Painter, Pos2, Rect, Rounding, Shape, Stroke, Vec2};
+use egui::{Color32, Painter, Pos2, Rect, CornerRadius, Shape, Stroke, Vec2};
 
 use crate::dock::DockPane;
 use crate::theme::{self, font_ui, scope, tint, Proto, ThemePalette};
@@ -11,13 +11,13 @@ pub fn paint_mark(painter: &Painter, rect: Rect, p: &ThemePalette) {
     // Square badge. Three lanes: serial trace, Modbus cells, MQTT nodes.
     let side = rect.width().min(rect.height());
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(side));
-    let round = Rounding::same(side * 0.22);
+    let round = CornerRadius::from(side * 0.22);
     painter.rect_filled(rect, round, scope::BG);
     painter.rect_stroke(
         rect,
         round,
-        Stroke::new((side * 0.045).clamp(1.2, 2.8), p.accent),
-    );
+        Stroke::new((side * 0.045).clamp(1.2, 2.8), p.accent), egui::StrokeKind::Middle,
+);
 
     let inner = rect.shrink(side * 0.20);
     let gap = inner.height() * 0.10;
@@ -77,11 +77,11 @@ fn paint_cells(
     let top = y + (lane_h - cell) * 0.5;
     for i in 0..count {
         let rect = Rect::from_min_size(Pos2::new(x, top), Vec2::splat(cell.max(1.0)));
-        let round = Rounding::same(cell * 0.22);
+        let round = CornerRadius::from(cell * 0.22);
         if i % 2 == 1 {
             painter.rect_filled(rect, round, ink);
         } else {
-            painter.rect_stroke(rect, round, Stroke::new(stroke_w * 0.85, ink));
+            painter.rect_stroke(rect, round, Stroke::new(stroke_w * 0.85, ink), egui::StrokeKind::Middle);
         }
         x += cell + gap;
     }
@@ -172,7 +172,7 @@ pub fn chrome_button(
         Color32::TRANSPARENT
     };
     if fill.a() > 0 {
-        painter.rect_filled(rect, Rounding::same(6.0), fill);
+        painter.rect_filled(rect, CornerRadius::from(6.0), fill);
     }
     let ink = if active || resp.hovered() {
         p.accent
@@ -224,7 +224,7 @@ pub fn paint_check(painter: &Painter, center: Pos2, color: Color32) {
 
 fn hero_hubs(painter: &Painter, r: Rect) {
     let hub = Rect::from_center_size(r.center(), Vec2::new(r.width() * 0.28, r.height() * 0.42));
-    painter.rect_stroke(hub, Rounding::same(6.0), Stroke::new(1.6, Proto::COPPER));
+    painter.rect_stroke(hub, CornerRadius::from(6.0), Stroke::new(1.6, Proto::COPPER), egui::StrokeKind::Middle);
     painter.circle_filled(hub.center(), 4.5, Proto::COPPER);
     let left = Pos2::new(r.min.x + r.width() * 0.14, r.center().y);
     let right = Pos2::new(r.max.x - r.width() * 0.14, r.center().y);
@@ -259,7 +259,7 @@ fn icon_folder(painter: &Painter, r: Rect, stroke: Stroke) {
 /// Sources into a hub, then out. Distinct from the points hub.
 fn icon_hubs(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
     let hub = nrect(r, 0.34, 0.28, 0.32, 0.44);
-    painter.rect_stroke(hub, Rounding::same(2.0), stroke);
+    painter.rect_stroke(hub, CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
     painter.circle_filled(hub.center(), hub.width().min(hub.height()) * 0.16, ink);
     let left = n(r, 0.12, 0.50);
     let right = n(r, 0.88, 0.50);
@@ -300,8 +300,8 @@ fn icon_help(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
 fn icon_map(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
     let left = nrect(r, 0.04, 0.26, 0.30, 0.48);
     let right = nrect(r, 0.66, 0.26, 0.30, 0.48);
-    painter.rect_stroke(left, Rounding::same(1.5), stroke);
-    painter.rect_stroke(right, Rounding::same(1.5), stroke);
+    painter.rect_stroke(left, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
+    painter.rect_stroke(right, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
     let y = r.center().y;
     let tail = Pos2::new(left.max.x + 1.0, y);
     let tip = Pos2::new(right.min.x - 1.0, y);
@@ -314,7 +314,7 @@ fn icon_protocols(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
     for i in 0..3 {
         let y = 0.12 + i as f32 * 0.27;
         let unit = nrect(r, 0.10, y, 0.80, 0.22);
-        painter.rect_stroke(unit, Rounding::same(2.0), stroke);
+        painter.rect_stroke(unit, CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
         painter.circle_filled(
             Pos2::new(unit.min.x + unit.width() * 0.18, unit.center().y),
             r.width() * 0.05,
@@ -343,9 +343,9 @@ fn icon_traffic(painter: &Painter, r: Rect, stroke: Stroke) {
 fn icon_streams(painter: &Painter, r: Rect, stroke: Stroke) {
     painter.rect_stroke(
         nrect(r, 0.08, 0.28, 0.28, 0.44),
-        Rounding::same(2.0),
-        stroke,
-    );
+        CornerRadius::from(2.0),
+        stroke, egui::StrokeKind::Middle,
+);
     for row in 0..2 {
         for col in 0..2 {
             painter.circle_filled(
@@ -380,9 +380,9 @@ fn icon_modbus(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
                 0.20,
             );
             if row == 1 && col == 1 {
-                painter.rect_filled(cell, Rounding::same(1.5), ink);
+                painter.rect_filled(cell, CornerRadius::from(1.5), ink);
             } else {
-                painter.rect_stroke(cell, Rounding::same(1.5), stroke);
+                painter.rect_stroke(cell, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
             }
         }
     }
@@ -429,7 +429,7 @@ fn icon_snmp(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
 
 fn icon_opc(painter: &Painter, r: Rect, stroke: Stroke) {
     let root = nrect(r, 0.34, 0.12, 0.32, 0.22);
-    painter.rect_stroke(root, Rounding::same(1.5), stroke);
+    painter.rect_stroke(root, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
     painter.line_segment([root.center(), n(r, 0.50, 0.48)], stroke);
     painter.line_segment([n(r, 0.24, 0.48), n(r, 0.76, 0.48)], stroke);
     painter.line_segment([n(r, 0.24, 0.48), n(r, 0.24, 0.62)], stroke);
@@ -437,14 +437,14 @@ fn icon_opc(painter: &Painter, r: Rect, stroke: Stroke) {
     painter.circle_stroke(n(r, 0.24, 0.72), r.width() * 0.10, stroke);
     painter.rect_stroke(
         nrect(r, 0.64, 0.62, 0.24, 0.22),
-        Rounding::same(1.5),
-        stroke,
-    );
+        CornerRadius::from(1.5),
+        stroke, egui::StrokeKind::Middle,
+);
 }
 
 fn icon_file(painter: &Painter, r: Rect, stroke: Stroke) {
     let page = nrect(r, 0.22, 0.10, 0.52, 0.80);
-    painter.rect_stroke(page, Rounding::same(1.5), stroke);
+    painter.rect_stroke(page, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
     let fold = [n(r, 0.56, 0.10), n(r, 0.74, 0.28), n(r, 0.56, 0.28)];
     painter.line_segment([fold[0], fold[1]], stroke);
     painter.line_segment([fold[1], fold[2]], stroke);
@@ -456,7 +456,7 @@ fn icon_file(painter: &Painter, r: Rect, stroke: Stroke) {
 
 fn hero_streams(painter: &Painter, r: Rect) {
     let plug = nrect(r, 0.06, 0.22, 0.18, 0.56);
-    painter.rect_stroke(plug, Rounding::same(4.0), stroke_of(Proto::STREAMS, 1.6));
+    painter.rect_stroke(plug, CornerRadius::from(4.0), stroke_of(Proto::STREAMS, 1.6), egui::StrokeKind::Middle);
     for row in 0..3 {
         for col in 0..2 {
             painter.circle_filled(
@@ -479,7 +479,7 @@ fn hero_streams(painter: &Painter, r: Rect) {
         stroke_of(Proto::STREAMS, 1.8),
     );
     let sock = nrect(r, 0.74, 0.26, 0.20, 0.48);
-    painter.rect_stroke(sock, Rounding::same(4.0), stroke_of(Proto::TEAL, 1.6));
+    painter.rect_stroke(sock, CornerRadius::from(4.0), stroke_of(Proto::TEAL, 1.6), egui::StrokeKind::Middle);
     for i in 0..4 {
         let y = sock.min.y + sock.height() * (0.22 + i as f32 * 0.18);
         painter.rect_filled(
@@ -487,7 +487,7 @@ fn hero_streams(painter: &Painter, r: Rect) {
                 Pos2::new(sock.center().x, y),
                 Vec2::new(sock.width() * 0.46, 3.0),
             ),
-            Rounding::same(1.0),
+            CornerRadius::from(1.0),
             Proto::TEAL,
         );
     }
@@ -524,9 +524,9 @@ fn hero_modbus(painter: &Painter, r: Rect) {
             );
             let hot = matches!((col, row), (1, 0) | (4, 1) | (6, 2) | (2, 2));
             if hot {
-                painter.rect_filled(cell_r, Rounding::same(2.0), Proto::MODBUS);
+                painter.rect_filled(cell_r, CornerRadius::from(2.0), Proto::MODBUS);
             } else {
-                painter.rect_stroke(cell_r, Rounding::same(2.0), stroke_of(Proto::MODBUS, 1.2));
+                painter.rect_stroke(cell_r, CornerRadius::from(2.0), stroke_of(Proto::MODBUS, 1.2), egui::StrokeKind::Middle);
             }
             if (col, row) == (4, 1) {
                 painter.circle_stroke(cell_r.center(), cell * 0.22, stroke_of(scope::BG, 1.4));
@@ -568,7 +568,7 @@ fn hero_mqtt(painter: &Painter, r: Rect) {
 
 fn hero_http(painter: &Painter, r: Rect) {
     let box_r = nrect(r, 0.28, 0.28, 0.44, 0.44);
-    painter.rect_stroke(box_r, Rounding::same(6.0), stroke_of(Proto::HTTP, 1.8));
+    painter.rect_stroke(box_r, CornerRadius::from(6.0), stroke_of(Proto::HTTP, 1.8), egui::StrokeKind::Middle);
     painter.line_segment(
         [n(r, 0.36, 0.42), n(r, 0.64, 0.42)],
         stroke_of(Proto::HTTP, 1.4),
@@ -607,8 +607,8 @@ fn hero_opc(painter: &Painter, r: Rect) {
         Pos2::new(root.min.x, root.min.y - r.height() * 0.06),
         Vec2::new(root.width() * 0.46, r.height() * 0.08),
     );
-    painter.rect_filled(tab, Rounding::same(2.0), tint(Proto::OPC, 80));
-    painter.rect_stroke(root, Rounding::same(3.0), stroke_of(Proto::OPC, 1.6));
+    painter.rect_filled(tab, CornerRadius::from(2.0), tint(Proto::OPC, 80));
+    painter.rect_stroke(root, CornerRadius::from(3.0), stroke_of(Proto::OPC, 1.6), egui::StrokeKind::Middle);
     let join = Pos2::new(root.center().x, root.max.y + r.height() * 0.08);
     painter.line_segment([root.center(), join], stroke_of(Proto::OPC, 1.4));
     let left = n(r, 0.22, 0.62);
@@ -628,7 +628,7 @@ fn hero_opc(painter: &Painter, r: Rect) {
     painter.circle_stroke(left, r.height() * 0.09, stroke_of(Proto::OPC, 1.5));
     painter.circle_filled(left, 2.4, Proto::OPC);
     let obj = Rect::from_center_size(right, Vec2::new(r.width() * 0.12, r.height() * 0.16));
-    painter.rect_stroke(obj, Rounding::same(3.0), stroke_of(Proto::OPC, 1.5));
+    painter.rect_stroke(obj, CornerRadius::from(3.0), stroke_of(Proto::OPC, 1.5), egui::StrokeKind::Middle);
     let child = n(r, 0.22, 0.86);
     painter.line_segment([left, child], stroke_of(Proto::OPC, 1.3));
     painter.circle_filled(child, 4.0, Proto::OPC);
@@ -636,8 +636,8 @@ fn hero_opc(painter: &Painter, r: Rect) {
 
 fn hero_files(painter: &Painter, r: Rect) {
     let page = nrect(r, 0.28, 0.10, 0.36, 0.78);
-    painter.rect_filled(page, Rounding::same(3.0), tint(Proto::FILES, 18));
-    painter.rect_stroke(page, Rounding::same(3.0), stroke_of(Proto::FILES, 1.6));
+    painter.rect_filled(page, CornerRadius::from(3.0), tint(Proto::FILES, 18));
+    painter.rect_stroke(page, CornerRadius::from(3.0), stroke_of(Proto::FILES, 1.6), egui::StrokeKind::Middle);
     let fold = Rect::from_min_max(
         Pos2::new(page.max.x - 16.0, page.min.y),
         Pos2::new(page.max.x, page.min.y + 16.0),
@@ -719,12 +719,12 @@ fn hero_traffic(painter: &Painter, r: Rect) {
 }
 
 fn paint_frame(painter: &Painter, bar: Rect, salt: usize) {
-    painter.rect_filled(bar, Rounding::same(3.0), tint(scope::TEXT, 16));
+    painter.rect_filled(bar, CornerRadius::from(3.0), tint(scope::TEXT, 16));
     let pre = bar.width() * 0.10;
     let head = bar.width() * 0.16;
     painter.rect_filled(
         Rect::from_min_size(bar.min, Vec2::new(pre, bar.height())),
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: 3.0,
             ne: 0.0,
             sw: 3.0,
@@ -737,7 +737,7 @@ fn paint_frame(painter: &Painter, bar: Rect, salt: usize) {
             Pos2::new(bar.min.x + pre + 2.0, bar.min.y),
             Vec2::new(head, bar.height()),
         ),
-        Rounding::ZERO,
+        CornerRadius::ZERO,
         Proto::STREAMS,
     );
     let mut x = bar.min.x + pre + head + 6.0;
@@ -753,7 +753,7 @@ fn paint_frame(painter: &Painter, bar: Rect, salt: usize) {
                 Pos2::new(x, bar.min.y + 3.0),
                 Vec2::new(w, bar.height() - 6.0),
             ),
-            Rounding::same(2.0),
+            CornerRadius::from(2.0),
             inks[n % inks.len()],
         );
         x += w + 3.0;
@@ -762,12 +762,12 @@ fn paint_frame(painter: &Painter, bar: Rect, salt: usize) {
 }
 
 fn card(painter: &Painter, rect: Rect, ink: Color32) {
-    painter.rect_filled(rect, Rounding::same(6.0), tint(ink, 22));
-    painter.rect_stroke(rect, Rounding::same(6.0), stroke_of(ink, 1.4));
+    painter.rect_filled(rect, CornerRadius::from(6.0), tint(ink, 22));
+    painter.rect_stroke(rect, CornerRadius::from(6.0), stroke_of(ink, 1.4), egui::StrokeKind::Middle);
     let cap = Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height()));
     painter.rect_filled(
         cap,
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: 6.0,
             ne: 0.0,
             sw: 6.0,
@@ -793,8 +793,8 @@ fn card(painter: &Painter, rect: Rect, ink: Color32) {
 fn pill(painter: &Painter, center: Pos2, text: &str, ink: Color32) {
     let w = 14.0 + text.len() as f32 * 7.0;
     let rect = Rect::from_center_size(center, Vec2::new(w, 18.0));
-    painter.rect_filled(rect, Rounding::same(4.0), tint(ink, 36));
-    painter.rect_stroke(rect, Rounding::same(4.0), Stroke::new(1.0, ink));
+    painter.rect_filled(rect, CornerRadius::from(4.0), tint(ink, 36));
+    painter.rect_stroke(rect, CornerRadius::from(4.0), Stroke::new(1.0, ink), egui::StrokeKind::Middle);
     painter.text(
         center,
         egui::Align2::CENTER_CENTER,
@@ -902,7 +902,7 @@ fn nrect(r: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
 fn icon_las(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
     // Depth track + curve samples — well-log glyph.
     let track = nrect(r, 0.22, 0.12, 0.14, 0.76);
-    painter.rect_stroke(track, Rounding::same(1.5), stroke);
+    painter.rect_stroke(track, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
     painter.line_segment([n(r, 0.42, 0.20), n(r, 0.78, 0.28)], stroke);
     painter.line_segment([n(r, 0.78, 0.28), n(r, 0.52, 0.48)], stroke);
     painter.line_segment([n(r, 0.52, 0.48), n(r, 0.82, 0.68)], stroke);
@@ -912,8 +912,8 @@ fn icon_las(painter: &Painter, r: Rect, stroke: Stroke, ink: Color32) {
 
 fn hero_las(painter: &Painter, r: Rect) {
     let track = nrect(r, 0.18, 0.12, 0.12, 0.76);
-    painter.rect_filled(track, Rounding::same(2.0), tint(Proto::LAS, 22));
-    painter.rect_stroke(track, Rounding::same(2.0), stroke_of(Proto::LAS, 1.6));
+    painter.rect_filled(track, CornerRadius::from(2.0), tint(Proto::LAS, 22));
+    painter.rect_stroke(track, CornerRadius::from(2.0), stroke_of(Proto::LAS, 1.6), egui::StrokeKind::Middle);
     let pts = [
         n(r, 0.42, 0.18),
         n(r, 0.72, 0.32),
@@ -989,20 +989,20 @@ pub fn run_pill(
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), sense);
     let hot = enabled && resp.hovered();
     let painter = ui.painter();
-    let round = Rounding::same(height * 0.5);
+    let round = CornerRadius::from(height * 0.5);
     if enabled {
         painter.rect_filled(rect, round, if hot { ink } else { tint(ink, 225) });
-        painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(1.0, ink));
+        painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(1.0, ink), egui::StrokeKind::Middle);
     } else {
         painter.rect_filled(rect, round, tint(ink, 28));
-        painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(1.0, tint(ink, 150)));
+        painter.rect_stroke(rect.shrink(0.5), round, Stroke::new(1.0, tint(ink, 150)), egui::StrokeKind::Middle);
     }
     let c = Pos2::new(rect.min.x + pad + glyph * 0.5, rect.center().y);
     let g = glyph * 0.5;
     if running {
         painter.rect_filled(
             Rect::from_center_size(c, Vec2::splat(g * 1.6)),
-            Rounding::same(1.5),
+            CornerRadius::from(1.5),
             fg,
         );
     } else {

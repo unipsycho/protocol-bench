@@ -13,7 +13,7 @@
 //! The shapes come from `pb-signal`, the same code the pack runs, so the preview is the real
 //! thing, not an illustration.
 
-use egui::{pos2, vec2, Align2, Color32, Painter, Rect, RichText, Rounding, Sense, Stroke, Ui};
+use egui::{pos2, vec2, Align2, Color32, Painter, Rect, RichText, CornerRadius, Sense, Stroke, Ui};
 use pb_engine::HostSnapshot;
 use pb_signal::Kind;
 use serde_json::Value;
@@ -286,8 +286,8 @@ fn paint_preview(ui: &mut Ui, o: &Obj, ink: Color32, p: &ThemePalette) -> Result
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(w, 86.0), Sense::hover());
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, Rounding::same(6.0), tint(ink, 12));
-    painter.rect_stroke(rect, Rounding::same(6.0), Stroke::new(1.0, tint(ink, 60)));
+    painter.rect_filled(rect, CornerRadius::from(6.0), tint(ink, 12));
+    painter.rect_stroke(rect, CornerRadius::from(6.0), Stroke::new(1.0, tint(ink, 60)), egui::StrokeKind::Middle);
     let plot = Rect::from_min_max(rect.min + vec2(8.0, 10.0), rect.max - vec2(54.0, 20.0));
     for k in 1..4 {
         let y = plot.min.y + plot.height() * k as f32 / 4.0;
@@ -427,7 +427,7 @@ pub fn edit_port(
         let (r, resp) = ui.allocate_exact_size(vec2(w, 38.0), Sense::click());
         let sel = draft.editing == Some(i);
         let fill = if sel { tint(ink, 40) } else if resp.hovered() { tint(ink, 18) } else if i % 2 == 1 { tint(p.line, 40) } else { Color32::TRANSPARENT };
-        ui.painter().rect_filled(r, Rounding::same(4.0), fill);
+        ui.painter().rect_filled(r, CornerRadius::from(4.0), fill);
         let dotc = lv.map(|x| match x.quality.as_str() {
             "good" => p.live,
             "bad" => p.err,
@@ -487,7 +487,7 @@ pub fn edit_port(
     // Editor.
     ui.add_space(8.0);
     if !draft.open {
-        if ui.add(egui::Button::new(RichText::new("+  Add signal").font(font_semi(12.5)).color(p.text)).fill(tint(ink, 30)).stroke(Stroke::new(1.0, tint(ink, 120))).rounding(Rounding::same(6.0)).min_size(vec2(w, 30.0))).clicked() {
+        if ui.add(egui::Button::new(RichText::new("+  Add signal").font(font_semi(12.5)).color(p.text)).fill(tint(ink, 30)).stroke(Stroke::new(1.0, tint(ink, 120))).corner_radius(CornerRadius::from(6.0)).min_size(vec2(w, 30.0))).clicked() {
             let mut o = new_draft();
             o.insert("name".into(), Value::from(unique_name("sine", &|n| port.other_names.iter().any(|x| x == n) || port.inputs.iter().any(|b| name_of(b) == n))));
             draft = Draft { obj: Some(o), editing: None, tab: 0, open: true, fresh: true };
@@ -500,11 +500,11 @@ pub fn edit_port(
         let editing = draft.editing.filter(|i| *i < port.inputs.len());
         let mut close = false;
         let mut commit = false;
-        let frame = egui::Frame::none()
+        let frame = egui::Frame::NONE
             .fill(tint(ink, 10))
             .stroke(Stroke::new(1.0, tint(ink, 70)))
-            .rounding(Rounding::same(6.0))
-            .inner_margin(egui::Margin::same(8.0))
+            .corner_radius(CornerRadius::from(6.0))
+            .inner_margin(egui::Margin::same(8))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(if editing.is_some() { "EDIT SIGNAL" } else { "NEW SIGNAL" }).font(font_ui(10.5)).color(p.muted));
@@ -621,7 +621,7 @@ fn paint_catalog(ui: &mut Ui, o: &mut Obj, tab: &mut usize, used: &[String], por
             let btn = egui::Button::new(RichText::new(*t).font(if sel { font_semi(11.5) } else { font_ui(11.5) }).color(p.text))
                 .fill(if sel { tint(ink, 70) } else { tint(p.line, 30) })
                 .stroke(Stroke::new(1.0, tint(ink, if sel { 200 } else { 90 })))
-                .rounding(Rounding::same(10.0));
+                .corner_radius(CornerRadius::from(10.0));
             if ui.add(btn).clicked() {
                 *tab = i;
             }
@@ -637,7 +637,7 @@ fn paint_catalog(ui: &mut Ui, o: &mut Obj, tab: &mut usize, used: &[String], por
             ui.spacing_mut().item_spacing = vec2(5.0, 5.0);
             for pr in PRESETS {
                 let txt = RichText::new(format!("{}  {}", pr.label, pr.unit)).font(font_ui(11.5)).color(p.text);
-                let r = ui.add(egui::Button::new(txt).fill(tint(ink, 24)).stroke(Stroke::new(1.0, tint(ink, 100))).rounding(Rounding::same(10.0)));
+                let r = ui.add(egui::Button::new(txt).fill(tint(ink, 24)).stroke(Stroke::new(1.0, tint(ink, 100))).corner_radius(CornerRadius::from(10.0)));
                 if r.on_hover_text(pr.desc).clicked() {
                     chosen = Some(pr);
                 }
@@ -664,8 +664,8 @@ fn paint_catalog(ui: &mut Ui, o: &mut Obj, tab: &mut usize, used: &[String], por
                     let (r, resp) = ui.allocate_exact_size(vec2(cw, 62.0), Sense::click());
                     let sel = cur_model == m.id;
                     let fill = if sel { tint(ink, 50) } else if resp.hovered() { tint(ink, 26) } else { tint(p.line, 36) };
-                    ui.painter().rect_filled(r, Rounding::same(6.0), fill);
-                    ui.painter().rect_stroke(r, Rounding::same(6.0), Stroke::new(1.0, tint(ink, if sel { 190 } else { 55 })));
+                    ui.painter().rect_filled(r, CornerRadius::from(6.0), fill);
+                    ui.painter().rect_stroke(r, CornerRadius::from(6.0), Stroke::new(1.0, tint(ink, if sel { 190 } else { 55 })), egui::StrokeKind::Middle);
                     ui.painter().text(pos2(r.min.x + 7.0, r.min.y + 5.0), Align2::LEFT_TOP, m.label, font_semi(11.5), p.text);
                     if let Some((pts, kind)) = card_shape(ui, m.id) {
                         let plot = Rect::from_min_max(pos2(r.min.x + 7.0, r.min.y + 23.0), pos2(r.max.x - 7.0, r.max.y - 6.0));

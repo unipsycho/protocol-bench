@@ -15,7 +15,7 @@
 
 use std::hash::Hash;
 
-use egui::{vec2, Align2, Color32, Rect, RichText, Rounding, Sense, Stroke, Ui};
+use egui::{vec2, Align2, Color32, Rect, RichText, CornerRadius, Sense, Stroke, Ui};
 use pb_engine::{HostSnapshot, PointSnapshot};
 use pb_modbus::codec::{self, Area, ByteOrder, DataType};
 
@@ -677,8 +677,8 @@ fn tool_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) -> egui::Re
     } else {
         p.header_top
     };
-    ui.painter().rect_filled(rect, Rounding::same(5.0), fill);
-    ui.painter().rect_stroke(rect, Rounding::same(5.0), Stroke::new(1.0, if on { p.accent } else { p.line }));
+    ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
+    ui.painter().rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, if on { p.accent } else { p.line }), egui::StrokeKind::Middle);
     ui.painter().galley(rect.center() - galley.size() * 0.5, galley, if on { p.accent } else { p.text });
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -861,11 +861,11 @@ fn area_rank(a: &str) -> u8 {
 }
 
 fn drawer_frame<R>(ui: &mut Ui, p: &ThemePalette, add: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::Frame::none()
+    egui::Frame::NONE
         .fill(tint(p.accent, 10))
         .stroke(Stroke::new(1.0, tint(p.accent, 60)))
-        .rounding(Rounding::same(6.0))
-        .inner_margin(egui::Margin::same(8.0))
+        .corner_radius(CornerRadius::from(6.0))
+        .inner_margin(egui::Margin::same(8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             add(ui)
@@ -946,7 +946,7 @@ fn template_drawer(ui: &mut Ui, st: &mut EdState, binds: &mut Vec<ModbusBind>, c
         for t in TEMPLATES.iter().filter(|t| !ctx.role.writable_only() || t.writable) {
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
             let fill = if resp.hovered() { tint(p.accent, 26) } else { tint(p.pane, 0) };
-            ui.painter().rect_filled(rect, Rounding::same(5.0), fill);
+            ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
             ui.painter().text(rect.min + vec2(10.0, 5.0), Align2::LEFT_TOP, t.title, font_semi(12.5), p.text);
             ui.painter().text(rect.min + vec2(10.0, 21.0), Align2::LEFT_TOP, t.blurb, font_ui(11.0), p.muted);
             ui.painter().text(
@@ -1035,10 +1035,10 @@ fn empty_state(ui: &mut Ui, ctx: &MapCtx<'_>) {
     let (rect, _) = ui.allocate_exact_size(vec2(w, 64.0), Sense::hover());
     ui.painter().rect(
         rect.shrink(1.0),
-        Rounding::same(6.0),
+        CornerRadius::from(6.0),
         tint(p.accent, 8),
-        Stroke::new(1.0, tint(p.line, 200)),
-    );
+        Stroke::new(1.0, tint(p.line, 200)), egui::StrokeKind::Middle,
+);
     let tip = match ctx.role {
         MapRole::Input => "Add registers to poll — + Register, a Block, or a device Template.",
         MapRole::Output => "Add coils / holding registers and pick the host point each one writes.",
@@ -1063,7 +1063,7 @@ fn memory_strip(ui: &mut Ui, binds: &[ModbusBind], st: &mut EdState, ctx: &MapCt
         let (rect, _) = ui.allocate_exact_size(vec2(w, 18.0), Sense::hover());
         let badge = Rect::from_min_size(rect.min, vec2(28.0, rect.height()));
         let color = area_color(area, p);
-        ui.painter().rect_filled(badge, Rounding::same(4.0), tint(color, 60));
+        ui.painter().rect_filled(badge, CornerRadius::from(4.0), tint(color, 60));
         ui.painter().text(badge.center(), Align2::CENTER_CENTER, area_badge(area), font_semi(10.5), p.text);
         let range_txt = format!(
             "{}–{}",
@@ -1072,7 +1072,7 @@ fn memory_strip(ui: &mut Ui, binds: &[ModbusBind], st: &mut EdState, ctx: &MapCt
         );
         let label_w = 92.0;
         let bar = Rect::from_min_max(rect.min + vec2(34.0, 3.0), rect.max - vec2(label_w, 3.0));
-        ui.painter().rect_filled(bar, Rounding::same(3.0), tint(p.line, 90));
+        ui.painter().rect_filled(bar, CornerRadius::from(3.0), tint(p.line, 90));
         ui.painter().text(rect.right_center() - vec2(2.0, 0.0), Align2::RIGHT_CENTER, range_txt, font_mono(10.0), p.muted);
         for (i, b) in &rows {
             let x0 = bar.min.x + (b.address as u32 - lo) as f32 / span * bar.width();
@@ -1085,9 +1085,9 @@ fn memory_strip(ui: &mut Ui, binds: &[ModbusBind], st: &mut EdState, ctx: &MapCt
                     && !(b.data_type().is_some_and(|t| matches!(t, DataType::Bit(_))) || o.data_type().is_some_and(|t| matches!(t, DataType::Bit(_))))
             });
             let fill = if overlap && ctx.role == MapRole::Server { p.err } else { color };
-            ui.painter().rect_filled(seg.shrink2(vec2(0.5, 0.0)), Rounding::same(2.0), fill);
+            ui.painter().rect_filled(seg.shrink2(vec2(0.5, 0.0)), CornerRadius::from(2.0), fill);
             if st.selected == Some(*i) {
-                ui.painter().rect_stroke(seg.expand(1.5), Rounding::same(3.0), Stroke::new(1.5, p.text));
+                ui.painter().rect_stroke(seg.expand(1.5), CornerRadius::from(3.0), Stroke::new(1.5, p.text), egui::StrokeKind::Middle);
             }
             let resp = ui.interact(seg, ui.id().with(("pb_strip", *i)), Sense::click());
             if resp.clicked() {
@@ -1219,9 +1219,9 @@ fn table(ui: &mut Ui, id: egui::Id, binds: &mut Vec<ModbusBind>, st: &mut EdStat
         } else {
             Color32::TRANSPARENT
         };
-        ui.painter().rect_filled(rect, Rounding::same(4.0), fill);
+        ui.painter().rect_filled(rect, CornerRadius::from(4.0), fill);
         if selected {
-            ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(3.0, row_h)), Rounding::same(1.5), p.accent);
+            ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(3.0, row_h)), CornerRadius::from(1.5), p.accent);
         }
         let problem = match ctx.role {
             MapRole::Input => b.problem(false).or_else(|| dups.contains(&i).then(|| "listed twice".to_string())),
@@ -1248,7 +1248,7 @@ fn table(ui: &mut Ui, id: egui::Id, binds: &mut Vec<ModbusBind>, st: &mut EdStat
         // Area badge.
         let badge = Rect::from_center_size(egui::pos2(x + c.area * 0.5 - 2.0, cy), vec2(24.0, 16.0));
         let ac = area_color(&b.area, p);
-        ui.painter().rect_filled(badge, Rounding::same(3.0), tint(ac, 70));
+        ui.painter().rect_filled(badge, CornerRadius::from(3.0), tint(ac, 70));
         ui.painter().text(badge.center(), Align2::CENTER_CENTER, area_badge(&b.area), font_semi(10.0), p.text);
         x += c.area;
         // Address.
@@ -1281,21 +1281,21 @@ fn table(ui: &mut Ui, id: egui::Id, binds: &mut Vec<ModbusBind>, st: &mut EdStat
         if show_actions {
             // Actions sit over the value column; give them a solid backing.
             let back = Rect::from_min_max(egui::pos2(dup.min.x - 4.0, rect.min.y + 1.0), egui::pos2(rect.max.x, rect.max.y - 1.0));
-            ui.painter().rect_filled(back, Rounding::same(4.0), p.header_top);
+            ui.painter().rect_filled(back, CornerRadius::from(4.0), p.header_top);
             for (r, glyph, what, tip) in [(dup, "", "dup", "Duplicate"), (del, "×", "del", "Delete")] {
                 let a = ui.interact(r, id.with(("row_act", i, what)), Sense::click()).on_hover_text(tip);
                 if a.hovered() {
                     on_action = true;
-                    ui.painter().rect_filled(r, Rounding::same(4.0), tint(if what == "del" { p.err } else { p.accent }, 50));
+                    ui.painter().rect_filled(r, CornerRadius::from(4.0), tint(if what == "del" { p.err } else { p.accent }, 50));
                 }
                 if what == "dup" {
                     // Drawn, not a glyph: the bundled fonts have no "copy" symbol.
                     let stroke = egui::Stroke::new(1.3, p.text);
                     let back = Rect::from_min_size(r.center() + vec2(-5.0, -5.0), vec2(7.5, 7.5));
                     let front = back.translate(vec2(3.0, 3.0));
-                    ui.painter().rect_stroke(back, Rounding::same(1.5), stroke);
-                    ui.painter().rect_filled(front, Rounding::same(1.5), p.header_top);
-                    ui.painter().rect_stroke(front, Rounding::same(1.5), stroke);
+                    ui.painter().rect_stroke(back, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
+                    ui.painter().rect_filled(front, CornerRadius::from(1.5), p.header_top);
+                    ui.painter().rect_stroke(front, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
                 } else {
                     ui.painter().text(r.center(), Align2::CENTER_CENTER, glyph, font_ui(14.0), p.text);
                 }
@@ -1347,11 +1347,11 @@ fn edit_card(ui: &mut Ui, id: egui::Id, i: usize, binds: &mut Vec<ModbusBind>, s
     let modicon = st.modicon;
     let mut close = false;
     let mut move_by: i32 = 0;
-    egui::Frame::none()
+    egui::Frame::NONE
         .fill(tint(p.accent, 12))
         .stroke(Stroke::new(1.0, tint(p.accent, 90)))
-        .rounding(Rounding::same(7.0))
-        .inner_margin(egui::Margin::same(10.0))
+        .corner_radius(CornerRadius::from(7.0))
+        .inner_margin(egui::Margin::same(10))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             let b = &mut binds[i];

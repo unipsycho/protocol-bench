@@ -533,7 +533,7 @@ fn password(ui: &mut egui::Ui, label: &str, value: &mut String, p: &ThemePalette
                 egui::TextEdit::singleline(value)
                     .password(true)
                     .desired_width(w)
-                    .margin(egui::Margin::symmetric(6.0, 3.0)),
+                    .margin(egui::Margin::symmetric(6, 3)),
             )
             .changed()
         {

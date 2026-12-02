@@ -4,7 +4,7 @@
 //! the MQTT panel). Many Inputs may share one MQTT connection.
 
 use egui::{
-    pos2, vec2, Align2, Color32, CursorIcon, Id, Layout, Pos2, Rect, Rounding, ScrollArea, Sense,
+    pos2, vec2, Align2, Color32, CursorIcon, Id, Layout, Pos2, Rect, CornerRadius, ScrollArea, Sense,
     Shape, Stroke, Ui, Vec2,
 };
 use serde::Deserialize;
@@ -3232,7 +3232,7 @@ fn hub_inspect_splitter(ui: &mut Ui, height: f32, gap: f32, p: &ThemePalette) ->
         tint(p.line, 153)
     };
     ui.painter()
-        .rect_filled(divider_bar(rect, true), Rounding::same(1.0), fill);
+        .rect_filled(divider_bar(rect, true), CornerRadius::from(1.0), fill);
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
     }
@@ -3254,7 +3254,7 @@ fn hub_inspect_splitter_h(ui: &mut Ui, width: f32, gap: f32, p: &ThemePalette) -
         tint(p.line, 153)
     };
     ui.painter()
-        .rect_filled(divider_bar(rect, false), Rounding::same(1.0), fill);
+        .rect_filled(divider_bar(rect, false), CornerRadius::from(1.0), fill);
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
     }
@@ -3273,16 +3273,16 @@ fn layout_toggle_icon(ui: &mut Ui, below: bool, p: &ThemePalette) -> egui::Respo
     let fill = if resp.hovered() { tint(p.accent, 22) } else { p.control };
     let ink = if resp.hovered() { p.accent } else { p.text };
     let painter = ui.painter();
-    painter.rect_filled(rect, Rounding::same(5.0), fill);
-    painter.rect_stroke(rect, Rounding::same(5.0), Stroke::new(1.0, p.line));
+    painter.rect_filled(rect, CornerRadius::from(5.0), fill);
+    painter.rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
     let glyph = Rect::from_center_size(rect.center(), vec2(16.0, 12.0));
     let pane = if below {
         Rect::from_min_max(pos2(glyph.min.x, glyph.min.y + glyph.height() * 0.58), glyph.max)
     } else {
         Rect::from_min_max(pos2(glyph.min.x + glyph.width() * 0.62, glyph.min.y), glyph.max)
     };
-    painter.rect_filled(pane, Rounding::same(1.0), tint(p.accent, 120));
-    painter.rect_stroke(glyph, Rounding::same(2.0), Stroke::new(1.3, ink));
+    painter.rect_filled(pane, CornerRadius::from(1.0), tint(p.accent, 120));
+    painter.rect_stroke(glyph, CornerRadius::from(2.0), Stroke::new(1.3, ink), egui::StrokeKind::Middle);
     if below {
         let y = pane.min.y;
         painter.line_segment([pos2(glyph.min.x, y), pos2(glyph.max.x, y)], Stroke::new(1.3, ink));
@@ -3332,13 +3332,13 @@ fn diagram_view(
 ) -> HubChange {
     let (rect, _) = ui.allocate_exact_size(vec2(width.max(1.0), height.max(1.0)), Sense::hover());
     let painter = ui.painter().with_clip_rect(rect);
-    painter.rect_filled(rect, Rounding::same(8.0), blend_scope(p.bg, p.is_light));
+    painter.rect_filled(rect, CornerRadius::from(8.0), blend_scope(p.bg, p.is_light));
     paint_grid(&painter, rect, p.is_light);
     painter.rect_stroke(
         rect,
-        Rounding::same(8.0),
-        Stroke::new(1.0, tint(p.accent, 150)),
-    );
+        CornerRadius::from(8.0),
+        Stroke::new(1.0, tint(p.accent, 150)), egui::StrokeKind::Middle,
+);
     let grid = rect.shrink(1.0);
     let mut child = ui.new_child(
         egui::UiBuilder::new()
@@ -4437,8 +4437,8 @@ fn nodes_in_marquee(nodes: &[Placed], rect: Rect) -> Vec<(u64, Option<u64>)> {
 }
 
 fn paint_marquee(painter: &egui::Painter, rect: Rect, p: &ThemePalette) {
-    painter.rect_filled(rect, Rounding::same(2.0), tint(p.accent, 28));
-    painter.rect_stroke(rect, Rounding::same(2.0), Stroke::new(1.2, p.accent));
+    painter.rect_filled(rect, CornerRadius::from(2.0), tint(p.accent, 28));
+    painter.rect_stroke(rect, CornerRadius::from(2.0), Stroke::new(1.2, p.accent), egui::StrokeKind::Middle);
 }
 
 fn paint_hub_node(
@@ -4499,7 +4499,7 @@ fn paint_port_node(
     );
     painter.rect_filled(
         bar,
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: 7.0 * z,
             ne: 0.0,
             sw: 7.0 * z,
@@ -4663,23 +4663,23 @@ fn paint_card_fill(
     fill: Color32,
 ) {
     let shadow = rect.translate(vec2(0.0, 2.0));
-    painter.rect_filled(shadow, Rounding::same(8.0), Color32::from_black_alpha(36));
-    painter.rect_filled(rect, Rounding::same(8.0), fill);
+    painter.rect_filled(shadow, CornerRadius::from(8.0), Color32::from_black_alpha(36));
+    painter.rect_filled(rect, CornerRadius::from(8.0), fill);
     if on {
         painter.rect_stroke(
             rect.expand(3.0),
-            Rounding::same(10.0),
-            Stroke::new(1.5, p.accent),
-        );
+            CornerRadius::from(10.0),
+            Stroke::new(1.5, p.accent), egui::StrokeKind::Middle,
+);
     }
     painter.rect_stroke(
         rect,
-        Rounding::same(8.0),
+        CornerRadius::from(8.0),
         Stroke::new(
             if on || hot { 1.8 } else { 1.15 },
             if on || hot { ink } else { p.line },
-        ),
-    );
+        ), egui::StrokeKind::Middle,
+);
 }
 
 fn paint_grip(painter: &egui::Painter, rect: Rect, color: Color32) {
@@ -4714,9 +4714,9 @@ fn inspector(
 ) -> HubChange {
     let (rect, _) = ui.allocate_exact_size(vec2(width.max(1.0), height.max(1.0)), Sense::hover());
     ui.painter()
-        .rect_filled(rect, Rounding::same(8.0), p.control);
+        .rect_filled(rect, CornerRadius::from(8.0), p.control);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(8.0), Stroke::new(1.0, p.line));
+        .rect_stroke(rect, CornerRadius::from(8.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
     // Keep controls off the rounded edge. The clip is a hair outside that inset so a 1px stroke still draws.
     let inner = rect.shrink(12.0);
     let mut child = ui.new_child(
@@ -5007,7 +5007,7 @@ fn edit_port(
                 vec2(name_w, PORT_ROW_H),
                 egui::TextEdit::singleline(label)
                     .desired_width(name_w)
-                    .margin(egui::Margin::symmetric(6.0, 4.0)),
+                    .margin(egui::Margin::symmetric(6, 4)),
             )
             .changed()
         {
@@ -5214,7 +5214,7 @@ fn edit_opcua_input_binds(
                 egui::TextEdit::singleline(&mut port.opcua_connection)
                     .hint_text(crate::theme::hint(ui, "client id (e.g. plant)"))
                     .desired_width(220.0)
-                    .margin(egui::Margin::symmetric(6.0, 4.0)),
+                    .margin(egui::Margin::symmetric(6, 4)),
             )
             .changed()
         {
@@ -5503,7 +5503,7 @@ fn edit_http_port_binds(
                     .desired_width(ui.available_width().max(120.0))
                     .desired_rows(8)
                     .hint_text(crate::theme::hint(ui, "Fetch preview, or paste JSON here — not a path like data.amount"))
-                    .margin(egui::Margin::symmetric(6.0, 4.0)),
+                    .margin(egui::Margin::symmetric(6, 4)),
             );
         }
         let sample = port_field(model, hub_id, port_id).draft_http_sample.clone();
@@ -5846,7 +5846,7 @@ fn edit_streams_port_binds(
                 Sense::hover(),
             );
             ui.painter()
-                .rect_filled(rect, Rounding::same(4.0), tint(p.accent, 14));
+                .rect_filled(rect, CornerRadius::from(4.0), tint(p.accent, 14));
             let show = if scan.line.is_empty() {
                 "(empty line)".to_string()
             } else {
@@ -5877,7 +5877,7 @@ fn edit_streams_port_binds(
                     .desired_width(ui.available_width().max(120.0))
                     .desired_rows(2)
                     .hint_text(crate::theme::hint(ui, "12.5,OK,2024-01-01T00:00:00Z"))
-                    .margin(egui::Margin::symmetric(6.0, 4.0)),
+                    .margin(egui::Margin::symmetric(6, 4)),
             );
         }
         if matches!(scan.source, StreamScanSource::LiveFrame | StreamScanSource::LivePoints) {
@@ -6272,7 +6272,7 @@ fn paint_stream_live_emit(
         Sense::hover(),
     );
     ui.painter()
-        .rect_filled(rect, Rounding::same(4.0), tint(p.accent, 14));
+        .rect_filled(rect, CornerRadius::from(4.0), tint(p.accent, 14));
     ui.painter().text(
         Pos2::new(rect.min.x + 8.0, rect.center().y),
         Align2::LEFT_CENTER,
@@ -6365,9 +6365,9 @@ fn paint_stream_emit_dnd(
     let dragging =
         egui::DragAndDrop::has_payload_of_type::<PointEmitDrag>(ui.ctx());
 
-    let frame = egui::Frame::none()
-        .inner_margin(egui::Margin::symmetric(4.0, 2.0))
-        .rounding(Rounding::same(4.0))
+    let frame = egui::Frame::NONE
+        .inner_margin(egui::Margin::symmetric(4, 2))
+        .corner_radius(CornerRadius::from(4.0))
         .stroke(Stroke::new(1.0, p.line));
 
     let (_zone, dropped) = ui.dnd_drop_zone::<PointEmitDrag, _>(frame, |ui| {
@@ -6424,7 +6424,7 @@ fn paint_stream_emit_dnd(
             }
             if hot {
                 ui.painter()
-                    .rect_filled(rect, Rounding::same(4.0), tint(p.accent, 18));
+                    .rect_filled(rect, CornerRadius::from(4.0), tint(p.accent, 18));
             }
             crate::art::paint_grip(ui.painter(), grip, if hot { p.accent } else { p.muted });
             let live = live_point_value(host_points, &bind.point)
@@ -6441,7 +6441,7 @@ fn paint_stream_emit_dnd(
             let rm_click = ui.interact(rm, ui.id().with(("emit_rm", port_id, i)), Sense::click());
             if rm_click.hovered() {
                 ui.painter()
-                    .rect_filled(rm, Rounding::same(4.0), tint(p.accent, 20));
+                    .rect_filled(rm, CornerRadius::from(4.0), tint(p.accent, 20));
             }
             ui.painter().text(
                 rm.center(),
@@ -6460,7 +6460,7 @@ fn paint_stream_emit_dnd(
                     let layer = egui::LayerId::new(egui::Order::Tooltip, drag_id.with("ghost"));
                     let g = ui.ctx().layer_painter(layer);
                     let r = Rect::from_min_size(pos + vec2(8.0, 4.0), vec2(row_w.min(320.0), ROW_H));
-                    g.rect_filled(r, Rounding::same(4.0), tint(p.accent, 60));
+                    g.rect_filled(r, CornerRadius::from(4.0), tint(p.accent, 60));
                     g.text(
                         Pos2::new(r.min.x + 4.0, r.center().y),
                         Align2::LEFT_CENTER,
@@ -6752,14 +6752,14 @@ fn paint_stream_scan_field_chips(
                         )
                         .fill(fill)
                         .stroke(stroke)
-                        .rounding(Rounding::same(4.0)),
+                        .corner_radius(CornerRadius::from(4.0)),
                     );
                     if resp.hovered() && !already {
                         ui.painter().rect_stroke(
                             resp.rect.expand(1.0),
-                            Rounding::same(4.0),
-                            Stroke::new(1.5, p.accent),
-                        );
+                            CornerRadius::from(4.0),
+                            Stroke::new(1.5, p.accent), egui::StrokeKind::Middle,
+);
                     }
                     if resp.clicked() && !already {
                         *add_field = Some(key.clone());
@@ -6799,9 +6799,9 @@ fn paint_stream_input_binds_dnd(
     let mut dirty = false;
     let mut remove = None;
 
-    let frame = egui::Frame::none()
-        .inner_margin(egui::Margin::symmetric(4.0, 2.0))
-        .rounding(Rounding::same(4.0))
+    let frame = egui::Frame::NONE
+        .inner_margin(egui::Margin::symmetric(4, 2))
+        .corner_radius(CornerRadius::from(4.0))
         .stroke(Stroke::new(1.0, p.line));
 
     let (_zone, dropped) = ui.dnd_drop_zone::<StreamScanFieldDrag, _>(frame, |ui| {
@@ -6856,7 +6856,7 @@ fn paint_stream_input_binds_dnd(
             let hot = ui.rect_contains_pointer(rect);
             if hot {
                 ui.painter()
-                    .rect_filled(rect, Rounding::same(4.0), tint(p.accent, 18));
+                    .rect_filled(rect, CornerRadius::from(4.0), tint(p.accent, 18));
             }
             let rm = Rect::from_min_max(
                 Pos2::new(rect.max.x - REMOVE_W, rect.min.y),
@@ -6882,7 +6882,7 @@ fn paint_stream_input_binds_dnd(
                 ui.interact(rm, ui.id().with(("stream_in_rm", port_id, i)), Sense::click());
             if rm_click.hovered() {
                 ui.painter()
-                    .rect_filled(rm, Rounding::same(4.0), tint(p.accent, 20));
+                    .rect_filled(rm, CornerRadius::from(4.0), tint(p.accent, 20));
             }
             ui.painter().text(
                 rm.center(),
@@ -8416,7 +8416,7 @@ fn port_section(
                     vec2(field_w, PORT_ROW_H),
                     egui::TextEdit::singleline(label)
                         .desired_width(field_w)
-                        .margin(egui::Margin::symmetric(6.0, 4.0)),
+                        .margin(egui::Margin::symmetric(6, 4)),
                 )
                 .changed()
             {
@@ -8471,9 +8471,9 @@ fn port_remove_button(ui: &mut Ui, p: &ThemePalette) -> egui::Response {
     } else {
         p.header_top
     };
-    ui.painter().rect_filled(rect, Rounding::same(5.0), fill);
+    ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(5.0), Stroke::new(1.0, p.line));
+        .rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
     let galley = ui.fonts(|fonts| fonts.layout_no_wrap("×".to_owned(), font_ui(14.0), p.text));
     ui.painter()
         .galley(rect.center() - galley.size() * 0.5, galley, p.text);
@@ -8622,12 +8622,12 @@ pub(crate) fn text_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) 
     } else {
         p.header_top
     };
-    ui.painter().rect_filled(rect, Rounding::same(5.0), fill);
+    ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
     ui.painter().rect_stroke(
         rect,
-        Rounding::same(5.0),
-        Stroke::new(1.0, if on { p.accent } else { p.line }),
-    );
+        CornerRadius::from(5.0),
+        Stroke::new(1.0, if on { p.accent } else { p.line }), egui::StrokeKind::Middle,
+);
     ui.painter().galley(
         rect.center() - galley.size() * 0.5,
         galley,
@@ -8646,9 +8646,9 @@ fn navigation_help_chip(ui: &mut Ui, p: &ThemePalette) {
     } else {
         p.control
     };
-    ui.painter().rect_filled(rect, Rounding::same(5.0), fill);
+    ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(5.0), Stroke::new(1.0, p.line));
+        .rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
     ui.painter().galley(
         rect.center() - galley.size() * 0.5,
         galley,

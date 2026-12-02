@@ -13,7 +13,7 @@
 //! The service side is generic too (`build_ext_configure` in `pb-service`), and the wire
 //! address of a bind comes from `pb_points::addr::ext_leaf`, so UI and service always agree.
 
-use egui::{vec2, Align2, Color32, Painter, Rect, RichText, Rounding, Sense, Stroke, Ui};
+use egui::{vec2, Align2, Color32, Painter, Rect, RichText, CornerRadius, Sense, Stroke, Ui};
 use pb_engine::{EngineId, HostSnapshot};
 use pb_points::addr::{ext_bind_source, ext_leaf, ExtSpec};
 use serde::{Deserialize, Serialize};
@@ -866,8 +866,8 @@ fn paint_panel_body(ui: &mut Ui, p: &ThemePalette, st: &mut ExtPanelState, host:
     // Header banner.
     let w = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(w, 54.0), Sense::hover());
-    ui.painter().rect_filled(rect, Rounding::same(8.0), tint(ink, 22));
-    ui.painter().rect_stroke(rect, Rounding::same(8.0), Stroke::new(1.0, tint(ink, 90)));
+    ui.painter().rect_filled(rect, CornerRadius::from(8.0), tint(ink, 22));
+    ui.painter().rect_stroke(rect, CornerRadius::from(8.0), Stroke::new(1.0, tint(ink, 90)), egui::StrokeKind::Middle);
     let icon = Rect::from_center_size(egui::pos2(rect.min.x + 28.0, rect.center().y), vec2(30.0, 30.0));
     paint_icon(ui.painter(), proto, icon, Stroke::new(1.6, ink), ink);
     ui.painter().text(egui::pos2(rect.min.x + 54.0, rect.min.y + 10.0), Align2::LEFT_TOP, proto.title(), font_semi(15.0), p.text);
@@ -1015,7 +1015,7 @@ fn paint_panel_body(ui: &mut Ui, p: &ThemePalette, st: &mut ExtPanelState, host:
         for (k, s) in l.seen.iter().filter(|s| flt.is_empty() || s.label.to_ascii_lowercase().contains(&flt)).take(200).enumerate() {
             let (r, _) = ui.allocate_exact_size(vec2(w, 20.0), Sense::hover());
             if k % 2 == 1 {
-                ui.painter().rect_filled(r, Rounding::same(3.0), tint(p.line, 40));
+                ui.painter().rect_filled(r, CornerRadius::from(3.0), tint(p.line, 40));
             }
             let vr = ui.painter().text(r.right_center() - vec2(6.0, 0.0), Align2::RIGHT_CENTER, s.value.chars().take(32).collect::<String>(), font_mono(11.5), ink);
             let label = crate::register_map::clip_text(ui, &s.label, font_ui(12.0), (vr.min.x - r.min.x - 18.0).max(40.0));
@@ -1332,7 +1332,7 @@ pub fn edit_port(
         let (r, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
         let sel = draft.editing == Some(i);
         let fill = if sel { tint(ink, 40) } else if resp.hovered() { tint(ink, 18) } else if i % 2 == 1 { tint(p.line, 40) } else { Color32::TRANSPARENT };
-        ui.painter().rect_filled(r, Rounding::same(4.0), fill);
+        ui.painter().rect_filled(r, CornerRadius::from(4.0), fill);
         let q = lv.map(|x| match x.quality.as_str() {
             "good" => p.live,
             "bad" => p.err,
@@ -1404,7 +1404,7 @@ pub fn edit_port(
                 let btn = egui::Button::new(RichText::new(txt).font(font_ui(11.5)).color(if used { p.muted } else { p.text }))
                     .fill(if used { tint(p.line, 60) } else { tint(ink, 30) })
                     .stroke(Stroke::new(1.0, tint(ink, if used { 40 } else { 120 })))
-                    .rounding(Rounding::same(10.0));
+                    .corner_radius(CornerRadius::from(10.0));
                 if ui.add_enabled(!used || !incoming, btn).clicked() {
                     pick = Some(s.leaf.clone());
                 }
@@ -1429,11 +1429,11 @@ pub fn edit_port(
     // Add / edit form.
     ui.add_space(8.0);
     let editing = draft.editing.filter(|i| *i < list.len());
-    egui::Frame::none()
+    egui::Frame::NONE
         .fill(tint(ink, 10))
         .stroke(Stroke::new(1.0, tint(ink, 70)))
-        .rounding(Rounding::same(6.0))
-        .inner_margin(egui::Margin::same(8.0))
+        .corner_radius(CornerRadius::from(6.0))
+        .inner_margin(egui::Margin::same(8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(if editing.is_some() { "EDIT BIND" } else { "ADD BIND" }).font(font_ui(10.5)).color(p.muted));
@@ -1699,7 +1699,7 @@ pub fn paint_icon(painter: &Painter, proto: ExtProto, r: Rect, stroke: Stroke, i
         ExtProto::WebSocket => {
             // Two-way arrows between a browser and a socket.
             let s2 = Stroke::new(stroke.width, ink);
-            painter.rect_stroke(Rect::from_min_max(n(r, 0.10, 0.20), n(r, 0.42, 0.80)), Rounding::same(2.0), stroke);
+            painter.rect_stroke(Rect::from_min_max(n(r, 0.10, 0.20), n(r, 0.42, 0.80)), CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
             painter.line_segment([n(r, 0.10, 0.34), n(r, 0.42, 0.34)], stroke);
             painter.circle_stroke(n(r, 0.76, 0.50), r.width() * 0.14, stroke);
             painter.line_segment([n(r, 0.46, 0.42), n(r, 0.60, 0.42)], s2);
@@ -1709,11 +1709,11 @@ pub fn paint_icon(painter: &Painter, proto: ExtProto, r: Rect, stroke: Stroke, i
         }
         ExtProto::Dashboard => {
             // Dashboard: a window with a gauge arc and a bar.
-            painter.rect_stroke(Rect::from_min_max(n(r, 0.08, 0.16), n(r, 0.92, 0.84)), Rounding::same(3.0), stroke);
+            painter.rect_stroke(Rect::from_min_max(n(r, 0.08, 0.16), n(r, 0.92, 0.84)), CornerRadius::from(3.0), stroke, egui::StrokeKind::Middle);
             painter.circle_stroke(n(r, 0.34, 0.56), r.width() * 0.16, stroke);
             painter.line_segment([n(r, 0.34, 0.56), n(r, 0.42, 0.44)], Stroke::new(stroke.width, ink));
-            painter.rect_filled(Rect::from_min_max(n(r, 0.62, 0.56), n(r, 0.72, 0.74)), Rounding::same(1.0), ink);
-            painter.rect_filled(Rect::from_min_max(n(r, 0.76, 0.40), n(r, 0.86, 0.74)), Rounding::same(1.0), ink);
+            painter.rect_filled(Rect::from_min_max(n(r, 0.62, 0.56), n(r, 0.72, 0.74)), CornerRadius::from(1.0), ink);
+            painter.rect_filled(Rect::from_min_max(n(r, 0.76, 0.40), n(r, 0.86, 0.74)), CornerRadius::from(1.0), ink);
         }
         ExtProto::Sparkplug => {
             // Spark: edge node with a flash.
@@ -1725,8 +1725,8 @@ pub fn paint_icon(painter: &Painter, proto: ExtProto, r: Rect, stroke: Stroke, i
         }
         ExtProto::Dnp3 => {
             // Master → outstation with polling dots.
-            painter.rect_stroke(Rect::from_min_max(n(r, 0.08, 0.30), n(r, 0.34, 0.70)), Rounding::same(2.0), stroke);
-            painter.rect_stroke(Rect::from_min_max(n(r, 0.66, 0.22), n(r, 0.92, 0.78)), Rounding::same(2.0), stroke);
+            painter.rect_stroke(Rect::from_min_max(n(r, 0.08, 0.30), n(r, 0.34, 0.70)), CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
+            painter.rect_stroke(Rect::from_min_max(n(r, 0.66, 0.22), n(r, 0.92, 0.78)), CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
             for (k, x) in [0.42f32, 0.50, 0.58].iter().enumerate() {
                 painter.circle_filled(n(r, *x, 0.50), r.width() * (0.035 + k as f32 * 0.01), ink);
             }
@@ -1736,7 +1736,7 @@ pub fn paint_icon(painter: &Painter, proto: ExtProto, r: Rect, stroke: Stroke, i
         }
         ExtProto::Gen => {
             // A wave leaving a small source box: sine through a dashed baseline.
-            painter.rect_stroke(Rect::from_min_max(n(r, 0.06, 0.30), n(r, 0.30, 0.70)), Rounding::same(2.0), stroke);
+            painter.rect_stroke(Rect::from_min_max(n(r, 0.06, 0.30), n(r, 0.30, 0.70)), CornerRadius::from(2.0), stroke, egui::StrokeKind::Middle);
             let mut prev = None;
             for i in 0..=20 {
                 let x = 0.38 + 0.56 * i as f32 / 20.0;
@@ -1781,8 +1781,8 @@ pub fn paint_hero(painter: &Painter, proto: ExtProto, r: Rect) {
             let c = n(r, 0.76, 0.28 + i as f32 * 0.22);
             let g = painter.layout_no_wrap(t.to_string(), font_ui(11.0), ink);
             let pill = Rect::from_center_size(c, g.size() + vec2(14.0, 6.0));
-            painter.rect_filled(pill, Rounding::same(8.0), tint(ink, 30));
-            painter.rect_stroke(pill, Rounding::same(8.0), Stroke::new(1.0, tint(ink, 140)));
+            painter.rect_filled(pill, CornerRadius::from(8.0), tint(ink, 30));
+            painter.rect_stroke(pill, CornerRadius::from(8.0), Stroke::new(1.0, tint(ink, 140)), egui::StrokeKind::Middle);
             painter.galley(pill.center() - g.size() * 0.5, g, ink);
         }
     }

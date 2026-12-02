@@ -1,6 +1,6 @@
 //! Title-drag docking. The top of an area adds a tab; the other edges dock; the center swaps.
 
-use egui::{Color32, Context, Id, LayerId, Order, Painter, Pos2, Rect, Rounding, Stroke, Vec2};
+use egui::{Color32, Context, Id, LayerId, Order, Painter, Pos2, Rect, CornerRadius, Stroke, Vec2};
 
 use crate::dock::DockPane;
 use crate::layout::TileEdge;
@@ -430,12 +430,12 @@ pub fn paint_ghost(ctx: &Context, pane: DockPane, pos: Pos2, src: Vec2, p: &Them
         Vec2::new(src.x.clamp(220.0, 420.0), src.y.clamp(140.0, 280.0)),
     );
     let ink = pane.ink(p.is_light);
-    painter.rect_filled(ghost, Rounding::same(RADIUS), tint(p.pane, 230));
-    painter.rect_stroke(ghost, Rounding::same(RADIUS), Stroke::new(1.5, ink));
+    painter.rect_filled(ghost, CornerRadius::from(RADIUS), tint(p.pane, 230));
+    painter.rect_stroke(ghost, CornerRadius::from(RADIUS), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
     let header = Rect::from_min_size(ghost.min, Vec2::new(ghost.width(), HEADER_H));
     painter.rect_filled(
         header,
-        Rounding {
+        egui::epaint::CornerRadiusF32 {
             nw: RADIUS,
             ne: RADIUS,
             sw: 0.0,
@@ -447,7 +447,7 @@ pub fn paint_ghost(ctx: &Context, pane: DockPane, pos: Pos2, src: Vec2, p: &Them
         Pos2::new(header.min.x + 12.0, header.center().y),
         Vec2::new(3.0, 16.0),
     );
-    painter.rect_filled(cap, Rounding::same(1.5), ink);
+    painter.rect_filled(cap, CornerRadius::from(1.5), ink);
     let icon = Rect::from_center_size(
         Pos2::new(header.min.x + 32.0, header.center().y),
         Vec2::splat(16.0),
@@ -477,16 +477,16 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     let marking = splitting || landing.kind == LandingKind::Tab;
     painter.rect_filled(
         hit,
-        Rounding::same(RADIUS),
+        CornerRadius::from(RADIUS),
         Color32::from_black_alpha(if marking { 70 } else { 40 }),
     );
     if marking {
-        painter.rect_filled(landing.preview, Rounding::same(6.0), tint(accent, 80));
+        painter.rect_filled(landing.preview, CornerRadius::from(6.0), tint(accent, 80));
         painter.rect_stroke(
             landing.preview,
-            Rounding::same(6.0),
-            Stroke::new(2.0, accent),
-        );
+            CornerRadius::from(6.0),
+            Stroke::new(2.0, accent), egui::StrokeKind::Middle,
+);
     }
     let (swap, edges) = favnyr_pads(hit);
     for (zone, pad) in edges {
@@ -529,7 +529,7 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     }
     painter.rect_filled(
         swap,
-        Rounding::same(8.0),
+        CornerRadius::from(8.0),
         if landing.kind == LandingKind::Swap {
             tint(accent, 220)
         } else {
@@ -538,7 +538,7 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     );
     painter.rect_stroke(
         swap,
-        Rounding::same(8.0),
+        CornerRadius::from(8.0),
         Stroke::new(
             1.5,
             if landing.kind == LandingKind::Swap {
@@ -546,8 +546,8 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
             } else {
                 p.line
             },
-        ),
-    );
+        ), egui::StrokeKind::Middle,
+);
     painter.text(
         swap.center(),
         egui::Align2::CENTER_CENTER,
@@ -563,8 +563,8 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
             landing.preview.center(),
             galley.size() + Vec2::new(20.0, 10.0),
         );
-        painter.rect_filled(chip, Rounding::same(6.0), p.bar);
-        painter.rect_stroke(chip, Rounding::same(6.0), Stroke::new(1.0, accent));
+        painter.rect_filled(chip, CornerRadius::from(6.0), p.bar);
+        painter.rect_stroke(chip, CornerRadius::from(6.0), Stroke::new(1.0, accent), egui::StrokeKind::Middle);
         painter.galley(chip.min + Vec2::new(10.0, 5.0), galley, p.text);
     }
 }
@@ -574,8 +574,8 @@ fn paint_insert_caret(painter: &Painter, landing: &Landing, p: &ThemePalette) {
     let live = landing.commit.is_some();
     let color = if live { p.accent } else { tint(p.muted, 180) };
     let c = landing.preview;
-    painter.rect_filled(c.expand2(Vec2::new(4.0, 2.0)), Rounding::same(4.0), tint(color, 50));
-    painter.rect_filled(c, Rounding::same(1.5), color);
+    painter.rect_filled(c.expand2(Vec2::new(4.0, 2.0)), CornerRadius::from(4.0), tint(color, 50));
+    painter.rect_filled(c, CornerRadius::from(1.5), color);
     let top = Pos2::new(c.center().x, c.min.y);
     let bot = Pos2::new(c.center().x, c.max.y);
     let tri = |tip: Pos2, dir: f32| {
@@ -596,11 +596,11 @@ pub fn paint_tab_ghost(ctx: &Context, pane: DockPane, pos: Pos2, p: &ThemePalett
     let galley = ctx.fonts(|f| f.layout_no_wrap(pane.title().to_owned(), theme::font_semi(13.0), p.text));
     let w = (galley.size().x + 40.0).clamp(90.0, 200.0);
     let tab = Rect::from_min_size(Pos2::new(pos.x - 18.0, pos.y - 14.0), Vec2::new(w, 28.0));
-    let rounding = Rounding { nw: 6.0, ne: 6.0, sw: 2.0, se: 2.0 };
+    let rounding = egui::epaint::CornerRadiusF32 { nw: 6.0, ne: 6.0, sw: 2.0, se: 2.0 };
     painter.rect_filled(tab.translate(Vec2::new(2.0, 3.0)), rounding, Color32::from_black_alpha(70));
     painter.rect_filled(tab, rounding, tint(p.pane, 240));
     painter.rect_filled(Rect::from_min_max(tab.min, Pos2::new(tab.max.x, tab.min.y + 2.0)), rounding, ink);
-    painter.rect_stroke(tab, rounding, Stroke::new(1.5, ink));
+    painter.rect_stroke(tab, rounding, Stroke::new(1.5, ink), egui::StrokeKind::Middle);
     let icon = Rect::from_center_size(Pos2::new(tab.min.x + 14.0, tab.center().y + 1.0), Vec2::splat(13.0));
     crate::art::paint_pane_icon(&painter, icon, pane, ink);
     painter.galley(Pos2::new(tab.min.x + 26.0, tab.center().y - galley.size().y / 2.0 + 1.0), galley, p.text);
@@ -614,16 +614,16 @@ pub fn paint_group_ghost(ctx: &Context, tabs: &[DockPane], active: DockPane, pos
         Vec2::new(src.x.clamp(260.0, 460.0), src.y.clamp(140.0, 280.0)),
     );
     let ink = active.ink(p.is_light);
-    painter.rect_filled(ghost.translate(Vec2::new(3.0, 4.0)), Rounding::same(RADIUS), Color32::from_black_alpha(60));
-    painter.rect_filled(ghost, Rounding::same(RADIUS), tint(p.pane, 230));
-    painter.rect_stroke(ghost, Rounding::same(RADIUS), Stroke::new(1.5, ink));
+    painter.rect_filled(ghost.translate(Vec2::new(3.0, 4.0)), CornerRadius::from(RADIUS), Color32::from_black_alpha(60));
+    painter.rect_filled(ghost, CornerRadius::from(RADIUS), tint(p.pane, 230));
+    painter.rect_stroke(ghost, CornerRadius::from(RADIUS), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
     let header = Rect::from_min_size(ghost.min, Vec2::new(ghost.width(), HEADER_H));
-    painter.rect_filled(header, Rounding { nw: RADIUS, ne: RADIUS, sw: 0.0, se: 0.0 }, p.header_top);
+    painter.rect_filled(header, egui::epaint::CornerRadiusF32 { nw: RADIUS, ne: RADIUS, sw: 0.0, se: 0.0 }, p.header_top);
     let chips = tab_chip_rects(header, tabs.len());
     for (pane, chip) in tabs.iter().zip(chips) {
         let on = *pane == active;
         let pink = pane.ink(p.is_light);
-        let rounding = Rounding { nw: 6.0, ne: 6.0, sw: 0.0, se: 0.0 };
+        let rounding = egui::epaint::CornerRadiusF32 { nw: 6.0, ne: 6.0, sw: 0.0, se: 0.0 };
         painter.rect_filled(chip, rounding, if on { p.pane } else { p.control });
         painter.rect_filled(Rect::from_min_max(chip.min, Pos2::new(chip.max.x, chip.min.y + 2.0)), rounding, if on { pink } else { tint(pink, 80) });
         if chip.width() >= 26.0 {
@@ -664,12 +664,12 @@ pub fn paint_group_grip(painter: &Painter, center: Pos2, color: Color32) {
 fn paint_tab_glyph(painter: &Painter, center: Pos2, color: Color32) {
     let stroke = Stroke::new(1.4, color);
     let back = Rect::from_center_size(center + Vec2::new(2.0, 1.0), Vec2::new(11.0, 8.0));
-    painter.rect_stroke(back, Rounding::same(1.5), stroke);
+    painter.rect_stroke(back, CornerRadius::from(1.5), stroke, egui::StrokeKind::Middle);
     let front = Rect::from_min_max(
         Pos2::new(center.x - 7.0, center.y - 5.0),
         Pos2::new(center.x + 3.0, center.y + 4.0),
     );
-    painter.rect_filled(front, Rounding::same(1.5), color);
+    painter.rect_filled(front, CornerRadius::from(1.5), color);
 }
 
 fn paint_chevron(painter: &Painter, center: Pos2, zone: EdgeZone, color: Color32) {

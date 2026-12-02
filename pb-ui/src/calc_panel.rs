@@ -370,11 +370,11 @@ fn catalog_card(ui: &mut egui::Ui, kind: &CalcKind, active: bool, p: &ThemePalet
         egui::Stroke::new(1.0, p.line)
     };
     let size = ui.available_size();
-    let resp = egui::Frame::none()
+    let resp = egui::Frame::NONE
         .fill(fill)
         .stroke(stroke)
-        .rounding(egui::Rounding::same(8.0))
-        .inner_margin(egui::Margin::symmetric(12.0, 10.0))
+        .corner_radius(egui::CornerRadius::from(8.0))
+        .inner_margin(egui::Margin::symmetric(12, 10))
         .show(ui, |ui| {
             ui.set_min_size(size);
             ui.set_max_size(size);

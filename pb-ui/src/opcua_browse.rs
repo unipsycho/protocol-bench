@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use egui::{RichText, Rounding, Sense, Vec2};
+use egui::{RichText, CornerRadius, Sense, Vec2};
 
 use crate::theme::{font_ui, space, tint, ThemePalette};
 
@@ -342,7 +342,7 @@ fn paint_variable_row(
     let (row, resp) = ui.allocate_exact_size(Vec2::new(w, row_h), sense);
     if resp.hovered() {
         ui.painter()
-            .rect_filled(row, Rounding::same(4.0), tint(p.accent, 16));
+            .rect_filled(row, CornerRadius::from(4.0), tint(p.accent, 16));
         if pickable {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }

@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use egui::{Align2, Color32, Pos2, RichText, Rounding, Sense, Stroke, Vec2};
+use egui::{Align2, Color32, Pos2, RichText, CornerRadius, Sense, Stroke, Vec2};
 
 use crate::theme::{font_ui, tint, ThemePalette};
 
@@ -183,7 +183,7 @@ fn paint_leaf_row(
     // Match inspector list hover: soft accent wash + hand on pickable leaves.
     if resp.hovered() {
         ui.painter()
-            .rect_filled(row, Rounding::same(4.0), tint(p.accent, 16));
+            .rect_filled(row, CornerRadius::from(4.0), tint(p.accent, 16));
         if pickable {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }

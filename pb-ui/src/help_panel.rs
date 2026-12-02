@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
-    Align, Color32, CursorIcon, FontId, Key, Layout, Rect, RichText, Rounding, ScrollArea, Sense,
+    Align, Color32, CursorIcon, FontId, Key, Layout, Rect, RichText, CornerRadius, ScrollArea, Sense,
     Shape, Stroke, Ui, UiBuilder, Vec2,
 };
 
@@ -387,7 +387,7 @@ fn pill(
         tint(p.control, 150)
     };
     let stroke = if selected { Stroke::new(1.0, tint(accent, 200)) } else { Stroke::new(1.0, tint(p.line, 140)) };
-    ui.painter().rect(rect, Rounding::same(11.0), fill, stroke);
+    ui.painter().rect(rect, CornerRadius::from(11.0), fill, stroke, egui::StrokeKind::Middle);
     let mut x = rect.min.x + 10.0;
     if let Some(c) = dot {
         ui.painter().circle_filled(egui::pos2(x + 3.5, rect.center().y), 3.5, c);
@@ -476,7 +476,7 @@ fn group_heading(ui: &mut Ui, cat: Category, p: &ThemePalette) {
         let (r, _) = ui.allocate_exact_size(Vec2::new(8.0, 14.0), Sense::hover());
         ui.painter().rect_filled(
             Rect::from_center_size(r.center(), Vec2::new(4.0, 12.0)),
-            Rounding::same(2.0),
+            CornerRadius::from(2.0),
             cat.color(),
         );
         ui.label(
@@ -518,16 +518,16 @@ fn topic_row(
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let painter = ui.painter();
     if selected {
-        painter.rect_filled(rect, Rounding::same(6.0), tint(color, if p.is_light { 40 } else { 30 }));
-        painter.rect_stroke(rect, Rounding::same(6.0), Stroke::new(1.0, tint(color, 120)));
+        painter.rect_filled(rect, CornerRadius::from(6.0), tint(color, if p.is_light { 40 } else { 30 }));
+        painter.rect_stroke(rect, CornerRadius::from(6.0), Stroke::new(1.0, tint(color, 120)), egui::StrokeKind::Middle);
     } else if resp.hovered() {
-        painter.rect_filled(rect, Rounding::same(6.0), tint(p.control, 200));
+        painter.rect_filled(rect, CornerRadius::from(6.0), tint(p.control, 200));
     }
     let stripe = Rect::from_min_size(
         egui::pos2(rect.min.x + 5.0, rect.min.y + 8.0),
         Vec2::new(3.0, h - 16.0),
     );
-    painter.rect_filled(stripe, Rounding::same(1.5), if selected { color } else { tint(color, 150) });
+    painter.rect_filled(stripe, CornerRadius::from(1.5), if selected { color } else { tint(color, 150) });
     let x = rect.min.x + 16.0;
     let mut y = rect.min.y + 8.0;
     let th = title.size().y;
@@ -814,7 +814,7 @@ fn start_row(ui: &mut Ui, n: usize, a: &Article, p: &ThemePalette) -> egui::Resp
     let h = (12.0 + title.size().y + 2.0 + sum.size().y + 12.0).max(48.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let fill = if resp.hovered() { tint(color, 34) } else { tint(p.control, 120) };
-    ui.painter().rect(rect, Rounding::same(7.0), fill, Stroke::new(1.0, tint(color, if resp.hovered() { 150 } else { 70 })));
+    ui.painter().rect(rect, CornerRadius::from(7.0), fill, Stroke::new(1.0, tint(color, if resp.hovered() { 150 } else { 70 })), egui::StrokeKind::Middle);
     let c = egui::pos2(rect.min.x + 24.0, rect.center().y);
     ui.painter().circle_filled(c, 12.0, tint(color, 220));
     let ng = ui.fonts(|f| f.layout_no_wrap(n.to_string(), font_semi(12.0), Color32::WHITE));
@@ -869,10 +869,10 @@ fn card_grid(ui: &mut Ui, items: &[CardItem<'_>], min_w: f32, p: &ThemePalette) 
                 .on_hover_cursor(CursorIcon::PointingHand);
             let fill = if resp.hovered() { tint(it.color, 38) } else { tint(p.control, 120) };
             let stroke = Stroke::new(1.0, tint(it.color, if resp.hovered() { 160 } else { 80 }));
-            ui.painter().rect(rect, Rounding::same(7.0), fill, stroke);
+            ui.painter().rect(rect, CornerRadius::from(7.0), fill, stroke, egui::StrokeKind::Middle);
             ui.painter().rect_filled(
                 Rect::from_min_size(rect.min + Vec2::new(7.0, 10.0), Vec2::new(3.0, h - 20.0)),
-                Rounding::same(1.5),
+                CornerRadius::from(1.5),
                 it.color,
             );
             let x = rect.min.x + 18.0;
@@ -901,7 +901,7 @@ fn tag_chip(ui: &mut Ui, tag: &str, color: Color32, p: &ThemePalette) -> egui::R
     let size = g.size() + Vec2::new(14.0, 6.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let fill = if resp.hovered() { tint(color, 60) } else { tint(color, 28) };
-    ui.painter().rect(rect, Rounding::same(4.0), fill, Stroke::new(1.0, tint(color, 90)));
+    ui.painter().rect(rect, CornerRadius::from(4.0), fill, Stroke::new(1.0, tint(color, 90)), egui::StrokeKind::Middle);
     let c = mix(color, p.text, 0.45);
     ui.painter().galley(rect.min + Vec2::new(7.0, 3.0), g, c);
     resp.on_hover_cursor(CursorIcon::PointingHand)
@@ -914,10 +914,10 @@ fn related_card(ui: &mut Ui, a: &Article, p: &ThemePalette) -> egui::Response {
     let w = g.size().x.max(c.size().x) + 28.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 40.0), Sense::click());
     let fill = if resp.hovered() { tint(color, 40) } else { tint(p.control, 170) };
-    ui.painter().rect(rect, Rounding::same(6.0), fill, Stroke::new(1.0, tint(color, 110)));
+    ui.painter().rect(rect, CornerRadius::from(6.0), fill, Stroke::new(1.0, tint(color, 110)), egui::StrokeKind::Middle);
     ui.painter().rect_filled(
         Rect::from_min_size(rect.min + Vec2::new(6.0, 8.0), Vec2::new(3.0, 24.0)),
-        Rounding::same(1.5),
+        CornerRadius::from(1.5),
         color,
     );
     ui.painter().galley(rect.min + Vec2::new(16.0, 5.0), g, p.text);
@@ -1109,11 +1109,11 @@ fn callout(ui: &mut Ui, kind: CalloutKind, text: &str, p: &ThemePalette, terms: 
     };
     ui.add_space(4.0);
     let avail = ui.available_width();
-    let resp = egui::Frame::none()
+    let resp = egui::Frame::NONE
         .fill(tint(color, if p.is_light { 34 } else { 22 }))
         .stroke(Stroke::new(1.0, tint(color, 80)))
-        .rounding(Rounding::same(6.0))
-        .inner_margin(egui::Margin { left: 16.0, right: 12.0, top: 8.0, bottom: 8.0 })
+        .corner_radius(CornerRadius::from(6.0))
+        .inner_margin(egui::Margin { left: 16, right: 12, top: 8, bottom: 8 })
         .show(ui, |ui| {
             ui.set_width(avail - 28.0);
             ui.label(RichText::new(label).font(font_semi(10.0)).color(mix(color, p.text, 0.3)));
@@ -1123,7 +1123,7 @@ fn callout(ui: &mut Ui, kind: CalloutKind, text: &str, p: &ThemePalette, terms: 
     let r = resp.rect;
     ui.painter().rect_filled(
         Rect::from_min_max(r.min, egui::pos2(r.min.x + 4.0, r.max.y)),
-        Rounding { nw: 6.0, sw: 6.0, ne: 0.0, se: 0.0 },
+        egui::epaint::CornerRadiusF32 { nw: 6.0, sw: 6.0, ne: 0.0, se: 0.0 },
         color,
     );
     ui.add_space(6.0);
@@ -1133,11 +1133,11 @@ fn code_block(ui: &mut Ui, code: &str, accent: Color32, p: &ThemePalette) {
     let bg = if p.is_light { mix(p.pane, Color32::BLACK, 0.06) } else { mix(p.bg, Color32::BLACK, 0.35) };
     let avail = ui.available_width();
     ui.add_space(2.0);
-    egui::Frame::none()
+    egui::Frame::NONE
         .fill(bg)
         .stroke(Stroke::new(1.0, tint(p.line, 160)))
-        .rounding(Rounding::same(6.0))
-        .inner_margin(egui::Margin::symmetric(12.0, 9.0))
+        .corner_radius(CornerRadius::from(6.0))
+        .inner_margin(egui::Margin::symmetric(12, 9))
         .show(ui, |ui| {
             ui.set_width(avail - 24.0);
             let code_c = mix(accent, p.text, if p.is_light { 0.25 } else { 0.55 });
@@ -1189,7 +1189,7 @@ fn table(ui: &mut Ui, rows: &[Vec<String>], accent: Color32, p: &ThemePalette, t
             Color32::TRANSPARENT
         };
         if fill != Color32::TRANSPARENT {
-            ui.painter().rect_filled(rect, Rounding::ZERO, fill);
+            ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
         }
         let mut x = rect.min.x;
         for (c, g) in galleys.into_iter().enumerate() {
@@ -1200,7 +1200,7 @@ fn table(ui: &mut Ui, rows: &[Vec<String>], accent: Color32, p: &ThemePalette, t
     }
     let end_y = ui.cursor().min.y;
     let outline = Rect::from_min_max(egui::pos2(left, start_y), egui::pos2(left + avail, end_y));
-    ui.painter().add(Shape::rect_stroke(outline, Rounding::same(4.0), Stroke::new(1.0, tint(p.line, 150))));
+    ui.painter().add(Shape::rect_stroke(outline, CornerRadius::from(4.0), Stroke::new(1.0, tint(p.line, 150)), egui::StrokeKind::Middle));
     ui.spacing_mut().item_spacing.y = 4.0;
     ui.add_space(8.0);
 }

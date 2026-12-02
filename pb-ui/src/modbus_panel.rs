@@ -870,7 +870,7 @@ pub(crate) fn text_field(ui: &mut egui::Ui, label: &str, value: &mut String, p: 
             .add(
                 egui::TextEdit::singleline(value)
                     .desired_width(w)
-                    .margin(egui::Margin::symmetric(6.0, 3.0)),
+                    .margin(egui::Margin::symmetric(6, 3)),
             )
             .changed();
     });

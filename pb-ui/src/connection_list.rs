@@ -1,6 +1,6 @@
 //! Selectable connection list rows with in-row delete + confirm (MQTT / OPC UA).
 
-use egui::{Align2, Color32, Layout, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
+use egui::{Align2, Color32, Layout, Pos2, Rect, CornerRadius, Sense, Stroke, Vec2};
 
 use crate::theme::{font_semi, font_ui, space, tint, ThemePalette};
 
@@ -75,9 +75,9 @@ pub fn selectable_row(
         (p.control, Stroke::new(1.0, p.line))
     };
     ui.painter()
-        .rect_filled(rect, Rounding::same(4.0), fill);
+        .rect_filled(rect, CornerRadius::from(4.0), fill);
     ui.painter()
-        .rect_stroke(rect, Rounding::same(4.0), stroke);
+        .rect_stroke(rect, CornerRadius::from(4.0), stroke, egui::StrokeKind::Middle);
 
     let text_right = if show_delete {
         rect.max.x - pad_x - close_slot
@@ -145,7 +145,7 @@ pub fn selectable_row(
         if close_resp.hovered() {
             ui.painter().rect_filled(
                 close_rect.shrink(3.0),
-                Rounding::same(3.0),
+                CornerRadius::from(3.0),
                 tint(p.err, if p.is_light { 36 } else { 48 }),
             );
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -336,7 +336,7 @@ pub fn labeled_field(ui: &mut egui::Ui, label_w: f32, label: &str, value: &mut S
         ui.add_sized([label_w, 20.0], egui::Label::new(egui::RichText::new(label).font(font_ui(12.0)).color(p.muted)));
         let w = (ui.available_width() - 8.0).clamp(64.0, 420.0);
         if ui
-            .add(egui::TextEdit::singleline(value).desired_width(w).margin(egui::Margin::symmetric(6.0, 3.0)))
+            .add(egui::TextEdit::singleline(value).desired_width(w).margin(egui::Margin::symmetric(6, 3)))
             .changed()
         {
             changed = true;

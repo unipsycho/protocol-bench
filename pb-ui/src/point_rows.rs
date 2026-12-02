@@ -2,7 +2,7 @@
 //!
 //! Used by the Points panel (all points) and Hub Input binds (this node).
 
-use egui::{Align2, Color32, FontId, Id, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
+use egui::{Align2, Color32, FontId, Id, Pos2, Rect, CornerRadius, Sense, Stroke, Vec2};
 use pb_engine::PointSnapshot;
 
 use crate::hubs::{HubModel, HubProto};
@@ -488,7 +488,7 @@ pub fn paint_full_row(
     if hot {
         let wash = if select_on_hover { rect } else { click_rect };
         ui.painter()
-            .rect_filled(wash, Rounding::same(4.0), tint(p.accent, 18));
+            .rect_filled(wash, CornerRadius::from(4.0), tint(p.accent, 18));
     }
 
     if let Some(quality) = row.quality {
@@ -522,7 +522,7 @@ pub fn paint_full_row(
         let click = ui.interact(r, ui.id().with(("rm", bi, row.id)), Sense::click());
         if click.hovered() {
             ui.painter()
-                .rect_filled(r, Rounding::same(4.0), tint(p.accent, 20));
+                .rect_filled(r, CornerRadius::from(4.0), tint(p.accent, 20));
         }
         ui.painter().text(
             r.center(),
