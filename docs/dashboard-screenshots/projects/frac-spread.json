@@ -1,0 +1,2626 @@
+{
+  "can": {
+    "connections": [
+      {
+        "enabled": false,
+        "id": "engine1",
+        "interface": "vcan0",
+        "label": "Pump 1 engine (J1939)",
+        "stale_secs": 5
+      }
+    ],
+    "selected_id": "engine1"
+  },
+  "dnp3": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "wellhead",
+        "label": "Wellhead RTU",
+        "master_address": 1,
+        "outstation_address": 10,
+        "port": 20000,
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "files": {
+    "selected_id": "",
+    "sources": [
+      {
+        "delimiter": ",",
+        "follow_rotation": true,
+        "header_row": "auto",
+        "id": "meter",
+        "label": "Meter log",
+        "parser": "csv",
+        "path": "",
+        "poll_ms": 500,
+        "start_at": "end"
+      }
+    ]
+  },
+  "http": {
+    "clients": [
+      {
+        "auth": "none",
+        "base_url": "http://127.0.0.1:8080",
+        "headers": [
+          {
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "id": "api",
+        "label": "Local API",
+        "password": "",
+        "timeout_secs": 10,
+        "token": "",
+        "username": ""
+      }
+    ],
+    "selected_id": ""
+  },
+  "hubs": {
+    "feeds": [
+      {
+        "from_hub": 1,
+        "from_node": 2,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 3,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 4,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 5,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 6,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 7,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 8,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 9,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 10,
+        "to_hub": 1,
+        "to_node": 1
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 11
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 12
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 14
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 15
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 16
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 30
+      }
+    ],
+    "hubs": [
+      {
+        "aggregators": [],
+        "at": null,
+        "calculations": [],
+        "id": 1,
+        "modbus_server": "",
+        "name": "Frac spread",
+        "opcua_catalog": [],
+        "opcua_expose_unmapped": true,
+        "outputs": [
+          {
+            "at": null,
+            "ext_connection": "data_van",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "decimals": 1,
+                "item": "0108",
+                "point": "wits_plug_depth_ft"
+              },
+              {
+                "decimals": 0,
+                "item": "0121",
+                "point": "wh_treating_psi"
+              },
+              {
+                "decimals": 0,
+                "item": "0122",
+                "point": "wh_annulus_psi"
+              },
+              {
+                "decimals": 2,
+                "item": "0130",
+                "point": "wh_total_rate"
+              },
+              {
+                "decimals": 2,
+                "item": "1101",
+                "point": "blender_sand_ppa"
+              },
+              {
+                "decimals": 0,
+                "item": "1102",
+                "point": "wh_stage"
+              },
+              {
+                "decimals": 0,
+                "item": "1103",
+                "point": "wits_proppant_lbs"
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 11,
+            "label": "Data van (WITS)",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Wits",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_connection": "dashboard",
+            "ext_interval_secs": 0.5,
+            "ext_outputs": [
+              {
+                "key": "treating_psi",
+                "point": "wh_treating_psi"
+              },
+              {
+                "key": "annulus_psi",
+                "point": "wh_annulus_psi"
+              },
+              {
+                "key": "total_rate",
+                "point": "wh_total_rate"
+              },
+              {
+                "key": "stage",
+                "point": "wh_stage"
+              },
+              {
+                "key": "esd",
+                "point": "wh_esd_active"
+              },
+              {
+                "key": "sand_ppa",
+                "point": "blender_sand_ppa"
+              },
+              {
+                "key": "tub_level",
+                "point": "blender_tub_level"
+              },
+              {
+                "key": "proppant_lbs",
+                "point": "wits_proppant_lbs"
+              },
+              {
+                "key": "plug_depth_ft",
+                "point": "wits_plug_depth_ft"
+              },
+              {
+                "key": "pump1_psi",
+                "point": "p1_discharge_psi"
+              },
+              {
+                "key": "pump1_rate",
+                "point": "p1_rate"
+              },
+              {
+                "key": "pump1_rpm",
+                "point": "p1_engine_rpm"
+              },
+              {
+                "key": "pump2_psi",
+                "point": "p2_discharge_psi"
+              },
+              {
+                "key": "pump2_rate",
+                "point": "p2_rate"
+              },
+              {
+                "key": "pump2_rpm",
+                "point": "p2_engine_rpm"
+              },
+              {
+                "key": "pump3_psi",
+                "point": "p3_discharge_psi"
+              },
+              {
+                "key": "pump3_rate",
+                "point": "p3_rate"
+              },
+              {
+                "key": "pump3_rpm",
+                "point": "p3_engine_rpm"
+              },
+              {
+                "key": "pump4_psi",
+                "point": "p4_discharge_psi"
+              },
+              {
+                "key": "pump4_rate",
+                "point": "p4_rate"
+              },
+              {
+                "key": "pump4_rpm",
+                "point": "p4_engine_rpm"
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 12,
+            "label": "Live dashboard",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "WebSocket",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 13,
+            "label": "UNS topics",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "mosquitto",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [
+              {
+                "auto": false,
+                "point": "wh_treating_psi",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/wellhead/treating_psi"
+              },
+              {
+                "auto": false,
+                "point": "wh_total_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/wellhead/total_rate"
+              },
+              {
+                "auto": false,
+                "point": "wh_stage",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/wellhead/stage"
+              },
+              {
+                "auto": false,
+                "point": "wh_esd_active",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/wellhead/esd_active"
+              },
+              {
+                "auto": false,
+                "point": "blender_sand_ppa",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/blender/sand_ppa"
+              },
+              {
+                "auto": false,
+                "point": "blender_slurry_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/blender/slurry_rate"
+              },
+              {
+                "auto": false,
+                "point": "p1_discharge_psi",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump1/discharge_psi"
+              },
+              {
+                "auto": false,
+                "point": "p1_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump1/rate"
+              },
+              {
+                "auto": false,
+                "point": "p2_discharge_psi",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump2/discharge_psi"
+              },
+              {
+                "auto": false,
+                "point": "p2_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump2/rate"
+              },
+              {
+                "auto": false,
+                "point": "p3_discharge_psi",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump3/discharge_psi"
+              },
+              {
+                "auto": false,
+                "point": "p3_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump3/rate"
+              },
+              {
+                "auto": false,
+                "point": "p4_discharge_psi",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump4/discharge_psi"
+              },
+              {
+                "auto": false,
+                "point": "p4_rate",
+                "qos": 0,
+                "retain": true,
+                "topic": "frac/pump4/rate"
+              }
+            ],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Mqtt",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 14,
+            "label": "Stage log (LAS)",
+            "las_endpoint": "stage-log",
+            "las_index": "time",
+            "las_inputs": [],
+            "las_outputs": [
+              {
+                "curve": "TPRES",
+                "point": "wh_treating_psi"
+              },
+              {
+                "curve": "RATE",
+                "point": "wh_total_rate"
+              },
+              {
+                "curve": "PPA",
+                "point": "blender_sand_ppa"
+              },
+              {
+                "curve": "STAGE",
+                "point": "wh_stage"
+              }
+            ],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Las",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_connection": "wellhead",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "float": true,
+                "index": 0,
+                "kind": "binary_output",
+                "offset": 0.0,
+                "point": "cmd_esd",
+                "scale": 1.0
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 15,
+            "label": "ESD to wellhead",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Dnp3",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 16,
+            "label": "Pump 1 commands",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "pump1",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [
+              {
+                "address": 20,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Rate setpoint",
+                "order": "cdab",
+                "point": "cmd_p1_rate_sp",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 1,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Pump enable",
+                "order": "abcd",
+                "point": "cmd_p1_enable",
+                "unit": 0
+              }
+            ],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "dash_port": 8781,
+            "dash_title": "Frac Spread — Data Van",
+            "ext_connection": "dash_1_30",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "auto": true,
+                "point": "blender_clean_rate"
+              },
+              {
+                "auto": true,
+                "point": "blender_density"
+              },
+              {
+                "auto": true,
+                "point": "blender_running"
+              },
+              {
+                "auto": true,
+                "point": "blender_sand_ppa"
+              },
+              {
+                "auto": true,
+                "point": "blender_slurry_rate"
+              },
+              {
+                "auto": true,
+                "point": "blender_tub_level"
+              },
+              {
+                "auto": true,
+                "point": "p1_coolant_f"
+              },
+              {
+                "auto": true,
+                "point": "p1_discharge_psi"
+              },
+              {
+                "auto": true,
+                "point": "p1_engine_hours"
+              },
+              {
+                "auto": true,
+                "point": "p1_engine_rpm"
+              },
+              {
+                "auto": true,
+                "point": "p1_gear"
+              },
+              {
+                "auto": true,
+                "point": "p1_j1939_coolant_c"
+              },
+              {
+                "auto": true,
+                "point": "p1_j1939_rpm"
+              },
+              {
+                "auto": true,
+                "point": "p1_overpressure"
+              },
+              {
+                "auto": true,
+                "point": "p1_rate"
+              },
+              {
+                "auto": true,
+                "point": "p1_running"
+              },
+              {
+                "auto": true,
+                "point": "p1_suction_psi"
+              },
+              {
+                "auto": true,
+                "point": "p1_trans_f"
+              },
+              {
+                "auto": true,
+                "point": "p2_coolant_f"
+              },
+              {
+                "auto": true,
+                "point": "p2_discharge_psi"
+              },
+              {
+                "auto": true,
+                "point": "p2_engine_hours"
+              },
+              {
+                "auto": true,
+                "point": "p2_engine_rpm"
+              },
+              {
+                "auto": true,
+                "point": "p2_gear"
+              },
+              {
+                "auto": true,
+                "point": "p2_overpressure"
+              },
+              {
+                "auto": true,
+                "point": "p2_rate"
+              },
+              {
+                "auto": true,
+                "point": "p2_running"
+              },
+              {
+                "auto": true,
+                "point": "p2_suction_psi"
+              },
+              {
+                "auto": true,
+                "point": "p2_trans_f"
+              },
+              {
+                "auto": true,
+                "point": "p3_coolant_f"
+              },
+              {
+                "auto": true,
+                "point": "p3_discharge_psi"
+              },
+              {
+                "auto": true,
+                "point": "p3_engine_hours"
+              },
+              {
+                "auto": true,
+                "point": "p3_engine_rpm"
+              },
+              {
+                "auto": true,
+                "point": "p3_gear"
+              },
+              {
+                "auto": true,
+                "point": "p3_overpressure"
+              },
+              {
+                "auto": true,
+                "point": "p3_rate"
+              },
+              {
+                "auto": true,
+                "point": "p3_running"
+              },
+              {
+                "auto": true,
+                "point": "p3_suction_psi"
+              },
+              {
+                "auto": true,
+                "point": "p3_trans_f"
+              },
+              {
+                "auto": true,
+                "point": "p4_coolant_f"
+              },
+              {
+                "auto": true,
+                "point": "p4_discharge_psi"
+              },
+              {
+                "auto": true,
+                "point": "p4_engine_hours"
+              },
+              {
+                "auto": true,
+                "point": "p4_engine_rpm"
+              },
+              {
+                "auto": true,
+                "point": "p4_gear"
+              },
+              {
+                "auto": true,
+                "point": "p4_overpressure"
+              },
+              {
+                "auto": true,
+                "point": "p4_rate"
+              },
+              {
+                "auto": true,
+                "point": "p4_running"
+              },
+              {
+                "auto": true,
+                "point": "p4_suction_psi"
+              },
+              {
+                "auto": true,
+                "point": "p4_trans_f"
+              },
+              {
+                "auto": true,
+                "point": "wh_annulus_psi"
+              },
+              {
+                "auto": true,
+                "point": "wh_esd_active"
+              },
+              {
+                "auto": true,
+                "point": "wh_frac_valve_open"
+              },
+              {
+                "auto": true,
+                "point": "wh_stage"
+              },
+              {
+                "auto": true,
+                "point": "wh_temp_f"
+              },
+              {
+                "auto": true,
+                "point": "wh_total_rate"
+              },
+              {
+                "auto": true,
+                "point": "wh_treating_psi"
+              },
+              {
+                "auto": true,
+                "point": "wits_plug_depth_ft"
+              },
+              {
+                "auto": true,
+                "point": "wits_proppant_lbs"
+              },
+              {
+                "auto": true,
+                "point": "wits_sand_ppa"
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 30,
+            "label": "Output",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Dashboard",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          }
+        ],
+        "protocol": "Mqtt",
+        "sources": [
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 2,
+            "label": "Frac pump 1",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "pump1",
+            "modbus_inputs": [
+              {
+                "address": 0,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Discharge pressure",
+                "order": "cdab",
+                "point": "p1_discharge_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 2,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Suction pressure",
+                "order": "cdab",
+                "point": "p1_suction_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 4,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Pump rate",
+                "order": "cdab",
+                "point": "p1_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 6,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Engine speed",
+                "order": "abcd",
+                "point": "p1_engine_rpm",
+                "unit": 0,
+                "units": "rpm"
+              },
+              {
+                "address": 7,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Transmission gear",
+                "order": "abcd",
+                "point": "p1_gear",
+                "unit": 0
+              },
+              {
+                "address": 8,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Engine coolant temp",
+                "order": "abcd",
+                "point": "p1_coolant_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 9,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Trans oil temp",
+                "order": "abcd",
+                "point": "p1_trans_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 10,
+                "area": "holding",
+                "dtype": "u32",
+                "name": "Engine hours",
+                "order": "abcd",
+                "point": "p1_engine_hours",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "h"
+              },
+              {
+                "address": 0,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Engine running",
+                "order": "abcd",
+                "point": "p1_running",
+                "unit": 0
+              },
+              {
+                "address": 0,
+                "area": "discrete",
+                "dtype": "bool",
+                "name": "Overpressure trip",
+                "order": "abcd",
+                "point": "p1_overpressure",
+                "unit": 0
+              }
+            ],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 3,
+            "label": "Frac pump 2",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "pump2",
+            "modbus_inputs": [
+              {
+                "address": 0,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Discharge pressure",
+                "order": "cdab",
+                "point": "p2_discharge_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 2,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Suction pressure",
+                "order": "cdab",
+                "point": "p2_suction_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 4,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Pump rate",
+                "order": "cdab",
+                "point": "p2_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 6,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Engine speed",
+                "order": "abcd",
+                "point": "p2_engine_rpm",
+                "unit": 0,
+                "units": "rpm"
+              },
+              {
+                "address": 7,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Transmission gear",
+                "order": "abcd",
+                "point": "p2_gear",
+                "unit": 0
+              },
+              {
+                "address": 8,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Engine coolant temp",
+                "order": "abcd",
+                "point": "p2_coolant_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 9,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Trans oil temp",
+                "order": "abcd",
+                "point": "p2_trans_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 10,
+                "area": "holding",
+                "dtype": "u32",
+                "name": "Engine hours",
+                "order": "abcd",
+                "point": "p2_engine_hours",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "h"
+              },
+              {
+                "address": 0,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Engine running",
+                "order": "abcd",
+                "point": "p2_running",
+                "unit": 0
+              },
+              {
+                "address": 0,
+                "area": "discrete",
+                "dtype": "bool",
+                "name": "Overpressure trip",
+                "order": "abcd",
+                "point": "p2_overpressure",
+                "unit": 0
+              }
+            ],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 4,
+            "label": "Frac pump 3",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "pump3",
+            "modbus_inputs": [
+              {
+                "address": 0,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Discharge pressure",
+                "order": "cdab",
+                "point": "p3_discharge_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 2,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Suction pressure",
+                "order": "cdab",
+                "point": "p3_suction_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 4,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Pump rate",
+                "order": "cdab",
+                "point": "p3_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 6,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Engine speed",
+                "order": "abcd",
+                "point": "p3_engine_rpm",
+                "unit": 0,
+                "units": "rpm"
+              },
+              {
+                "address": 7,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Transmission gear",
+                "order": "abcd",
+                "point": "p3_gear",
+                "unit": 0
+              },
+              {
+                "address": 8,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Engine coolant temp",
+                "order": "abcd",
+                "point": "p3_coolant_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 9,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Trans oil temp",
+                "order": "abcd",
+                "point": "p3_trans_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 10,
+                "area": "holding",
+                "dtype": "u32",
+                "name": "Engine hours",
+                "order": "abcd",
+                "point": "p3_engine_hours",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "h"
+              },
+              {
+                "address": 0,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Engine running",
+                "order": "abcd",
+                "point": "p3_running",
+                "unit": 0
+              },
+              {
+                "address": 0,
+                "area": "discrete",
+                "dtype": "bool",
+                "name": "Overpressure trip",
+                "order": "abcd",
+                "point": "p3_overpressure",
+                "unit": 0
+              }
+            ],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 5,
+            "label": "Frac pump 4",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "pump4",
+            "modbus_inputs": [
+              {
+                "address": 0,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Engine running",
+                "order": "abcd",
+                "point": "p4_running",
+                "unit": 0
+              },
+              {
+                "address": 0,
+                "area": "discrete",
+                "dtype": "bool",
+                "name": "Overpressure trip",
+                "order": "abcd",
+                "point": "p4_overpressure",
+                "unit": 0
+              },
+              {
+                "address": 0,
+                "area": "input",
+                "dtype": "f32",
+                "name": "Flow rate",
+                "order": "abcd",
+                "point": "modbus_201",
+                "unit": 0,
+                "units": "m³/h"
+              },
+              {
+                "address": 2,
+                "area": "input",
+                "dtype": "u32",
+                "name": "Totalizer",
+                "order": "abcd",
+                "point": "modbus_202",
+                "scale": 0.01,
+                "unit": 0,
+                "units": "m³"
+              },
+              {
+                "address": 4,
+                "area": "input",
+                "dtype": "f32",
+                "name": "Line pressure",
+                "order": "abcd",
+                "point": "modbus_203",
+                "unit": 0,
+                "units": "kPa"
+              },
+              {
+                "address": 6,
+                "area": "input",
+                "dtype": "f32",
+                "name": "Line temperature",
+                "order": "abcd",
+                "point": "modbus_204",
+                "unit": 0,
+                "units": "°C"
+              },
+              {
+                "address": 8,
+                "area": "input",
+                "dtype": "f32",
+                "name": "Density",
+                "order": "abcd",
+                "point": "modbus_205",
+                "unit": 0,
+                "units": "kg/m³"
+              },
+              {
+                "address": 0,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Discharge pressure",
+                "order": "cdab",
+                "point": "p4_discharge_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 2,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Suction pressure",
+                "order": "cdab",
+                "point": "p4_suction_psi",
+                "unit": 0,
+                "units": "psi"
+              },
+              {
+                "address": 4,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Pump rate",
+                "order": "cdab",
+                "point": "p4_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 6,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Engine speed",
+                "order": "abcd",
+                "point": "p4_engine_rpm",
+                "unit": 0,
+                "units": "rpm"
+              },
+              {
+                "address": 7,
+                "area": "holding",
+                "dtype": "u16",
+                "name": "Transmission gear",
+                "order": "abcd",
+                "point": "p4_gear",
+                "unit": 0
+              },
+              {
+                "address": 8,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Engine coolant temp",
+                "order": "abcd",
+                "point": "p4_coolant_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 9,
+                "area": "holding",
+                "dtype": "i16",
+                "name": "Trans oil temp",
+                "order": "abcd",
+                "point": "p4_trans_f",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "°F"
+              },
+              {
+                "address": 10,
+                "area": "holding",
+                "dtype": "u32",
+                "name": "Engine hours",
+                "order": "abcd",
+                "point": "p4_engine_hours",
+                "scale": 0.1,
+                "unit": 0,
+                "units": "h"
+              }
+            ],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 6,
+            "label": "Blender",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "blender",
+            "modbus_inputs": [
+              {
+                "address": 0,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Clean rate",
+                "order": "cdab",
+                "point": "blender_clean_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 2,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Slurry rate",
+                "order": "cdab",
+                "point": "blender_slurry_rate",
+                "unit": 0,
+                "units": "bbl/min"
+              },
+              {
+                "address": 4,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Sand concentration",
+                "order": "cdab",
+                "point": "blender_sand_ppa",
+                "unit": 0,
+                "units": "ppa"
+              },
+              {
+                "address": 6,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Tub level",
+                "order": "cdab",
+                "point": "blender_tub_level",
+                "unit": 0,
+                "units": "%"
+              },
+              {
+                "address": 8,
+                "area": "holding",
+                "dtype": "f32",
+                "name": "Slurry density",
+                "order": "cdab",
+                "point": "blender_density",
+                "unit": 0,
+                "units": "lb/gal"
+              },
+              {
+                "address": 0,
+                "area": "coil",
+                "dtype": "bool",
+                "name": "Blender running",
+                "order": "abcd",
+                "point": "blender_running",
+                "unit": 0
+              }
+            ],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Modbus",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_connection": "wellhead",
+            "ext_inputs": [
+              {
+                "index": 0,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "wh_treating_psi",
+                "scale": 1.0
+              },
+              {
+                "index": 1,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "wh_annulus_psi",
+                "scale": 1.0
+              },
+              {
+                "index": 2,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "wh_temp_f",
+                "scale": 1.0
+              },
+              {
+                "index": 3,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "wh_total_rate",
+                "scale": 1.0
+              },
+              {
+                "index": 0,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "wh_frac_valve_open",
+                "scale": 1.0
+              },
+              {
+                "index": 1,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "wh_esd_active",
+                "scale": 1.0
+              },
+              {
+                "index": 0,
+                "kind": "counter",
+                "offset": 0.0,
+                "point": "wh_stage",
+                "scale": 1.0
+              }
+            ],
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 7,
+            "label": "Wellhead RTU",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Dnp3",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_connection": "pp_feed",
+            "ext_inputs": [
+              {
+                "item": "0108",
+                "offset": 0.0,
+                "point": "wits_plug_depth_ft",
+                "scale": 1.0
+              },
+              {
+                "item": "1101",
+                "offset": 0.0,
+                "point": "wits_sand_ppa",
+                "scale": 1.0
+              },
+              {
+                "item": "1103",
+                "offset": 0.0,
+                "point": "wits_proppant_lbs",
+                "scale": 1.0
+              }
+            ],
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 8,
+            "label": "Pressure pumping WITS",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Wits",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_connection": "engine1",
+            "ext_inputs": [
+              {
+                "id": "pgn:61444",
+                "len": 16,
+                "offset": 0.0,
+                "order": "intel",
+                "point": "p1_j1939_rpm",
+                "scale": 0.125,
+                "start": 24,
+                "type": "unsigned"
+              },
+              {
+                "id": "pgn:65262",
+                "len": 8,
+                "offset": -40.0,
+                "order": "intel",
+                "point": "p1_j1939_coolant_c",
+                "scale": 1.0,
+                "start": 0,
+                "type": "unsigned"
+              }
+            ],
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 9,
+            "label": "Pump 1 engine (J1939)",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Can",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          },
+          {
+            "at": null,
+            "ext_interval_secs": 1.0,
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 10,
+            "label": "Frac commands",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "local",
+            "mqtt_inputs": [
+              {
+                "path": "",
+                "point": "cmd_esd",
+                "topic": "frac/cmd/esd"
+              },
+              {
+                "path": "",
+                "point": "cmd_p1_rate_sp",
+                "topic": "frac/cmd/pump1_rate_sp"
+              },
+              {
+                "path": "",
+                "point": "cmd_p1_enable",
+                "topic": "frac/cmd/pump1_enable"
+              }
+            ],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Mqtt",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          }
+        ]
+      }
+    ],
+    "inspector_height": 779.8157958984375,
+    "inspector_width": 422.50390625,
+    "next_id": 31,
+    "props_below": true,
+    "selected": 1,
+    "selected_link": null,
+    "selected_port": null,
+    "wired": true,
+    "zoom": 1.0
+  },
+  "las": {
+    "endpoints": [
+      {
+        "follow": false,
+        "id": "stage-log",
+        "label": "Stage log (written)",
+        "path": "/tmp/claude-1000/-home-mike--claude-spares-spare-MtbMQz/25b3c4fc-c413-449f-9cce-9ad5be94aed5/scratchpad/data/frac-stage.las",
+        "role": "outgoing",
+        "version": "2.0"
+      }
+    ],
+    "selected_id": "stage-log"
+  },
+  "layout": {
+    "hidden_panes": [],
+    "maximized": null,
+    "protocols_selected": "Mqtt",
+    "tree": {
+      "Split": {
+        "dir": "Row",
+        "first": {
+          "Split": {
+            "dir": "Row",
+            "first": {
+              "Split": {
+                "dir": "Col",
+                "first": {
+                  "Leaf": {
+                    "active": 0,
+                    "tabs": [
+                      "Project",
+                      "Points",
+                      "Mappings"
+                    ]
+                  }
+                },
+                "ratio": 0.6176311373710632,
+                "second": {
+                  "Leaf": {
+                    "active": 0,
+                    "tabs": [
+                      "Traffic",
+                      "Help"
+                    ]
+                  }
+                }
+              }
+            },
+            "ratio": 0.3658481240272522,
+            "second": {
+              "Leaf": {
+                "active": 0,
+                "tabs": [
+                  "Hubs"
+                ]
+              }
+            }
+          }
+        },
+        "ratio": 0.5765239000320435,
+        "second": {
+          "Split": {
+            "dir": "Row",
+            "first": {
+              "Leaf": {
+                "active": 0,
+                "tabs": [
+                  "Protocols"
+                ]
+              }
+            },
+            "ratio": 0.5,
+            "second": {
+              "Leaf": {
+                "active": 0,
+                "tabs": [
+                  "Modbus"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "modbus": {
+    "connections": [
+      {
+        "baud": 9600,
+        "data_bits": 8,
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "pump1",
+        "label": "Frac pump 1",
+        "map": [],
+        "parity": "none",
+        "port": 5021,
+        "retries": 3,
+        "role": "client",
+        "serial_port": "",
+        "stop_bits": 1,
+        "timeout_ms": 1000,
+        "transport": "tcp",
+        "unit_id": 1
+      },
+      {
+        "baud": 9600,
+        "data_bits": 8,
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "pump2",
+        "label": "Frac pump 2",
+        "map": [],
+        "parity": "none",
+        "port": 5022,
+        "retries": 3,
+        "role": "client",
+        "serial_port": "",
+        "stop_bits": 1,
+        "timeout_ms": 1000,
+        "transport": "tcp",
+        "unit_id": 1
+      },
+      {
+        "baud": 9600,
+        "data_bits": 8,
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "pump3",
+        "label": "Frac pump 3",
+        "map": [],
+        "parity": "none",
+        "port": 5023,
+        "retries": 3,
+        "role": "client",
+        "serial_port": "",
+        "stop_bits": 1,
+        "timeout_ms": 1000,
+        "transport": "tcp",
+        "unit_id": 1
+      },
+      {
+        "baud": 9600,
+        "data_bits": 8,
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "pump4",
+        "label": "Frac pump 4",
+        "map": [],
+        "parity": "none",
+        "port": 5024,
+        "retries": 3,
+        "role": "client",
+        "serial_port": "",
+        "stop_bits": 1,
+        "timeout_ms": 1000,
+        "transport": "tcp",
+        "unit_id": 1
+      },
+      {
+        "baud": 9600,
+        "data_bits": 8,
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "blender",
+        "label": "Blender",
+        "map": [],
+        "parity": "none",
+        "port": 5025,
+        "retries": 3,
+        "role": "client",
+        "serial_port": "",
+        "stop_bits": 1,
+        "timeout_ms": 1000,
+        "transport": "tcp",
+        "unit_id": 1
+      }
+    ],
+    "selected_id": "pump1"
+  },
+  "mqtt": {
+    "clients": [
+      {
+        "auto_connect": true,
+        "client_id": "pb-frac",
+        "host": "127.0.0.1",
+        "id": "local",
+        "label": "Hub loopback",
+        "outputs": [],
+        "parse_rules": [],
+        "password": "",
+        "port": 1885,
+        "subscriptions": [
+          "frac/#"
+        ],
+        "transport": "tcp",
+        "unique_client_id": false,
+        "username": ""
+      }
+    ],
+    "embedded": {
+      "anonymous": true,
+      "bind": "0.0.0.0",
+      "enabled": true,
+      "id": "hub",
+      "name": "Hub broker",
+      "password": "",
+      "port": 1885,
+      "username": ""
+    },
+    "selected_id": "mosquitto"
+  },
+  "next_point_seq": 206,
+  "opcua": {
+    "clients": [
+      {
+        "auth": "anonymous",
+        "auto_connect": false,
+        "endpoint_url": "opc.tcp://127.0.0.1:4840",
+        "id": "plant",
+        "label": "Plant UA",
+        "password": "",
+        "pki_dir": "",
+        "security_mode": "None",
+        "security_policy": "None",
+        "subscription_interval_ms": 500,
+        "trust_server": "strict",
+        "username": ""
+      }
+    ],
+    "embedded": {
+      "allow_anonymous": true,
+      "application_name": "Protocol Bench",
+      "application_uri": "urn:protocol-bench:opcua:hub",
+      "auto_generate_cert": true,
+      "auto_trust_clients": false,
+      "bind": "0.0.0.0",
+      "enable_sign_and_encrypt": false,
+      "enabled": false,
+      "id": "hub",
+      "name": "Hub OPC UA",
+      "pki_dir": "",
+      "port": 4840
+    },
+    "selected_client_id": ""
+  },
+  "points": [
+    {
+      "id": "blender_clean_rate",
+      "source": "modbus/blender::holding:0:f32:cdab"
+    },
+    {
+      "id": "blender_density",
+      "source": "modbus/blender::holding:8:f32:cdab"
+    },
+    {
+      "id": "blender_running",
+      "source": "modbus/blender::coil:0:bool"
+    },
+    {
+      "id": "blender_sand_ppa",
+      "source": "modbus/blender::holding:4:f32:cdab"
+    },
+    {
+      "id": "blender_slurry_rate",
+      "source": "modbus/blender::holding:2:f32:cdab"
+    },
+    {
+      "id": "blender_tub_level",
+      "source": "modbus/blender::holding:6:f32:cdab"
+    },
+    {
+      "id": "cmd_esd",
+      "source": "mqtt/local/frac/cmd/esd"
+    },
+    {
+      "id": "cmd_p1_enable",
+      "source": "mqtt/local/frac/cmd/pump1_enable"
+    },
+    {
+      "id": "cmd_p1_rate_sp",
+      "source": "mqtt/local/frac/cmd/pump1_rate_sp"
+    },
+    {
+      "id": "modbus_200",
+      "source": "modbus/pump4::discrete:1:bool"
+    },
+    {
+      "id": "modbus_201",
+      "source": "modbus/pump4::input:0:f32"
+    },
+    {
+      "id": "modbus_202",
+      "source": "modbus/pump4::input:2:u32"
+    },
+    {
+      "id": "modbus_203",
+      "source": "modbus/pump4::input:4:f32"
+    },
+    {
+      "id": "modbus_204",
+      "source": "modbus/pump4::input:6:f32"
+    },
+    {
+      "id": "modbus_205",
+      "source": "modbus/pump4::input:8:f32"
+    },
+    {
+      "id": "mqtt_1",
+      "source": "mqtt/local/topicbench/sim/demo/gaussian"
+    },
+    {
+      "id": "p1_coolant_f",
+      "source": "modbus/pump1::holding:8:i16"
+    },
+    {
+      "id": "p1_discharge_psi",
+      "source": "modbus/pump1::holding:0:f32:cdab"
+    },
+    {
+      "id": "p1_engine_hours",
+      "source": "modbus/pump1::holding:10:u32"
+    },
+    {
+      "id": "p1_engine_rpm",
+      "source": "modbus/pump1::holding:6:u16"
+    },
+    {
+      "id": "p1_gear",
+      "source": "modbus/pump1::holding:7:u16"
+    },
+    {
+      "id": "p1_j1939_coolant_c",
+      "source": "can/engine1::pgn:65262:0:8"
+    },
+    {
+      "id": "p1_j1939_rpm",
+      "source": "can/engine1::pgn:61444:24:16"
+    },
+    {
+      "id": "p1_overpressure",
+      "source": "modbus/pump1::discrete:0:bool"
+    },
+    {
+      "id": "p1_rate",
+      "source": "modbus/pump1::holding:4:f32:cdab"
+    },
+    {
+      "id": "p1_running",
+      "source": "modbus/pump1::coil:0:bool"
+    },
+    {
+      "id": "p1_suction_psi",
+      "source": "modbus/pump1::holding:2:f32:cdab"
+    },
+    {
+      "id": "p1_trans_f",
+      "source": "modbus/pump1::holding:9:i16"
+    },
+    {
+      "id": "p2_coolant_f",
+      "source": "modbus/pump2::holding:8:i16"
+    },
+    {
+      "id": "p2_discharge_psi",
+      "source": "modbus/pump2::holding:0:f32:cdab"
+    },
+    {
+      "id": "p2_engine_hours",
+      "source": "modbus/pump2::holding:10:u32"
+    },
+    {
+      "id": "p2_engine_rpm",
+      "source": "modbus/pump2::holding:6:u16"
+    },
+    {
+      "id": "p2_gear",
+      "source": "modbus/pump2::holding:7:u16"
+    },
+    {
+      "id": "p2_overpressure",
+      "source": "modbus/pump2::discrete:0:bool"
+    },
+    {
+      "id": "p2_rate",
+      "source": "modbus/pump2::holding:4:f32:cdab"
+    },
+    {
+      "id": "p2_running",
+      "source": "modbus/pump2::coil:0:bool"
+    },
+    {
+      "id": "p2_suction_psi",
+      "source": "modbus/pump2::holding:2:f32:cdab"
+    },
+    {
+      "id": "p2_trans_f",
+      "source": "modbus/pump2::holding:9:i16"
+    },
+    {
+      "id": "p3_coolant_f",
+      "source": "modbus/pump3::holding:8:i16"
+    },
+    {
+      "id": "p3_discharge_psi",
+      "source": "modbus/pump3::holding:0:f32:cdab"
+    },
+    {
+      "id": "p3_engine_hours",
+      "source": "modbus/pump3::holding:10:u32"
+    },
+    {
+      "id": "p3_engine_rpm",
+      "source": "modbus/pump3::holding:6:u16"
+    },
+    {
+      "id": "p3_gear",
+      "source": "modbus/pump3::holding:7:u16"
+    },
+    {
+      "id": "p3_overpressure",
+      "source": "modbus/pump3::discrete:0:bool"
+    },
+    {
+      "id": "p3_rate",
+      "source": "modbus/pump3::holding:4:f32:cdab"
+    },
+    {
+      "id": "p3_running",
+      "source": "modbus/pump3::coil:0:bool"
+    },
+    {
+      "id": "p3_suction_psi",
+      "source": "modbus/pump3::holding:2:f32:cdab"
+    },
+    {
+      "id": "p3_trans_f",
+      "source": "modbus/pump3::holding:9:i16"
+    },
+    {
+      "id": "p4_coolant_f",
+      "source": "modbus/pump4::holding:8:i16"
+    },
+    {
+      "id": "p4_discharge_psi",
+      "source": "modbus/pump4::holding:0:f32:cdab"
+    },
+    {
+      "id": "p4_engine_hours",
+      "source": "modbus/pump4::holding:10:u32"
+    },
+    {
+      "id": "p4_engine_rpm",
+      "source": "modbus/pump4::holding:6:u16"
+    },
+    {
+      "id": "p4_gear",
+      "source": "modbus/pump4::holding:7:u16"
+    },
+    {
+      "id": "p4_overpressure",
+      "source": "modbus/pump4::discrete:0:bool"
+    },
+    {
+      "id": "p4_rate",
+      "source": "modbus/pump4::holding:4:f32:cdab"
+    },
+    {
+      "id": "p4_running",
+      "source": "modbus/pump4::coil:0:bool"
+    },
+    {
+      "id": "p4_suction_psi",
+      "source": "modbus/pump4::holding:2:f32:cdab"
+    },
+    {
+      "id": "p4_trans_f",
+      "source": "modbus/pump4::holding:9:i16"
+    },
+    {
+      "id": "stream_1",
+      "source": "stream/tcp_in"
+    },
+    {
+      "id": "wh_annulus_psi",
+      "source": "dnp3/wellhead::analog:1"
+    },
+    {
+      "id": "wh_esd_active",
+      "source": "dnp3/wellhead::binary:1"
+    },
+    {
+      "id": "wh_frac_valve_open",
+      "source": "dnp3/wellhead::binary:0"
+    },
+    {
+      "id": "wh_stage",
+      "source": "dnp3/wellhead::counter:0"
+    },
+    {
+      "id": "wh_temp_f",
+      "source": "dnp3/wellhead::analog:2"
+    },
+    {
+      "id": "wh_total_rate",
+      "source": "dnp3/wellhead::analog:3"
+    },
+    {
+      "id": "wh_treating_psi",
+      "source": "dnp3/wellhead::analog:0"
+    },
+    {
+      "id": "wits_plug_depth_ft",
+      "source": "wits/pp_feed::0108"
+    },
+    {
+      "id": "wits_proppant_lbs",
+      "source": "wits/pp_feed::1103"
+    },
+    {
+      "id": "wits_sand_ppa",
+      "source": "wits/pp_feed::1101"
+    }
+  ],
+  "settings": {
+    "description": "Hydraulic fracturing spread. Four triplex frac pumps and the blender on Modbus TCP, the wellhead RTU on DNP3, the pressure-pumping vendor's WITS feed and pump 1's engine (CAN J1939 on vcan0, disabled until vcan0 exists) come into one MQTT hub (embedded broker :1885). Out: WITS to the data van (:5100), a live WebSocket dashboard (:8765), UNS topics frac/#, a time-indexed stage LAS log, an ESD command to the RTU and pump 1 rate / enable commands (MQTT frac/cmd/#). Run `pb-sim frac`.",
+    "name": "Frac spread"
+  },
+  "snmp": {
+    "selected_id": "",
+    "targets": [
+      {
+        "community": "public",
+        "host": "192.168.1.1",
+        "id": "switch",
+        "label": "Core switch",
+        "port": 161,
+        "timeout_secs": 3,
+        "version": "v2c"
+      }
+    ]
+  },
+  "sparkplug": {
+    "connections": []
+  },
+  "streams": {
+    "endpoints": [
+      {
+        "baud": 9600,
+        "bind": "0.0.0.0",
+        "data_bits": 8,
+        "flow": "none",
+        "host": "127.0.0.1",
+        "id": "com1",
+        "kind": "serial",
+        "label": "Serial",
+        "listen_port": 5001,
+        "parity": "none",
+        "reconnect": true,
+        "serial_port": "/dev/ttyUSB0",
+        "stop_bits": 1,
+        "tcp_port": 4001
+      }
+    ],
+    "selected_id": ""
+  },
+  "version": 11,
+  "websocket": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "dashboard",
+        "label": "Frac dashboard",
+        "mode": "server",
+        "out_format": "object",
+        "port": 8765
+      }
+    ]
+  },
+  "wits": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "pp_feed",
+        "label": "Pressure pumping feed",
+        "null_values": "-9999,-999.25",
+        "port": 5101,
+        "stale_secs": 10,
+        "transport": "tcp_client"
+      },
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "data_van",
+        "label": "Data van (WITS out)",
+        "null_values": "-9999",
+        "port": 5100,
+        "stale_secs": 15,
+        "transport": "tcp_listen"
+      }
+    ]
+  },
+  "dashboard": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "dash_1_30",
+        "label": "Output",
+        "port": 8781,
+        "title": "Frac Spread — Data Van"
+      }
+    ],
+    "selected_id": "dash_1_30"
+  }
+}

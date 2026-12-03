@@ -1,0 +1,738 @@
+{
+  "version": 11,
+  "points": [],
+  "next_point_seq": 200,
+  "mqtt": {
+    "clients": [
+      {
+        "id": "local",
+        "label": "Local broker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "client_id": "pb-local",
+        "unique_client_id": false,
+        "username": "",
+        "password": "",
+        "transport": "tcp",
+        "subscriptions": [
+          "pb/#"
+        ],
+        "parse_rules": [],
+        "outputs": [],
+        "auto_connect": false
+      }
+    ],
+    "selected_id": "local",
+    "embedded": {
+      "id": "hub",
+      "name": "Hub broker",
+      "enabled": false,
+      "bind": "0.0.0.0",
+      "port": 1885,
+      "anonymous": true,
+      "username": "",
+      "password": ""
+    }
+  },
+  "opcua": {
+    "selected_client_id": "",
+    "embedded": {
+      "id": "hub",
+      "name": "Lift station",
+      "enabled": true,
+      "bind": "0.0.0.0",
+      "port": 4855,
+      "application_uri": "urn:protocol-bench:opcua:hub",
+      "application_name": "Protocol Bench",
+      "allow_anonymous": true,
+      "enable_sign_and_encrypt": false,
+      "auto_generate_cert": true,
+      "auto_trust_clients": false,
+      "pki_dir": ""
+    },
+    "clients": []
+  },
+  "http": {
+    "clients": [],
+    "selected_id": ""
+  },
+  "streams": {
+    "endpoints": [],
+    "selected_id": ""
+  },
+  "las": {
+    "endpoints": [],
+    "selected_id": "well-a"
+  },
+  "snmp": {
+    "targets": [],
+    "selected_id": ""
+  },
+  "modbus": {
+    "connections": [
+      {
+        "id": "cl2",
+        "label": "Chlorine analyzer",
+        "role": "client",
+        "transport": "tcp",
+        "host": "127.0.0.1",
+        "port": 5041,
+        "serial_port": "",
+        "baud": 9600,
+        "data_bits": 8,
+        "parity": "none",
+        "stop_bits": 1,
+        "unit_id": 1,
+        "timeout_ms": 1000,
+        "retries": 3,
+        "enabled": true,
+        "map": []
+      }
+    ],
+    "selected_id": "cl2"
+  },
+  "files": {
+    "sources": [],
+    "selected_id": ""
+  },
+  "wits": {
+    "connections": []
+  },
+  "websocket": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "hmi",
+        "label": "Web HMI",
+        "mode": "server",
+        "out_format": "object",
+        "port": 8767
+      }
+    ]
+  },
+  "sparkplug": {
+    "connections": []
+  },
+  "dnp3": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "127.0.0.1",
+        "id": "lift_rtu",
+        "label": "Lift station RTU",
+        "master_address": 1,
+        "outstation_address": 20,
+        "port": 20001,
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "can": {
+    "connections": []
+  },
+  "hubs": {
+    "hubs": [
+      {
+        "id": 1,
+        "name": "Lift station",
+        "protocol": "OpcUa",
+        "sources": [
+          {
+            "id": 2,
+            "protocol": "Dnp3",
+            "label": "Lift station RTU",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "lift_rtu",
+            "ext_interval_secs": 1.0,
+            "ext_inputs": [
+              {
+                "index": 0,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "wet_well_ft",
+                "scale": 1.0
+              },
+              {
+                "index": 1,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "discharge_psi",
+                "scale": 1.0
+              },
+              {
+                "index": 2,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "flow_gpm",
+                "scale": 1.0
+              },
+              {
+                "index": 3,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "pump1_amps",
+                "scale": 1.0
+              },
+              {
+                "index": 4,
+                "kind": "analog",
+                "offset": 0.0,
+                "point": "pump2_amps",
+                "scale": 1.0
+              },
+              {
+                "index": 0,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "pump1_running",
+                "scale": 1.0
+              },
+              {
+                "index": 1,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "pump2_running",
+                "scale": 1.0
+              },
+              {
+                "index": 2,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "high_level_alarm",
+                "scale": 1.0
+              },
+              {
+                "index": 3,
+                "kind": "binary",
+                "offset": 0.0,
+                "point": "power_fail",
+                "scale": 1.0
+              },
+              {
+                "index": 0,
+                "kind": "counter",
+                "offset": 0.0,
+                "point": "pump1_starts",
+                "scale": 1.0
+              },
+              {
+                "index": 1,
+                "kind": "counter",
+                "offset": 0.0,
+                "point": "pump2_starts",
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "protocol": "Modbus",
+            "label": "Chlorine analyzer",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "cl2",
+            "modbus_interval_secs": 2.0,
+            "modbus_inputs": [
+              {
+                "name": "Free chlorine",
+                "area": "input",
+                "address": 0,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cl2_free_mgl",
+                "units": "mg/L"
+              },
+              {
+                "name": "pH",
+                "area": "input",
+                "address": 2,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cl2_ph"
+              },
+              {
+                "name": "Turbidity",
+                "area": "input",
+                "address": 4,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cl2_turbidity",
+                "units": "NTU"
+              },
+              {
+                "name": "Sample temperature",
+                "area": "input",
+                "address": 6,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cl2_temp_c",
+                "units": "°C"
+              }
+            ],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 4,
+            "protocol": "WebSocket",
+            "label": "HMI commands",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "hmi",
+            "ext_interval_secs": 1.0,
+            "ext_inputs": [
+              {
+                "offset": 0.0,
+                "path": "cmd.pump1",
+                "point": "hmi_pump1_cmd",
+                "scale": 1.0
+              },
+              {
+                "offset": 0.0,
+                "path": "cmd.pump2",
+                "point": "hmi_pump2_cmd",
+                "scale": 1.0
+              }
+            ]
+          }
+        ],
+        "outputs": [
+          {
+            "id": 5,
+            "protocol": "WebSocket",
+            "label": "HMI live values",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "hmi",
+            "ext_interval_secs": 0.5,
+            "ext_outputs": [
+              {
+                "key": "wet_well_ft",
+                "point": "wet_well_ft"
+              },
+              {
+                "key": "discharge_psi",
+                "point": "discharge_psi"
+              },
+              {
+                "key": "flow_gpm",
+                "point": "flow_gpm"
+              },
+              {
+                "key": "pump1_amps",
+                "point": "pump1_amps"
+              },
+              {
+                "key": "pump2_amps",
+                "point": "pump2_amps"
+              },
+              {
+                "key": "pump1_running",
+                "point": "pump1_running"
+              },
+              {
+                "key": "pump2_running",
+                "point": "pump2_running"
+              },
+              {
+                "key": "high_level_alarm",
+                "point": "high_level_alarm"
+              },
+              {
+                "key": "pump1_starts",
+                "point": "pump1_starts"
+              },
+              {
+                "key": "pump2_starts",
+                "point": "pump2_starts"
+              },
+              {
+                "key": "cl2_free_mgl",
+                "point": "cl2_free_mgl"
+              },
+              {
+                "key": "cl2_ph",
+                "point": "cl2_ph"
+              },
+              {
+                "key": "cl2_turbidity",
+                "point": "cl2_turbidity"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "protocol": "Dnp3",
+            "label": "Pump commands (CROB)",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "lift_rtu",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "float": true,
+                "index": 0,
+                "kind": "binary_output",
+                "offset": 0.0,
+                "point": "hmi_pump1_cmd",
+                "scale": 1.0
+              },
+              {
+                "float": true,
+                "index": 1,
+                "kind": "binary_output",
+                "offset": 0.0,
+                "point": "hmi_pump2_cmd",
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "at": null,
+            "dash_port": 8783,
+            "dash_title": "Lift Station — Operations",
+            "ext_connection": "dash_1_30",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "auto": true,
+                "point": "wet_well_ft"
+              },
+              {
+                "auto": true,
+                "point": "discharge_psi"
+              },
+              {
+                "auto": true,
+                "point": "flow_gpm"
+              },
+              {
+                "auto": true,
+                "point": "pump1_amps"
+              },
+              {
+                "auto": true,
+                "point": "pump2_amps"
+              },
+              {
+                "auto": true,
+                "point": "pump1_running"
+              },
+              {
+                "auto": true,
+                "point": "pump2_running"
+              },
+              {
+                "auto": true,
+                "point": "high_level_alarm"
+              },
+              {
+                "auto": true,
+                "point": "power_fail"
+              },
+              {
+                "auto": true,
+                "point": "pump1_starts"
+              },
+              {
+                "auto": true,
+                "point": "pump2_starts"
+              },
+              {
+                "auto": true,
+                "point": "cl2_free_mgl"
+              },
+              {
+                "auto": true,
+                "point": "cl2_ph"
+              },
+              {
+                "auto": true,
+                "point": "cl2_turbidity"
+              },
+              {
+                "auto": true,
+                "point": "cl2_temp_c"
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 30,
+            "label": "Output",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Dashboard",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          }
+        ],
+        "aggregators": [],
+        "calculations": [],
+        "at": null,
+        "modbus_server": "",
+        "opcua_expose_unmapped": true,
+        "opcua_catalog": []
+      }
+    ],
+    "selected": 1,
+    "selected_port": null,
+    "selected_link": null,
+    "inspector_width": 320.0,
+    "props_below": false,
+    "inspector_height": 0.0,
+    "zoom": 1.0,
+    "feeds": [
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 2
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 3
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 4
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 30
+      }
+    ],
+    "next_id": 31,
+    "wired": true
+  },
+  "settings": {
+    "name": "Lift station",
+    "description": "Municipal wastewater lift station. The station RTU (DNP3: wet well level, discharge header, two duty pumps, alarms, start counters) and a chlorine analyzer (Modbus TCP) feed an OPC UA server hub for SCADA (opc.tcp://:4855). A WebSocket server (:8767) drives a web HMI both ways: live values out, pump start / stop commands in, sent to the RTU as DNP3 CROBs. Run `pb-sim water`."
+  },
+  "layout": null,
+  "dashboard": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "dash_1_30",
+        "label": "Output",
+        "port": 8783,
+        "title": "Lift Station — Operations"
+      }
+    ],
+    "selected_id": "dash_1_30"
+  }
+}

@@ -1,0 +1,1488 @@
+{
+  "version": 11,
+  "points": [],
+  "next_point_seq": 200,
+  "mqtt": {
+    "clients": [
+      {
+        "id": "local",
+        "label": "Hub loopback",
+        "host": "127.0.0.1",
+        "port": 1886,
+        "client_id": "pb-bottling",
+        "unique_client_id": false,
+        "username": "",
+        "password": "",
+        "transport": "tcp",
+        "subscriptions": [
+          "plant/#"
+        ],
+        "parse_rules": [],
+        "outputs": [],
+        "auto_connect": true
+      }
+    ],
+    "selected_id": "local",
+    "embedded": {
+      "id": "hub",
+      "name": "Hub broker",
+      "enabled": true,
+      "bind": "0.0.0.0",
+      "port": 1886,
+      "anonymous": true,
+      "username": "",
+      "password": ""
+    }
+  },
+  "opcua": {
+    "selected_client_id": "",
+    "embedded": {
+      "id": "hub",
+      "name": "Hub OPC UA",
+      "enabled": false,
+      "bind": "0.0.0.0",
+      "port": 4840,
+      "application_uri": "urn:protocol-bench:opcua:hub",
+      "application_name": "Protocol Bench",
+      "allow_anonymous": true,
+      "enable_sign_and_encrypt": false,
+      "auto_generate_cert": true,
+      "auto_trust_clients": false,
+      "pki_dir": ""
+    },
+    "clients": []
+  },
+  "http": {
+    "clients": [],
+    "selected_id": ""
+  },
+  "streams": {
+    "endpoints": [],
+    "selected_id": ""
+  },
+  "las": {
+    "endpoints": [],
+    "selected_id": "well-a"
+  },
+  "snmp": {
+    "targets": [],
+    "selected_id": ""
+  },
+  "modbus": {
+    "connections": [
+      {
+        "id": "line_plc",
+        "label": "Line 2 PLC",
+        "role": "client",
+        "transport": "tcp",
+        "host": "127.0.0.1",
+        "port": 5031,
+        "serial_port": "",
+        "baud": 9600,
+        "data_bits": 8,
+        "parity": "none",
+        "stop_bits": 1,
+        "unit_id": 1,
+        "timeout_ms": 1000,
+        "retries": 3,
+        "enabled": true,
+        "map": []
+      },
+      {
+        "id": "conveyor_vfd",
+        "label": "Conveyor VFD",
+        "role": "client",
+        "transport": "tcp",
+        "host": "127.0.0.1",
+        "port": 5032,
+        "serial_port": "",
+        "baud": 9600,
+        "data_bits": 8,
+        "parity": "none",
+        "stop_bits": 1,
+        "unit_id": 1,
+        "timeout_ms": 1000,
+        "retries": 3,
+        "enabled": true,
+        "map": []
+      },
+      {
+        "id": "filler_vfd",
+        "label": "Filler VFD",
+        "role": "client",
+        "transport": "tcp",
+        "host": "127.0.0.1",
+        "port": 5034,
+        "serial_port": "",
+        "baud": 9600,
+        "data_bits": 8,
+        "parity": "none",
+        "stop_bits": 1,
+        "unit_id": 1,
+        "timeout_ms": 1000,
+        "retries": 3,
+        "enabled": true,
+        "map": []
+      },
+      {
+        "id": "energy",
+        "label": "Energy meter",
+        "role": "client",
+        "transport": "tcp",
+        "host": "127.0.0.1",
+        "port": 5033,
+        "serial_port": "",
+        "baud": 9600,
+        "data_bits": 8,
+        "parity": "none",
+        "stop_bits": 1,
+        "unit_id": 1,
+        "timeout_ms": 1000,
+        "retries": 3,
+        "enabled": true,
+        "map": []
+      }
+    ],
+    "selected_id": "line_plc"
+  },
+  "files": {
+    "sources": [],
+    "selected_id": ""
+  },
+  "wits": {
+    "connections": []
+  },
+  "websocket": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "dashboard",
+        "label": "Line dashboard",
+        "mode": "server",
+        "out_format": "object",
+        "port": 8766
+      }
+    ]
+  },
+  "sparkplug": {
+    "connections": [
+      {
+        "client_id": "",
+        "edge_node_id": "Line2",
+        "enabled": true,
+        "group_id": "Bottling",
+        "host": "127.0.0.1",
+        "id": "spb_host",
+        "label": "Sparkplug host",
+        "password": "",
+        "port": 1886,
+        "role": "host",
+        "username": ""
+      },
+      {
+        "client_id": "",
+        "edge_node_id": "PB-Gateway",
+        "enabled": true,
+        "group_id": "Bottling",
+        "host": "127.0.0.1",
+        "id": "spb_gateway",
+        "label": "PB gateway edge node",
+        "password": "",
+        "port": 1886,
+        "role": "edge",
+        "username": ""
+      }
+    ]
+  },
+  "dnp3": {
+    "connections": []
+  },
+  "can": {
+    "connections": []
+  },
+  "hubs": {
+    "hubs": [
+      {
+        "id": 1,
+        "name": "Bottling line",
+        "protocol": "Mqtt",
+        "sources": [
+          {
+            "id": 2,
+            "protocol": "Modbus",
+            "label": "Line 2 PLC",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "line_plc",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [
+              {
+                "name": "Line state",
+                "area": "holding",
+                "address": 0,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_state",
+                "units": "0 idle · 1 run · 2 fault"
+              },
+              {
+                "name": "Bottles per minute",
+                "area": "holding",
+                "address": 1,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_bpm",
+                "units": "bpm"
+              },
+              {
+                "name": "Good count",
+                "area": "holding",
+                "address": 2,
+                "dtype": "u32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_good"
+              },
+              {
+                "name": "Reject count",
+                "area": "holding",
+                "address": 4,
+                "dtype": "u32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_reject"
+              },
+              {
+                "name": "Filler temperature",
+                "area": "holding",
+                "address": 6,
+                "dtype": "f32",
+                "order": "cdab",
+                "unit": 0,
+                "point": "filler_temp_c",
+                "units": "°C"
+              },
+              {
+                "name": "Capper torque",
+                "area": "holding",
+                "address": 8,
+                "dtype": "f32",
+                "order": "cdab",
+                "unit": 0,
+                "point": "capper_torque",
+                "units": "N·m"
+              },
+              {
+                "name": "OEE",
+                "area": "holding",
+                "address": 10,
+                "dtype": "f32",
+                "order": "cdab",
+                "unit": 0,
+                "point": "line_oee",
+                "units": "%"
+              },
+              {
+                "name": "Run command echo",
+                "area": "coil",
+                "address": 0,
+                "dtype": "bool",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_run"
+              },
+              {
+                "name": "Bottle jam",
+                "area": "discrete",
+                "address": 1,
+                "dtype": "bool",
+                "order": "abcd",
+                "unit": 0,
+                "point": "line_jam"
+              }
+            ],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 3,
+            "protocol": "Modbus",
+            "label": "Conveyor VFD",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "conveyor_vfd",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [
+              {
+                "name": "Running",
+                "area": "holding",
+                "address": 0,
+                "dtype": "bit2",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_running"
+              },
+              {
+                "name": "Faulted",
+                "area": "holding",
+                "address": 0,
+                "dtype": "bit3",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_faulted"
+              },
+              {
+                "name": "Output frequency",
+                "area": "holding",
+                "address": 1,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_hz",
+                "scale": 0.01,
+                "units": "Hz"
+              },
+              {
+                "name": "Motor speed",
+                "area": "holding",
+                "address": 2,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_rpm",
+                "units": "rpm"
+              },
+              {
+                "name": "Motor current",
+                "area": "holding",
+                "address": 3,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_amps",
+                "scale": 0.1,
+                "units": "A"
+              },
+              {
+                "name": "Motor torque",
+                "area": "holding",
+                "address": 4,
+                "dtype": "i16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_torque",
+                "scale": 0.1,
+                "units": "%"
+              },
+              {
+                "name": "Fault code",
+                "area": "holding",
+                "address": 6,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "conv_fault_code"
+              }
+            ],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 4,
+            "protocol": "Modbus",
+            "label": "Filler VFD",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "filler_vfd",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [
+              {
+                "name": "Running",
+                "area": "holding",
+                "address": 0,
+                "dtype": "bit2",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_running"
+              },
+              {
+                "name": "Faulted",
+                "area": "holding",
+                "address": 0,
+                "dtype": "bit3",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_faulted"
+              },
+              {
+                "name": "Output frequency",
+                "area": "holding",
+                "address": 1,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_hz",
+                "scale": 0.01,
+                "units": "Hz"
+              },
+              {
+                "name": "Motor speed",
+                "area": "holding",
+                "address": 2,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_rpm",
+                "units": "rpm"
+              },
+              {
+                "name": "Motor current",
+                "area": "holding",
+                "address": 3,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_amps",
+                "scale": 0.1,
+                "units": "A"
+              },
+              {
+                "name": "Motor torque",
+                "area": "holding",
+                "address": 4,
+                "dtype": "i16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_torque",
+                "scale": 0.1,
+                "units": "%"
+              },
+              {
+                "name": "Fault code",
+                "area": "holding",
+                "address": 6,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "fill_fault_code"
+              }
+            ],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 5,
+            "protocol": "Modbus",
+            "label": "Energy meter",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "energy",
+            "modbus_interval_secs": 2.0,
+            "modbus_inputs": [
+              {
+                "name": "Voltage L1-N",
+                "area": "input",
+                "address": 0,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_v_l1",
+                "units": "V"
+              },
+              {
+                "name": "Current L1",
+                "area": "input",
+                "address": 6,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_a_l1",
+                "units": "A"
+              },
+              {
+                "name": "Active power",
+                "area": "input",
+                "address": 12,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_kw",
+                "units": "kW"
+              },
+              {
+                "name": "Power factor",
+                "area": "input",
+                "address": 16,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_pf"
+              },
+              {
+                "name": "Frequency",
+                "area": "input",
+                "address": 18,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_hz",
+                "units": "Hz"
+              },
+              {
+                "name": "Energy import",
+                "area": "input",
+                "address": 20,
+                "dtype": "f32",
+                "order": "abcd",
+                "unit": 0,
+                "point": "energy_kwh",
+                "units": "kWh"
+              }
+            ],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 6,
+            "protocol": "Sparkplug",
+            "label": "Robot cell (Sparkplug)",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "spb_host",
+            "ext_interval_secs": 1.0,
+            "ext_inputs": [
+              {
+                "device": "Robot1",
+                "metric": "Cycle time",
+                "offset": 0.0,
+                "point": "robot_cycle_s",
+                "scale": 1.0
+              },
+              {
+                "device": "Robot1",
+                "metric": "Picks",
+                "offset": 0.0,
+                "point": "robot_picks",
+                "scale": 1.0
+              },
+              {
+                "device": "Robot1",
+                "metric": "Torque",
+                "offset": 0.0,
+                "point": "robot_torque",
+                "scale": 1.0
+              },
+              {
+                "device": "Robot1",
+                "metric": "State",
+                "offset": 0.0,
+                "point": "robot_state",
+                "scale": 1.0
+              },
+              {
+                "device": "Robot1",
+                "metric": "Gripper closed",
+                "offset": 0.0,
+                "point": "robot_gripper",
+                "scale": 1.0
+              }
+            ]
+          },
+          {
+            "id": 7,
+            "protocol": "Mqtt",
+            "label": "Line commands",
+            "at": null,
+            "mqtt_connection": "local",
+            "mqtt_inputs": [
+              {
+                "topic": "plant/bottling/line2/cmd/run",
+                "path": "",
+                "point": "cmd_line_run"
+              },
+              {
+                "topic": "plant/bottling/line2/cmd/conveyor_hz",
+                "path": "",
+                "point": "cmd_conveyor_hz"
+              }
+            ],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          }
+        ],
+        "outputs": [
+          {
+            "id": 8,
+            "protocol": "Mqtt",
+            "label": "UNS (ISA-95)",
+            "at": null,
+            "mqtt_connection": "local",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [
+              {
+                "point": "line_state",
+                "topic": "plant/bottling/line2/line/state",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "line_bpm",
+                "topic": "plant/bottling/line2/line/bpm",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "line_good",
+                "topic": "plant/bottling/line2/line/good",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "line_reject",
+                "topic": "plant/bottling/line2/line/reject",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "line_oee",
+                "topic": "plant/bottling/line2/line/oee",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "filler_temp_c",
+                "topic": "plant/bottling/line2/filler/temp_c",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "conv_hz",
+                "topic": "plant/bottling/line2/conveyor/vfd/hz",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "conv_amps",
+                "topic": "plant/bottling/line2/conveyor/vfd/amps",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "fill_hz",
+                "topic": "plant/bottling/line2/filler/vfd/hz",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "energy_kw",
+                "topic": "plant/bottling/line2/energy/kw",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "energy_kwh",
+                "topic": "plant/bottling/line2/energy/kwh",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "robot_state",
+                "topic": "plant/bottling/line2/robot1/state",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              },
+              {
+                "point": "robot_cycle_s",
+                "topic": "plant/bottling/line2/robot1/cycle_s",
+                "qos": 0,
+                "retain": true,
+                "auto": false
+              }
+            ],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 9,
+            "protocol": "Sparkplug",
+            "label": "Sparkplug gateway",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "spb_gateway",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "datatype": "double",
+                "device": "",
+                "edge": "",
+                "metric": "Line/OEE",
+                "point": "line_oee"
+              },
+              {
+                "datatype": "double",
+                "device": "",
+                "edge": "",
+                "metric": "Line/Bottles per minute",
+                "point": "line_bpm"
+              },
+              {
+                "datatype": "int64",
+                "device": "",
+                "edge": "",
+                "metric": "Line/Good",
+                "point": "line_good"
+              },
+              {
+                "datatype": "int64",
+                "device": "",
+                "edge": "",
+                "metric": "Line/Reject",
+                "point": "line_reject"
+              },
+              {
+                "datatype": "double",
+                "device": "",
+                "edge": "",
+                "metric": "Energy/kW",
+                "point": "energy_kw"
+              }
+            ]
+          },
+          {
+            "id": 10,
+            "protocol": "WebSocket",
+            "label": "Line dashboard",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_connection": "dashboard",
+            "ext_interval_secs": 0.5,
+            "ext_outputs": [
+              {
+                "key": "state",
+                "point": "line_state"
+              },
+              {
+                "key": "bpm",
+                "point": "line_bpm"
+              },
+              {
+                "key": "good",
+                "point": "line_good"
+              },
+              {
+                "key": "reject",
+                "point": "line_reject"
+              },
+              {
+                "key": "oee",
+                "point": "line_oee"
+              },
+              {
+                "key": "jam",
+                "point": "line_jam"
+              },
+              {
+                "key": "conveyor_hz",
+                "point": "conv_hz"
+              },
+              {
+                "key": "filler_hz",
+                "point": "fill_hz"
+              },
+              {
+                "key": "kw",
+                "point": "energy_kw"
+              },
+              {
+                "key": "robot_state",
+                "point": "robot_state"
+              },
+              {
+                "key": "robot_cycle_s",
+                "point": "robot_cycle_s"
+              }
+            ]
+          },
+          {
+            "id": 11,
+            "protocol": "Modbus",
+            "label": "Line run command",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "line_plc",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [
+              {
+                "name": "Run",
+                "area": "coil",
+                "address": 0,
+                "dtype": "bool",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cmd_line_run"
+              }
+            ],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "id": 12,
+            "protocol": "Modbus",
+            "label": "Conveyor speed",
+            "at": null,
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "http_connection": "",
+            "http_method": "GET",
+            "http_url_path": "",
+            "http_interval_secs": 5.0,
+            "http_inputs": [],
+            "http_outputs": [],
+            "stream_endpoint": "",
+            "stream_frame": "delimited",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_idle_ms": 50.0,
+            "stream_parser": "whole_line",
+            "stream_fixed_widths": "",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": "",
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "snmp_target": "",
+            "snmp_interval_secs": 10.0,
+            "snmp_inputs": [],
+            "modbus_connection": "conveyor_vfd",
+            "modbus_interval_secs": 1.0,
+            "modbus_inputs": [],
+            "modbus_outputs": [
+              {
+                "name": "Speed reference",
+                "area": "holding",
+                "address": 101,
+                "dtype": "u16",
+                "order": "abcd",
+                "unit": 0,
+                "point": "cmd_conveyor_hz",
+                "scale": 0.01,
+                "units": "Hz"
+              }
+            ],
+            "file_source": "",
+            "file_inputs": [],
+            "ext_interval_secs": 1.0
+          },
+          {
+            "at": null,
+            "dash_port": 8782,
+            "dash_title": "Line 2 — Bottling OEE",
+            "ext_connection": "dash_1_30",
+            "ext_interval_secs": 1.0,
+            "ext_outputs": [
+              {
+                "auto": true,
+                "point": "line_state"
+              },
+              {
+                "auto": true,
+                "point": "line_bpm"
+              },
+              {
+                "auto": true,
+                "point": "line_good"
+              },
+              {
+                "auto": true,
+                "point": "line_reject"
+              },
+              {
+                "auto": true,
+                "point": "filler_temp_c"
+              },
+              {
+                "auto": true,
+                "point": "capper_torque"
+              },
+              {
+                "auto": true,
+                "point": "line_oee"
+              },
+              {
+                "auto": true,
+                "point": "line_run"
+              },
+              {
+                "auto": true,
+                "point": "line_jam"
+              },
+              {
+                "auto": true,
+                "point": "conv_running"
+              },
+              {
+                "auto": true,
+                "point": "conv_faulted"
+              },
+              {
+                "auto": true,
+                "point": "conv_hz"
+              },
+              {
+                "auto": true,
+                "point": "conv_rpm"
+              },
+              {
+                "auto": true,
+                "point": "conv_amps"
+              },
+              {
+                "auto": true,
+                "point": "conv_torque"
+              },
+              {
+                "auto": true,
+                "point": "conv_fault_code"
+              },
+              {
+                "auto": true,
+                "point": "fill_running"
+              },
+              {
+                "auto": true,
+                "point": "fill_faulted"
+              },
+              {
+                "auto": true,
+                "point": "fill_hz"
+              },
+              {
+                "auto": true,
+                "point": "fill_rpm"
+              },
+              {
+                "auto": true,
+                "point": "fill_amps"
+              },
+              {
+                "auto": true,
+                "point": "fill_torque"
+              },
+              {
+                "auto": true,
+                "point": "fill_fault_code"
+              },
+              {
+                "auto": true,
+                "point": "energy_v_l1"
+              },
+              {
+                "auto": true,
+                "point": "energy_a_l1"
+              },
+              {
+                "auto": true,
+                "point": "energy_kw"
+              },
+              {
+                "auto": true,
+                "point": "energy_pf"
+              },
+              {
+                "auto": true,
+                "point": "energy_hz"
+              },
+              {
+                "auto": true,
+                "point": "energy_kwh"
+              },
+              {
+                "auto": true,
+                "point": "robot_cycle_s"
+              },
+              {
+                "auto": true,
+                "point": "robot_picks"
+              },
+              {
+                "auto": true,
+                "point": "robot_torque"
+              },
+              {
+                "auto": true,
+                "point": "robot_state"
+              },
+              {
+                "auto": true,
+                "point": "robot_gripper"
+              }
+            ],
+            "file_inputs": [],
+            "file_source": "",
+            "http_connection": "",
+            "http_inputs": [],
+            "http_interval_secs": 5.0,
+            "http_method": "GET",
+            "http_outputs": [],
+            "http_url_path": "",
+            "id": 30,
+            "label": "Output",
+            "las_endpoint": "",
+            "las_index": "depth",
+            "las_inputs": [],
+            "las_outputs": [],
+            "modbus_connection": "",
+            "modbus_inputs": [],
+            "modbus_interval_secs": 1.0,
+            "modbus_outputs": [],
+            "mqtt_connection": "",
+            "mqtt_inputs": [],
+            "mqtt_outputs": [],
+            "opcua_connection": "",
+            "opcua_inputs": [],
+            "protocol": "Dashboard",
+            "snmp_inputs": [],
+            "snmp_interval_secs": 10.0,
+            "snmp_target": "",
+            "stream_endpoint": "",
+            "stream_eol": "lf",
+            "stream_eol_custom": "",
+            "stream_fixed_widths": "",
+            "stream_frame": "delimited",
+            "stream_idle_ms": 50.0,
+            "stream_inputs": [],
+            "stream_outputs": [],
+            "stream_parser": "whole_line",
+            "stream_regex": "",
+            "stream_timestamp": "receive",
+            "stream_timestamp_custom": ""
+          }
+        ],
+        "aggregators": [],
+        "calculations": [],
+        "at": null,
+        "modbus_server": "",
+        "opcua_expose_unmapped": true,
+        "opcua_catalog": []
+      }
+    ],
+    "selected": 1,
+    "selected_port": null,
+    "selected_link": null,
+    "inspector_width": 320.0,
+    "props_below": false,
+    "inspector_height": 0.0,
+    "zoom": 1.0,
+    "feeds": [
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 2
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 3
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 4
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 5
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 6
+      },
+      {
+        "to_hub": 1,
+        "to_node": 1,
+        "from_hub": 1,
+        "from_node": 7
+      },
+      {
+        "from_hub": 1,
+        "from_node": 1,
+        "to_hub": 1,
+        "to_node": 30
+      }
+    ],
+    "next_id": 31,
+    "wired": true
+  },
+  "settings": {
+    "name": "Bottling line",
+    "description": "Beverage bottling line 2. Line PLC, conveyor and filler VFDs and a 3-phase energy meter on Modbus TCP, and the robot cell as a Sparkplug B edge node, meet in an MQTT hub (embedded broker :1886). Out: an ISA-95 style UNS (plant/bottling/line2/#), a Sparkplug B gateway edge node republishing line KPIs, a WebSocket dashboard (:8766), and line run / conveyor speed commands from MQTT (plant/bottling/line2/cmd/#). Run `pb-sim bottling`."
+  },
+  "layout": null,
+  "dashboard": {
+    "connections": [
+      {
+        "enabled": true,
+        "host": "0.0.0.0",
+        "id": "dash_1_30",
+        "label": "Output",
+        "port": 8782,
+        "title": "Line 2 — Bottling OEE"
+      }
+    ],
+    "selected_id": "dash_1_30"
+  }
+}
