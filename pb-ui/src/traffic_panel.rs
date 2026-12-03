@@ -430,6 +430,15 @@ fn status_row(
     let width = |t: &str, size: f32| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font_ui(size), p.text).size().x);
     let one_line = width(title, 12.5) + width(detail, 12.0) + width(state, 12.0) + space::ITEM_X * 3.0
         <= ui.available_width();
+    // Even narrower: title alone on the first line, state joins the address below.
+    let state_up = width(title, 12.5) + width(state, 12.0) + space::ITEM_X * 2.0 <= ui.available_width();
+    let state_label = |ui: &mut egui::Ui| {
+        ui.label(
+            RichText::new(state)
+                .font(font_ui(12.0))
+                .color(if ok { p.live } else { p.muted }),
+        );
+    };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = space::ITEM_X;
         ui.label(
@@ -444,16 +453,20 @@ fn status_row(
                     .color(p.muted),
             );
         }
-        ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                RichText::new(state)
-                    .font(font_ui(12.0))
-                    .color(if ok { p.live } else { p.muted }),
-            );
-        });
+        if state_up {
+            ui.with_layout(Layout::right_to_left(egui::Align::Center), state_label);
+        }
     });
-    if !one_line && !detail.is_empty() {
-        ui.label(RichText::new(detail).font(font_ui(12.0)).color(p.muted));
+    if !one_line && (!detail.is_empty() || !state_up) {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = space::ITEM_X;
+            if !detail.is_empty() {
+                ui.label(RichText::new(detail).font(font_ui(12.0)).color(p.muted));
+            }
+            if !state_up {
+                state_label(ui);
+            }
+        });
     }
     if let Some(e) = err {
         if !e.is_empty() {

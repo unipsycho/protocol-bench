@@ -139,6 +139,8 @@ pub fn selectable_row(
             Vec2::splat(close_slot),
         );
         let close_id = ui.id().with(("pb_conn_x", label, subtitle));
+        // Quiet until the row is hovered or selected; fades in with the theme animation time.
+        let shown = ui.ctx().animate_bool(close_id.with("fade"), hovered || selected);
         let close_resp = ui
             .interact(close_rect, close_id, Sense::click())
             .on_hover_text(format!("Delete {label}"));
@@ -155,7 +157,7 @@ pub fn selectable_row(
             Align2::CENTER_CENTER,
             "×",
             font_ui(15.0),
-            if close_resp.hovered() { p.err } else { p.muted },
+            if close_resp.hovered() { p.err } else { p.muted.gamma_multiply(shown) },
         );
         if close_resp.clicked() {
             action = Some(RowAction::Delete);
