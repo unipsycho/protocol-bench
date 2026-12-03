@@ -1955,7 +1955,7 @@ impl ProtocolBenchApp {
                         .link(
                             egui::RichText::new("www.agileautomation.ca")
                                 .font(font_ui(13.0))
-                                .color(Color32::from_rgb(74, 144, 226))
+                                .color(p.accent)
                                 .underline(),
                         )
                         .on_hover_text(COMPANY_URL)

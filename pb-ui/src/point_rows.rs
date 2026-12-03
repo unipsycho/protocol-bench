@@ -940,9 +940,9 @@ pub fn paint_quality_dot(
     p: &ThemePalette,
 ) {
     let color = match quality {
-        "good" => Color32::from_rgb(0x3d, 0xb8, 0x6b),
-        "bad" => Color32::from_rgb(0xe0, 0x55, 0x55),
-        _ => Color32::from_rgb(0xd4, 0xa0, 0x3c),
+        "good" => crate::theme::success(p),
+        "bad" => p.err,
+        _ => p.warn,
     };
     let r = 3.0;
     ui.painter().circle_filled(rect.center(), r, color);

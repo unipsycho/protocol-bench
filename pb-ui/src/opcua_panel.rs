@@ -549,13 +549,13 @@ fn paint_connectivity_checklist(ui: &mut egui::Ui, state: &OpcUaPanelState, p: &
         return;
     }
     ui.add_space(space::AFTER_FIELD + 2.0);
-    panel_heading(ui, "Connectivity checklist", Color32::from_rgb(220, 140, 60), p);
+    panel_heading(ui, "Connectivity checklist", p.warn, p);
     ui.add_space(space::AFTER_HEADING);
     if !state.last_error.is_empty() {
         ui.label(
             egui::RichText::new(&state.last_error)
                 .font(font_ui(12.0))
-                .color(Color32::from_rgb(220, 100, 80)),
+                .color(p.err),
         );
     }
     if !state.server_checklist.is_empty() {
@@ -663,7 +663,7 @@ fn edit_embedded_fields(
         ui.label(
             egui::RichText::new("Warning: anonymous + non-loopback bind exposes the LAN.")
                 .font(font_ui(11.5))
-                .color(Color32::from_rgb(220, 140, 60)),
+                .color(p.warn),
         );
         after_field(ui);
     }

@@ -661,6 +661,56 @@ mod tests {
         assert_eq!(AppTheme::from_id("nope"), AppTheme::Copper);
     }
 
+    fn luma(c: Color32) -> f32 {
+        0.2126 * c.r() as f32 + 0.7152 * c.g() as f32 + 0.0722 * c.b() as f32
+    }
+
+    #[test]
+    fn radius_scale_is_ordered_and_card_matches_panes() {
+        assert!(radius::CONTROL < radius::CARD && radius::CARD < radius::WINDOW);
+        assert_eq!(radius::CARD as f32, RADIUS);
+    }
+
+    #[test]
+    fn card_stroke_reads_against_pane_in_every_theme() {
+        for theme in AppTheme::ALL {
+            let p = theme.palette();
+            let s = card_stroke(&p);
+            assert_ne!(s, p.pane, "{}", theme.id());
+            // Visible but faint: a few luma steps away from the pane, never text-strong.
+            let d = (luma(s) - luma(p.pane)).abs();
+            assert!(d >= 8.0 && d < (luma(p.text) - luma(p.pane)).abs() * 0.6, "{}: {d}", theme.id());
+        }
+    }
+
+    #[test]
+    fn status_roles_stand_out_from_the_pane() {
+        for theme in AppTheme::ALL {
+            let p = theme.palette();
+            for (name, c) in [("success", success(&p)), ("warn", p.warn), ("err", p.err), ("accent", p.accent)] {
+                let d = (luma(c) - luma(p.pane)).abs();
+                assert!(d >= 40.0, "{} {name}: {d}", theme.id());
+            }
+        }
+    }
+
+    #[test]
+    fn shape_visuals_drop_hover_growth_and_use_the_scale() {
+        for theme in AppTheme::ALL {
+            let p = theme.palette();
+            let mut v = if p.is_light { Visuals::light() } else { Visuals::dark() };
+            apply_shape_visuals(&mut v, &p);
+            for w in [&v.widgets.inactive, &v.widgets.hovered, &v.widgets.active, &v.widgets.open] {
+                assert_eq!(w.expansion, 0.0);
+                assert_eq!(w.corner_radius, CornerRadius::same(radius::CONTROL));
+            }
+            assert_eq!(v.window_corner_radius, CornerRadius::same(radius::WINDOW));
+            assert_eq!(v.window_stroke.color, card_stroke(&p));
+            // Light themes get a softer shadow than dark ones.
+            assert_eq!(v.window_shadow.color.a() < 60, p.is_light);
+        }
+    }
+
     #[test]
     fn scope_blue_mixes_halfway_on_dark_themes() {
         let theme = Color32::from_rgb(0x1a, 0x14, 0x10);
