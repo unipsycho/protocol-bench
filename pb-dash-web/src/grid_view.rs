@@ -85,7 +85,7 @@ impl Geo {
     /// A tile's on-screen rectangle, gliding from where it was to where it now belongs.
     /// Animated in cell units so scrolling and window resizes never lag.
     fn glide(&self, ctx: &egui::Context, t: &Tile) -> Rect {
-        let a = |k: u8, v: u32| ctx.animate_value_with_time(Id::new(("pb_glide", t.id, k)), v as f32, GLIDE);
+        let a = |k: u8, v: u32| ctx.animate_value_with_time(Id::unique(("pb_glide", t.id, k)), v as f32, GLIDE);
         self.rectf(a(0, t.x), a(1, t.y), a(2, t.w), a(3, t.h)).shrink(GAP / 2.0)
     }
 }
@@ -149,7 +149,7 @@ impl GridView {
 
         // Background: draw a new tile by dragging on empty space.
         if edit {
-            let bg = ui.interact(canvas, Id::new("pb_dash_bg"), Sense::click_and_drag());
+            let bg = ui.interact(canvas, Id::unique("pb_dash_bg"), Sense::click_and_drag());
             if bg.drag_started() {
                 self.draw = ptr.map(|p| (geo.cell_at(p, cols), geo.cell_at(p, cols)));
                 self.selected = None;
@@ -213,7 +213,7 @@ impl GridView {
                 pill(&painter, rect.center(), "moves here", pal.bg, pal.accent);
             }
             // Body click selects (opens the editor).
-            let body = ui.interact(rect, Id::new(("pb_dash_body", t.id)), Sense::click());
+            let body = ui.interact(rect, Id::unique(("pb_dash_body", t.id)), Sense::click());
             if body.clicked() {
                 select = Some(t.id);
             }
@@ -233,7 +233,7 @@ impl GridView {
             painter.rect_filled(strip, top, pal.panel2);
             painter.line_segment([strip.left_bottom(), strip.right_bottom()], Stroke::new(1.0, pal.line));
             let g = ui
-                .interact(grip, Id::new(("pb_dash_grip", t.id)), Sense::drag())
+                .interact(grip, Id::unique(("pb_dash_grip", t.id)), Sense::drag())
                 .on_hover_text(format!("{} · {}×{}\nDrag to move. Drop on the middle of another tile to swap, on its edge to share its space.", t.widget.title(), t.w, t.h));
             let dot = if g.hovered() { pal.accent } else { pal.muted };
             for i in 0..3 {
@@ -257,8 +257,8 @@ impl GridView {
             }
             let pencil = Rect::from_center_size(Pos2::new(rect.max.x - 44.0, strip.center().y), Vec2::splat(24.0));
             let cross = Rect::from_center_size(Pos2::new(rect.max.x - 17.0, strip.center().y), Vec2::splat(24.0));
-            let pr = if narrow { ui.interact(Rect::NOTHING, Id::new(("pb_dash_pencil", t.id)), Sense::hover()) } else { ui.interact(pencil, Id::new(("pb_dash_pencil", t.id)), Sense::click()).on_hover_text("Edit this tile") };
-            let xr = ui.interact(cross, Id::new(("pb_dash_del", t.id)), Sense::click()).on_hover_text("Remove this tile");
+            let pr = if narrow { ui.interact(Rect::NOTHING, Id::unique(("pb_dash_pencil", t.id)), Sense::hover()) } else { ui.interact(pencil, Id::unique(("pb_dash_pencil", t.id)), Sense::click()).on_hover_text("Edit this tile") };
+            let xr = ui.interact(cross, Id::unique(("pb_dash_del", t.id)), Sense::click()).on_hover_text("Remove this tile");
             if pr.hovered() {
                 painter.circle_filled(pencil.center(), 12.0, pal.accent.gamma_multiply(0.18));
             }
@@ -277,7 +277,7 @@ impl GridView {
             }
             // Resize handles: four corners and four edges.
             for (flags, hr, icon) in handle_rects(rect) {
-                let hid = Id::new(("pb_dash_handle", t.id, flags));
+                let hid = Id::unique(("pb_dash_handle", t.id, flags));
                 let hresp = ui.interact(hr, hid, Sense::drag());
                 if hresp.hovered() || (resizing && matches!(&self.drag, Some(Drag { kind: Kind::Resize(f), .. }) if *f == flags)) {
                     ctx.set_cursor_icon(icon);
@@ -297,7 +297,7 @@ impl GridView {
         // The tile being moved: a placeholder exactly where it will land, and the tile itself
         // floating under the pointer.
         if let (Some(d), Some(id), Some(p)) = (&self.drag, moving, ptr) {
-            let fg = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::new("pb_dash_drag")));
+            let fg = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("pb_dash_drag")));
             let phase = (now as f32 * 30.0) % 15.0;
             let mut label: Option<(Pos2, String)> = None;
             if let Some(dest) = layout.tile(id) {
@@ -321,7 +321,7 @@ impl GridView {
             }
             // The label goes on top of everything, so the floating tile never hides it.
             if let Some((at, msg)) = label {
-                let top = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::new("pb_dash_drag_label")));
+                let top = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::unique("pb_dash_drag_label")));
                 pill(&top, at, &msg, pal.bg, pal.accent);
             }
             ctx.set_cursor_icon(CursorIcon::Grabbing);
@@ -393,7 +393,7 @@ impl GridView {
             .corner_radius(CornerRadius::same(18))
             .inner_margin(egui::Margin::same(24))
             .shadow(egui::epaint::Shadow { offset: [0, 18], blur: 48, spread: 0, color: Color32::from_black_alpha(140) });
-        let resp = egui::Modal::new(Id::new("pb_new_tile"))
+        let resp = egui::Modal::new(Id::unique("pb_new_tile"))
             .frame(frame)
             .backdrop_color(Color32::from_black_alpha(110))
             .show(ui.ctx(), |ui| {

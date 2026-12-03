@@ -209,7 +209,7 @@ fn apply_kind_example(step: &mut HubStep, kind: &CalcKind) {
 }
 
 fn modal_open_id(step_id: u64) -> Id {
-    Id::new(("pb_calc_types_modal", step_id))
+    Id::unique(("pb_calc_types_modal", step_id))
 }
 
 /// Paint calculation node properties (Hubs inspector). Returns true when mutated.
@@ -280,21 +280,21 @@ pub fn paint_node_props(
         }
         // Mark open so the hub canvas does not steal wheel zoom behind the modal.
         ui.ctx()
-            .data_mut(|d| d.insert_temp(Id::new("pb_calc_types_blocking"), true));
+            .data_mut(|d| d.insert_temp(Id::unique("pb_calc_types_blocking"), true));
 
         // Snug around a 3×4 card grid (title bar + padding only).
         const COL: f32 = 220.0;
         const GAP: f32 = 12.0;
         const CARD_H: f32 = 128.0;
         const ROWS: f32 = 4.0;
-        let screen = ui.ctx().screen_rect().size();
+        let screen = ui.ctx().content_rect().size();
         let max_w = (screen.x - 48.0).max(280.0);
         let max_h = (screen.y - 48.0).max(200.0);
         let ideal_w = (COL * 3.0 + GAP * 2.0 + 24.0).min(max_w);
         let ideal_h = (32.0 + ROWS * CARD_H + (ROWS - 1.0) * GAP + 16.0).min(max_h);
 
         egui::Window::new("Calculation types")
-            .id(Id::new(("pb_calc_types_win", step_id)))
+            .id(Id::unique(("pb_calc_types_win", step_id)))
             .open(&mut still_open)
             .collapsible(false)
             .resizable(false)
@@ -343,12 +343,12 @@ pub fn paint_node_props(
         ui.ctx().data_mut(|d| {
             d.insert_temp(modal_id, open);
             if !open {
-                d.insert_temp(Id::new("pb_calc_types_blocking"), false);
+                d.insert_temp(Id::unique("pb_calc_types_blocking"), false);
             }
         });
     } else {
         ui.ctx()
-            .data_mut(|d| d.insert_temp(Id::new("pb_calc_types_blocking"), false));
+            .data_mut(|d| d.insert_temp(Id::unique("pb_calc_types_blocking"), false));
     }
 
     dirty
@@ -404,7 +404,7 @@ fn catalog_card(ui: &mut egui::Ui, kind: &CalcKind, active: bool, p: &ThemePalet
                 );
             });
         });
-    ui.interact(resp.response.rect, ui.id().with(("calc_card", kind.id)), Sense::click())
+    ui.interact(resp.response.rect, ui.scope_id().with(("calc_card", kind.id)), Sense::click())
         .clicked()
 }
 
@@ -581,7 +581,7 @@ fn cached_calc_preview(
     pt: &PointSnapshot,
     engine: &EngineHandle,
 ) -> String {
-    let cache_id = Id::new(("pb_calc_live", step.id));
+    let cache_id = Id::unique(("pb_calc_live", step.id));
     let key = format!(
         "{}|{}|{}|{}|{}|{}|{}",
         pt.updated_ms,

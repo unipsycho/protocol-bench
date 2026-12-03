@@ -58,7 +58,7 @@ fn main() -> eframe::Result<()> {
     // the compositor; this only stops the GL swap from stalling the thread.
     let options = eframe::NativeOptions {
         viewport,
-        vsync: false,
+        glow_options: eframe::egui_glow::GlowConfiguration { vsync: false, ..Default::default() },
         ..Default::default()
     };
 

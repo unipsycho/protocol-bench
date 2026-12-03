@@ -202,7 +202,7 @@ fn draw_curve(painter: &Painter, rect: Rect, pts: &[(f64, f64)], kind: Kind, ink
 
 /// The model's own tiny shape, for its catalog card (cached per model in egui memory).
 fn card_shape(ui: &Ui, id: &str) -> Option<(Vec<(f64, f64)>, Kind)> {
-    let key = egui::Id::new(("pb_gen_card_shape", id));
+    let key = egui::Id::unique(("pb_gen_card_shape", id));
     if let Some(v) = ui.data(|d| d.get_temp::<(Vec<(f64, f64)>, bool, bool)>(key)) {
         let kind = if v.1 { Kind::Bool } else if v.2 { Kind::Int } else { Kind::Float };
         return Some((v.0, kind));
@@ -336,7 +336,7 @@ const HIST_MAX: usize = 60;
 
 /// Live history of one point, appended when the host reports a new update.
 fn history(ui: &Ui, point: &str, updated_ms: u64, value: &str) -> Vec<f32> {
-    let key = egui::Id::new(("pb_gen_hist", point));
+    let key = egui::Id::unique(("pb_gen_hist", point));
     let mut h: Hist = ui.data(|d| d.get_temp(key)).unwrap_or_default();
     if updated_ms != h.last_ms {
         h.last_ms = updated_ms;
@@ -413,7 +413,7 @@ pub fn edit_port(
 
     // Signals.
     ui.add_space(space::SECTION - 2.0);
-    let draft_id = egui::Id::new(("pb_gen_draft", port_key));
+    let draft_id = egui::Id::unique(("pb_gen_draft", port_key));
     let mut draft: Draft = ui.data_mut(|d| d.get_temp(draft_id)).unwrap_or_default();
     ext_proto::section(ui, &format!("SIGNALS  ·  {}", port.inputs.len()), p);
     let w = ui.available_width();

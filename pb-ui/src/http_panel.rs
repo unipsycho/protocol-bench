@@ -308,7 +308,7 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, state: &mut HttpPanelState) ->
     let mut dirty = false;
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         UiBuilder::new()
             .max_rect(inner)
             .layout(Layout::top_down(egui::Align::Min)),

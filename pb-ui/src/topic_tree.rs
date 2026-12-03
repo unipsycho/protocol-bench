@@ -267,7 +267,7 @@ fn paint_row_text(
         .map(|until| until > now)
         .unwrap_or(false);
     let color = if flash { p.accent } else { p.text };
-    let galley = ui.fonts(|f| f.layout_no_wrap(seg.to_owned(), font_ui(12.5), color));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(seg.to_owned(), font_ui(12.5), color));
     let pos = Pos2::new(*x, row.center().y - galley.size().y * 0.5);
     *x += galley.size().x;
     ui.painter().galley(pos, galley, color);
@@ -275,7 +275,7 @@ fn paint_row_text(
         if let Some(payload) = child.last_payload.as_deref() {
             *x += 8.0;
             let preview = truncate(payload, 40);
-            let galley = ui.fonts(|f| f.layout_no_wrap(preview, font_ui(11.0), p.muted));
+            let galley = ui.fonts_mut(|f| f.layout_no_wrap(preview, font_ui(11.0), p.muted));
             let pos = Pos2::new(*x, row.center().y - galley.size().y * 0.5);
             ui.painter().galley(pos, galley, p.muted);
         }

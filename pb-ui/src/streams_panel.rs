@@ -212,7 +212,7 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, state: &mut StreamsPanelState)
     let mut dirty = false;
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         UiBuilder::new()
             .max_rect(inner)
             .layout(Layout::top_down(egui::Align::Min)),
@@ -396,12 +396,12 @@ fn edit_serial(ui: &mut egui::Ui, state: &mut StreamsPanelState, p: &ThemePalett
             // Defer refresh until after borrow ends.
             dirty = true;
             ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new("pb_streams_refresh_serial"), true));
+                .data_mut(|d| d.insert_temp(egui::Id::unique("pb_streams_refresh_serial"), true));
         }
     });
     if ui
         .ctx()
-        .data_mut(|d| d.remove_temp::<bool>(egui::Id::new("pb_streams_refresh_serial")))
+        .data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("pb_streams_refresh_serial")))
         .unwrap_or(false)
     {
         state.refresh_serial_ports();

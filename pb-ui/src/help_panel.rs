@@ -56,10 +56,10 @@ enum Nav {
 pub fn paint(ui: &mut Ui, p: &ThemePalette) {
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    let state_id = ui.id().with("pb_help_state");
+    let state_id = ui.scope_id().with("pb_help_state");
     let mut st: HelpState = ui.data_mut(|d| d.get_temp(state_id)).unwrap_or_default();
 
-    ui.allocate_new_ui(
+    ui.scope_builder(
         UiBuilder::new().max_rect(inner).layout(Layout::top_down(Align::Min)),
         |ui| {
             let wide = inner.width() >= WIDE_MIN;
@@ -88,12 +88,12 @@ pub fn paint(ui: &mut Ui, p: &ThemePalette) {
                     body.y_range(),
                     Stroke::new(1.0, tint(p.line, 160)),
                 );
-                ui.allocate_new_ui(UiBuilder::new().max_rect(list_rect), |ui| {
+                ui.scope_builder(UiBuilder::new().max_rect(list_rect), |ui| {
                     if let Some(id) = topic_list(ui, &st, &results, moved_by_key, p) {
                         nav = Some(Nav::Open(id));
                     }
                 });
-                ui.allocate_new_ui(UiBuilder::new().max_rect(read_rect), |ui| {
+                ui.scope_builder(UiBuilder::new().max_rect(read_rect), |ui| {
                     if let Some(n) = reader(ui, &st, false, p) {
                         nav = Some(n);
                     }
@@ -372,8 +372,8 @@ fn pill(
 ) -> egui::Response {
     let font = font_ui(11.5);
     let text_c = if selected { p.text } else { mix(p.muted, p.text, 0.35) };
-    let label_g = ui.fonts(|f| f.layout_no_wrap(label.to_string(), font.clone(), text_c));
-    let count_g = count.map(|n| ui.fonts(|f| f.layout_no_wrap(n.to_string(), font_ui(10.0), p.muted)));
+    let label_g = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), text_c));
+    let count_g = count.map(|n| ui.fonts_mut(|f| f.layout_no_wrap(n.to_string(), font_ui(10.0), p.muted)));
     let dot_w = if dot.is_some() { 12.0 } else { 0.0 };
     let count_w = count_g.as_ref().map_or(0.0, |g| g.size().x + 7.0);
     let size = Vec2::new(10.0 + dot_w + label_g.size().x + count_w + 10.0, 22.0);
@@ -500,14 +500,14 @@ fn topic_row(
     let w = ui.available_width();
     let text_w = (w - 22.0).max(60.0);
 
-    let title = ui.fonts(|f| {
+    let title = ui.fonts_mut(|f| {
         f.layout_job(inline_job(a.title, font_semi(13.0), p.text, p, terms, text_w))
     });
-    let summary = ui.fonts(|f| {
+    let summary = ui.fonts_mut(|f| {
         f.layout_job(inline_job(a.summary, font_ui(11.5), p.muted, p, terms, text_w))
     });
     let snippet = hit.snippet.as_ref().map(|s| {
-        ui.fonts(|f| f.layout_job(inline_job(s, font_ui(11.0), mix(p.muted, p.text, 0.25), p, terms, text_w)))
+        ui.fonts_mut(|f| f.layout_job(inline_job(s, font_ui(11.0), mix(p.muted, p.text, 0.25), p, terms, text_w)))
     });
     let h = 8.0
         + title.size().y
@@ -807,17 +807,17 @@ fn start_row(ui: &mut Ui, n: usize, a: &Article, p: &ThemePalette) -> egui::Resp
     let color = a.color();
     let w = ui.available_width();
     // Text runs from the badge (x = 48) to just short of the "Read ›" link on the right.
-    let rg = ui.fonts(|f| f.layout_no_wrap("Read  ›".into(), font_ui(12.0), p.accent));
+    let rg = ui.fonts_mut(|f| f.layout_no_wrap("Read  ›".into(), font_ui(12.0), p.accent));
     let text_w = (w - 48.0 - rg.size().x - 12.0 - 14.0).max(80.0);
-    let title = ui.fonts(|f| f.layout_job(inline_job(a.title, font_semi(13.5), p.text, p, &[], text_w)));
-    let sum = ui.fonts(|f| f.layout_job(inline_job(a.summary, font_ui(12.0), p.muted, p, &[], text_w)));
+    let title = ui.fonts_mut(|f| f.layout_job(inline_job(a.title, font_semi(13.5), p.text, p, &[], text_w)));
+    let sum = ui.fonts_mut(|f| f.layout_job(inline_job(a.summary, font_ui(12.0), p.muted, p, &[], text_w)));
     let h = (12.0 + title.size().y + 2.0 + sum.size().y + 12.0).max(48.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let fill = if resp.hovered() { tint(color, 34) } else { tint(p.control, 120) };
     ui.painter().rect(rect, CornerRadius::from(7.0), fill, Stroke::new(1.0, tint(color, if resp.hovered() { 150 } else { 70 })), egui::StrokeKind::Middle);
     let c = egui::pos2(rect.min.x + 24.0, rect.center().y);
     ui.painter().circle_filled(c, 12.0, tint(color, 220));
-    let ng = ui.fonts(|f| f.layout_no_wrap(n.to_string(), font_semi(12.0), Color32::WHITE));
+    let ng = ui.fonts_mut(|f| f.layout_no_wrap(n.to_string(), font_semi(12.0), Color32::WHITE));
     ui.painter().galley(c - ng.size() / 2.0, ng, Color32::WHITE);
     let th = title.size().y;
     let x = rect.min.x + 48.0;
@@ -850,9 +850,9 @@ fn card_grid(ui: &mut Ui, items: &[CardItem<'_>], min_w: f32, p: &ThemePalette) 
         let laid: Vec<_> = row
             .iter()
             .map(|it| {
-                let t = ui.fonts(|f| f.layout_job(inline_job(it.title, font_semi(13.0), p.text, p, &[], text_w)));
-                let m = ui.fonts(|f| f.layout_no_wrap(it.meta.to_string(), font_ui(10.5), p.muted));
-                let b = ui.fonts(|f| f.layout_job(inline_job(it.body, font_ui(11.5), p.muted, p, &[], text_w)));
+                let t = ui.fonts_mut(|f| f.layout_job(inline_job(it.title, font_semi(13.0), p.text, p, &[], text_w)));
+                let m = ui.fonts_mut(|f| f.layout_no_wrap(it.meta.to_string(), font_ui(10.5), p.muted));
+                let b = ui.fonts_mut(|f| f.layout_job(inline_job(it.body, font_ui(11.5), p.muted, p, &[], text_w)));
                 (t, m, b)
             })
             .collect();
@@ -865,7 +865,7 @@ fn card_grid(ui: &mut Ui, items: &[CardItem<'_>], min_w: f32, p: &ThemePalette) 
             let x0 = row_rect.min.x + ci as f32 * (card_w + gap);
             let rect = Rect::from_min_size(egui::pos2(x0, row_rect.min.y), Vec2::new(card_w, h));
             let resp = ui
-                .interact(rect, ui.id().with(("pb_help_card", it.title, row_i, ci)), Sense::click())
+                .interact(rect, ui.scope_id().with(("pb_help_card", it.title, row_i, ci)), Sense::click())
                 .on_hover_cursor(CursorIcon::PointingHand);
             let fill = if resp.hovered() { tint(it.color, 38) } else { tint(p.control, 120) };
             let stroke = Stroke::new(1.0, tint(it.color, if resp.hovered() { 160 } else { 80 }));
@@ -897,7 +897,7 @@ fn section_label(ui: &mut Ui, text: &str, p: &ThemePalette) {
 }
 
 fn tag_chip(ui: &mut Ui, tag: &str, color: Color32, p: &ThemePalette) -> egui::Response {
-    let g = ui.fonts(|f| f.layout_no_wrap(format!("#{tag}"), font_mono(11.0), mix(color, p.text, 0.45)));
+    let g = ui.fonts_mut(|f| f.layout_no_wrap(format!("#{tag}"), font_mono(11.0), mix(color, p.text, 0.45)));
     let size = g.size() + Vec2::new(14.0, 6.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let fill = if resp.hovered() { tint(color, 60) } else { tint(color, 28) };
@@ -909,8 +909,8 @@ fn tag_chip(ui: &mut Ui, tag: &str, color: Color32, p: &ThemePalette) -> egui::R
 
 fn related_card(ui: &mut Ui, a: &Article, p: &ThemePalette) -> egui::Response {
     let color = a.color();
-    let g = ui.fonts(|f| f.layout_no_wrap(a.title.to_string(), font_semi(12.0), p.text));
-    let c = ui.fonts(|f| f.layout_no_wrap(a.category.label().to_string(), font_ui(10.0), p.muted));
+    let g = ui.fonts_mut(|f| f.layout_no_wrap(a.title.to_string(), font_semi(12.0), p.text));
+    let c = ui.fonts_mut(|f| f.layout_no_wrap(a.category.label().to_string(), font_ui(10.0), p.muted));
     let w = g.size().x.max(c.size().x) + 28.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 40.0), Sense::click());
     let fill = if resp.hovered() { tint(color, 40) } else { tint(p.control, 170) };
@@ -1076,7 +1076,7 @@ fn list_item(ui: &mut Ui, mark: ListMark, text: &str, accent: Color32, p: &Theme
     let avail = ui.available_width();
     let text_w = (avail - indent - gutter).max(60.0);
     let job = inline_job(text, font_ui(13.0), p.text, p, terms, text_w);
-    let galley = ui.fonts(|f| f.layout_job(job));
+    let galley = ui.fonts_mut(|f| f.layout_job(job));
     let h = galley.size().y.max(18.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(avail, h), Sense::hover());
     let first_line_mid = rect.min.y + 9.0;
@@ -1092,7 +1092,7 @@ fn list_item(ui: &mut Ui, mark: ListMark, text: &str, accent: Color32, p: &Theme
         ListMark::Number(n) => {
             let c = egui::pos2(mx + 2.0, first_line_mid);
             ui.painter().circle_filled(c, 9.0, tint(accent, 210));
-            let ng = ui.fonts(|f| f.layout_no_wrap(n.to_string(), font_semi(10.5), Color32::WHITE));
+            let ng = ui.fonts_mut(|f| f.layout_no_wrap(n.to_string(), font_semi(10.5), Color32::WHITE));
             let pos = c - ng.size() / 2.0;
             ui.painter().galley(pos, ng, Color32::WHITE);
         }
@@ -1176,7 +1176,7 @@ fn table(ui: &mut Ui, rows: &[Vec<String>], accent: Color32, p: &ThemePalette, t
             .map(|c| {
                 let txt = r.get(c).map(String::as_str).unwrap_or("");
                 let job = inline_job(txt, font.clone(), color, p, terms, (widths[c] - pad * 2.0).max(20.0));
-                ui.fonts(|f| f.layout_job(job))
+                ui.fonts_mut(|f| f.layout_job(job))
             })
             .collect();
         let h = galleys.iter().map(|g| g.size().y).fold(0.0, f32::max) + 10.0;

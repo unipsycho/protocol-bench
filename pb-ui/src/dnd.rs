@@ -424,7 +424,7 @@ fn tab_strip(hit: &PaneHit) -> Rect {
 }
 
 pub fn paint_ghost(ctx: &Context, pane: DockPane, pos: Pos2, src: Vec2, p: &ThemePalette) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("pb_drag_ghost")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("pb_drag_ghost")));
     let ghost = Rect::from_min_size(
         Pos2::new(pos.x + 16.0, pos.y + 12.0),
         Vec2::new(src.x.clamp(220.0, 420.0), src.y.clamp(140.0, 280.0)),
@@ -463,7 +463,7 @@ pub fn paint_ghost(ctx: &Context, pane: DockPane, pos: Pos2, src: Vec2, p: &Them
 }
 
 pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalette) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Foreground, Id::new("pb_favnyr")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Foreground, Id::unique("pb_favnyr")));
     if landing.kind == LandingKind::Insert {
         paint_insert_caret(&painter, landing, p);
         return;
@@ -556,7 +556,7 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
         p.text,
     );
     if !landing.label.is_empty() && landing.kind != LandingKind::Swap {
-        let galley = ctx.fonts(|fonts| {
+        let galley = ctx.fonts_mut(|fonts| {
             fonts.layout_no_wrap(landing.label.to_owned(), theme::font_ui(12.5), p.text)
         });
         let chip = Rect::from_center_size(
@@ -591,9 +591,9 @@ fn paint_insert_caret(painter: &Painter, landing: &Landing, p: &ThemePalette) {
 
 /// Small tab-shaped ghost that follows the pointer while a tab is moved within a strip.
 pub fn paint_tab_ghost(ctx: &Context, pane: DockPane, pos: Pos2, p: &ThemePalette) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("pb_drag_ghost")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("pb_drag_ghost")));
     let ink = pane.ink(p.is_light);
-    let galley = ctx.fonts(|f| f.layout_no_wrap(pane.title().to_owned(), theme::font_semi(13.0), p.text));
+    let galley = ctx.fonts_mut(|f| f.layout_no_wrap(pane.title().to_owned(), theme::font_semi(13.0), p.text));
     let w = (galley.size().x + 40.0).clamp(90.0, 200.0);
     let tab = Rect::from_min_size(Pos2::new(pos.x - 18.0, pos.y - 14.0), Vec2::new(w, 28.0));
     let rounding = egui::epaint::CornerRadiusF32 { nw: 6.0, ne: 6.0, sw: 2.0, se: 2.0 };
@@ -608,7 +608,7 @@ pub fn paint_tab_ghost(ctx: &Context, pane: DockPane, pos: Pos2, p: &ThemePalett
 
 /// Panel ghost for a whole area: header shows every tab it carries.
 pub fn paint_group_ghost(ctx: &Context, tabs: &[DockPane], active: DockPane, pos: Pos2, src: Vec2, p: &ThemePalette) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("pb_drag_ghost")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("pb_drag_ghost")));
     let ghost = Rect::from_min_size(
         Pos2::new(pos.x + 16.0, pos.y + 12.0),
         Vec2::new(src.x.clamp(260.0, 460.0), src.y.clamp(140.0, 280.0)),
@@ -701,21 +701,21 @@ fn right_half(rect: Rect) -> Rect {
 }
 
 /// Drag distance accumulated for one pane. Returns true once the gesture is armed.
-pub fn arm_drag(ctx: &Context, key: impl std::hash::Hash, delta: Vec2, source: Vec2) -> bool {
-    let key = Id::new(("pb_drag_acc", key));
+pub fn arm_drag(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug, delta: Vec2, source: Vec2) -> bool {
+    let key = Id::unique(("pb_drag_acc", key));
     let mut acc = ctx.data(|data| data.get_temp::<f32>(key).unwrap_or(0.0));
     acc += delta.length();
     ctx.data_mut(|data| data.insert_temp(key, acc));
     if acc >= DROP_THRESHOLD {
-        ctx.data_mut(|data| data.insert_temp(Id::new("pb_drag_src_size"), source));
+        ctx.data_mut(|data| data.insert_temp(Id::unique("pb_drag_src_size"), source));
         true
     } else {
         false
     }
 }
 
-pub fn clear_drag_arm(ctx: &Context, key: impl std::hash::Hash) {
-    ctx.data_mut(|data| data.remove_temp::<f32>(Id::new(("pb_drag_acc", key))));
+pub fn clear_drag_arm(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug) {
+    ctx.data_mut(|data| data.remove_temp::<f32>(Id::unique(("pb_drag_acc", key))));
 }
 
 #[cfg(test)]

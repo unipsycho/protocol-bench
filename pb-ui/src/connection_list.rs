@@ -115,7 +115,7 @@ pub fn selectable_row(
         );
     }
 
-    let label_id = ui.id().with(("pb_conn_row", label, subtitle));
+    let label_id = ui.scope_id().with(("pb_conn_row", label, subtitle));
     let mut label_resp = ui.interact(text_rect, label_id, Sense::click());
     if elided_width(ui, label, font_ui(13.0)) > max_w || elided_width(ui, subtitle, font_ui(11.0)) > max_w {
         label_resp = label_resp.on_hover_text(if subtitle.is_empty() {
@@ -138,7 +138,7 @@ pub fn selectable_row(
             Pos2::new(rect.max.x - pad_x - close_slot * 0.5, rect.center().y),
             Vec2::splat(close_slot),
         );
-        let close_id = ui.id().with(("pb_conn_x", label, subtitle));
+        let close_id = ui.scope_id().with(("pb_conn_x", label, subtitle));
         // Quiet until the row is hovered or selected; fades in with the theme animation time.
         let shown = ui.ctx().animate_bool(close_id.with("fade"), hovered || selected);
         let close_resp = ui
@@ -168,7 +168,7 @@ pub fn selectable_row(
 }
 
 fn elided_width(ui: &egui::Ui, text: &str, font: egui::FontId) -> f32 {
-    ui.fonts(|f| f.layout_no_wrap(text.to_owned(), font, egui::Color32::WHITE).size().x)
+    ui.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), font, egui::Color32::WHITE).size().x)
 }
 
 /// Single-line galley no wider than `max_w`, ending in "…" when cut.
@@ -186,7 +186,7 @@ pub fn elided(
         break_anywhere: true,
         overflow_character: Some('…'),
     };
-    ui.fonts(|f| f.layout_job(job))
+    ui.fonts_mut(|f| f.layout_job(job))
 }
 
 /// Modal confirm before removing a connection. Returns index when Delete is chosen.
@@ -201,7 +201,7 @@ pub fn confirm_delete(
     let mut confirmed = None;
     let mut open = true;
     egui::Window::new("Confirm delete")
-        .id(egui::Id::new(("pb_conn_confirm", idx, &name)))
+        .id(egui::Id::unique(("pb_conn_confirm", idx, &name)))
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -353,8 +353,8 @@ mod elide_tests {
     #[test]
     fn long_rows_are_cut_to_the_text_edge() {
         let ctx = egui::Context::default();
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.run_ui(Default::default(), |root| {
+            egui::CentralPanel::default().show(root, |ui| {
                 let long = "TCP client · 127.0.0.1:5021 · unit 1 · error: connection refused";
                 let g = super::elided(ui, long, crate::theme::font_ui(11.0), egui::Color32::WHITE, 120.0);
                 assert!(g.size().x <= 120.5, "{}", g.size().x);
@@ -363,6 +363,6 @@ mod elide_tests {
                 let short = super::elided(ui, "Pump 1", crate::theme::font_ui(11.0), egui::Color32::WHITE, 120.0);
                 assert_eq!(short.rows[0].glyphs.iter().map(|x| x.chr).collect::<String>(), "Pump 1");
             });
-        });
+        }).textures_delta.clear();
     }
 }

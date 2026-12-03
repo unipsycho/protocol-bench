@@ -668,7 +668,7 @@ fn quality_color(q: &str, p: &ThemePalette) -> Color32 {
 
 /// Small framed toolbar button.
 fn tool_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) -> egui::Response {
-    let galley = ui.fonts(|f| f.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(16.0, 9.0), Sense::click());
     let fill = if on {
         tint(p.accent, 52)
@@ -684,10 +684,10 @@ fn tool_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) -> egui::Re
 }
 
 /// Combo listing host points, with a filter box and "use typed id" entry.
-pub fn point_picker(ui: &mut Ui, salt: impl Hash, w: f32, value: &mut String, points: &[String]) -> bool {
+pub fn point_picker(ui: &mut Ui, salt: impl Hash + std::fmt::Debug, w: f32, value: &mut String, points: &[String]) -> bool {
     let mut changed = false;
     let shown = if value.trim().is_empty() { "(pick a point)".to_string() } else { value.clone() };
-    let salt_id = egui::Id::new(("pb_pt_pick", salt));
+    let salt_id = egui::Id::unique(("pb_pt_pick", salt));
     egui::ComboBox::from_id_salt(salt_id)
         .selected_text(shown)
         .width(w)
@@ -718,7 +718,7 @@ pub fn point_picker(ui: &mut Ui, salt: impl Hash, w: f32, value: &mut String, po
 }
 
 /// The register map editor. Returns true when `binds` changed (save the project).
-pub fn register_map(ui: &mut Ui, salt: impl Hash, binds: &mut Vec<ModbusBind>, ctx: &MapCtx<'_>) -> bool {
+pub fn register_map(ui: &mut Ui, salt: impl Hash + std::fmt::Debug, binds: &mut Vec<ModbusBind>, ctx: &MapCtx<'_>) -> bool {
     let id = ui.make_persistent_id(("pb_regmap", salt));
     let mut st: EdState = ui.data_mut(|d| d.get_temp(id)).unwrap_or_default();
     if st.selected.is_some_and(|i| i >= binds.len()) {
@@ -1089,7 +1089,7 @@ fn memory_strip(ui: &mut Ui, binds: &[ModbusBind], st: &mut EdState, ctx: &MapCt
             if st.selected == Some(*i) {
                 ui.painter().rect_stroke(seg.expand(1.5), CornerRadius::from(3.0), Stroke::new(1.5, p.text), egui::StrokeKind::Middle);
             }
-            let resp = ui.interact(seg, ui.id().with(("pb_strip", *i)), Sense::click());
+            let resp = ui.interact(seg, ui.scope_id().with(("pb_strip", *i)), Sense::click());
             if resp.clicked() {
                 st.selected = Some(*i);
             }
@@ -1144,7 +1144,7 @@ pub(crate) fn clip_text(ui: &Ui, text: &str, font: egui::FontId, max_w: f32) -> 
     if max_w <= 8.0 {
         return String::new();
     }
-    let fits = |s: &str| ui.fonts(|f| f.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE).size().x) <= max_w;
+    let fits = |s: &str| ui.fonts_mut(|f| f.layout_no_wrap(s.to_string(), font.clone(), Color32::WHITE).size().x) <= max_w;
     if fits(text) {
         return text.to_string();
     }
@@ -1160,7 +1160,7 @@ fn table(ui: &mut Ui, id: egui::Id, binds: &mut Vec<ModbusBind>, st: &mut EdStat
     let w = ui.available_width();
     let mut c = plan_cols(w, ctx.role);
     {
-        let measure = |t: &str, f: egui::FontId| ui.fonts(|fo| fo.layout_no_wrap(t.to_string(), f, Color32::WHITE).size().x);
+        let measure = |t: &str, f: egui::FontId| ui.fonts_mut(|fo| fo.layout_no_wrap(t.to_string(), f, Color32::WHITE).size().x);
         let (mut wp, mut wv, mut wn) = (0.0f32, 0.0f32, 0.0f32);
         for b in binds.iter() {
             let live = live_point(b, ctx);

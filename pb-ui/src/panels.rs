@@ -166,14 +166,14 @@ fn protocols_header(
         art::paint_pane_icon(ui.painter(), icon, current, current.ink(p.is_light));
         let popped_now = view.popped.contains(&current);
         // Leave room for the "Pop out" / "Go to panel" button on the right in narrow panes.
-        let button_w = ui.fonts(|f| {
+        let button_w = ui.fonts_mut(|f| {
             f.layout_no_wrap(if popped_now { "Go to panel" } else { "Pop out" }.into(), font_ui(12.5), p.text)
                 .size()
                 .x
         }) + 24.0;
         let combo_w = (ui.available_width() - button_w - space::ITEM_X * 3.0 - 8.0).clamp(110.0, 220.0);
         // Tall enough for every protocol (13 packs + captions) without an inner scroll.
-        let below = ui.ctx().screen_rect().max.y - ui.next_widget_position().y - 48.0;
+        let below = ui.ctx().content_rect().max.y - ui.next_widget_position().y - 48.0;
         let list_h = below.clamp(240.0, 640.0);
         egui::ComboBox::from_id_salt("pb_protocols_pick")
             .width(combo_w)
@@ -384,7 +384,7 @@ fn points_panel(
         Pos2::new(full.min.x + SIDE, full.min.y + 4.0),
         Pos2::new(full.max.x - SIDE, full.max.y),
     );
-    ui.allocate_new_ui(
+    ui.scope_builder(
         egui::UiBuilder::new()
             .max_rect(inner)
             .layout(egui::Layout::top_down(egui::Align::Min)),
@@ -469,7 +469,7 @@ fn points_panel_body(
                 &mut rows,
                 &mut state.table,
                 p,
-                "points-panel",
+                egui::Id::unique("points-panel"),
                 false,
                 true,
             );
@@ -692,7 +692,7 @@ fn project_panel(
     let mut change = crate::hubs::HubChange::quiet();
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         egui::UiBuilder::new()
             .max_rect(inner)
             .layout(egui::Layout::top_down(egui::Align::Min)),

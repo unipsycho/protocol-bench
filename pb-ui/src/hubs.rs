@@ -2989,7 +2989,7 @@ fn zoom_cam(pan: Vec2, view_pos: Vec2, old_zoom: f32, new_zoom: f32) -> Vec2 {
 fn canvas_zoom_factor(ui: &Ui, rect: Rect) -> Option<(f32, Pos2)> {
     let ctx = ui.ctx().clone();
     // Foreground windows (calc types modal) must keep the wheel — don't zoom through them.
-    if ctx.data(|d| d.get_temp::<bool>(Id::new("pb_calc_types_blocking")).unwrap_or(false)) {
+    if ctx.data(|d| d.get_temp::<bool>(Id::unique("pb_calc_types_blocking")).unwrap_or(false)) {
         return None;
     }
     if let Some(pos) = ctx.pointer_hover_pos() {
@@ -3093,7 +3093,7 @@ pub fn paint(
         }
         ui.add_space(8.0);
         // Reserve the Navigation chip and the layout toggle on the right.
-        let nav_w = ui.fonts(|f| f.layout_no_wrap("Navigation  (?)".into(), font_ui(12.0), p.text).size().x) + 14.0;
+        let nav_w = ui.fonts_mut(|f| f.layout_no_wrap("Navigation  (?)".into(), font_ui(12.0), p.text).size().x) + 14.0;
         let reserve = nav_w + 36.0 + 16.0 + ui.spacing().item_spacing.x * 3.0;
         legend(ui, p, ui.available_width() - reserve);
         ui.add_space(8.0);
@@ -3268,7 +3268,7 @@ fn legend(ui: &mut Ui, p: &ThemePalette, max_w: f32) {
     ];
     let swatch = 28.0 + ui.spacing().item_spacing.x;
     let Some(text) = FORMS.iter().find(|t| {
-        swatch + ui.fonts(|f| f.layout_no_wrap(t.to_string(), font_ui(11.0), p.muted).size().x) <= max_w
+        swatch + ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font_ui(11.0), p.muted).size().x) <= max_w
     }) else {
         return;
     };
@@ -3381,7 +3381,7 @@ fn diagram_view(
         model.checkpoint();
     }
     // PB-66/67: Ctrl+Z undo; Delete/Backspace removes selection (no cascade).
-    let typing = child.ctx().wants_keyboard_input();
+    let typing = child.ctx().egui_wants_keyboard_input();
     if !typing {
         let (do_undo, do_delete) = child.ctx().input(|i| {
             let undo = i.modifiers.command
@@ -3431,7 +3431,7 @@ fn diagram_view(
         }
     }
     // Bounding-box select on empty canvas only — never while wiring / on nodes / wires (PB-72).
-    let marquee_id = Id::new("pb_hub_marquee");
+    let marquee_id = Id::unique("pb_hub_marquee");
     let mut marquee_paint = None;
     let pointer_pos = child.ctx().pointer_interact_pos();
     let on_wire_chrome = pointer_pos.is_some_and(|pos| {
@@ -3441,7 +3441,7 @@ fn diagram_view(
     let wiring = gesture.wire_from.is_some()
         || child
             .ctx()
-            .data(|d| d.get_temp::<(u64, Option<u64>)>(Id::new("pb_hub_fan_wire")))
+            .data(|d| d.get_temp::<(u64, Option<u64>)>(Id::unique("pb_hub_fan_wire")))
             .is_some();
     let on_empty = gesture.hover.is_none()
         && gesture.drag.is_none()
@@ -3506,7 +3506,7 @@ fn diagram_view(
         feed_idx: usize,
         end: FeedEnd,
     }
-    let rewire_id = Id::new("pb_hub_rewire");
+    let rewire_id = Id::unique("pb_hub_rewire");
     let pointer = child.ctx().pointer_interact_pos();
     // Start on primary press near a handle (before node-move applies).
     let pressed = child
@@ -3616,8 +3616,8 @@ fn diagram_view(
     }
 
     // PB-63/75: wire feeder → Output/Calc/Agg (sticky across frames; tip survives release).
-    let wire_id = Id::new("pb_hub_fan_wire");
-    let wire_tip_id = Id::new("pb_hub_fan_wire_tip");
+    let wire_id = Id::unique("pb_hub_fan_wire");
+    let wire_tip_id = Id::unique("pb_hub_fan_wire_tip");
     if gesture.wire_from.is_some()
         && child.ctx().data(|d| d.get_temp::<RewireState>(rewire_id)).is_none()
     {
@@ -3671,7 +3671,7 @@ fn diagram_view(
     let edge = gesture.hot_link;
     let feed_for_menu = feed_hit.or(model.selected_feed);
     // Stash world click so Add calculation/aggregator lands under the pointer.
-    let menu_world_id = Id::new("pb_hub_menu_world");
+    let menu_world_id = Id::unique("pb_hub_menu_world");
     if canvas.secondary_clicked() {
         if let Some(pos) = canvas.interact_pointer_pos() {
             let z = zoom.max(0.0001);
@@ -3990,7 +3990,7 @@ fn feeder_label(model: &HubModel, hub_id: u64, node_id: u64) -> String {
 
 /// Middle-drag, or Space+left-drag: pointer delta for camera pan.
 fn canvas_pan_delta(ui: &Ui, rect: Rect) -> Option<Vec2> {
-    let typing = ui.ctx().wants_keyboard_input();
+    let typing = ui.ctx().egui_wants_keyboard_input();
     ui.ctx().input(|i| {
         let over = i.pointer.hover_pos().is_some_and(|pos| rect.contains(pos));
         if !over {
@@ -4078,7 +4078,7 @@ fn apply_menu(model: &mut HubModel, cmd: MenuCmd, change: &mut HubChange) {
 fn delete_node_menu(ui: &mut Ui, hub_id: u64, port_id: Option<u64>, cmd: &mut Option<MenuCmd>) {
     if ui.button("Delete").clicked() {
         *cmd = Some(MenuCmd::DeleteNode { hub_id, port_id });
-        ui.close_menu();
+        ui.close();
     }
 }
 
@@ -4091,11 +4091,11 @@ fn orphan_transform_menu(
 ) {
     if ui.button("Add aggregator").clicked() {
         *cmd = Some(MenuCmd::AddOrphanAggregator { hub_id, at });
-        ui.close_menu();
+        ui.close();
     }
     if ui.button("Add calculation").clicked() {
         *cmd = Some(MenuCmd::AddOrphanCalculation { hub_id, at });
-        ui.close_menu();
+        ui.close();
     }
 }
 
@@ -4103,11 +4103,11 @@ fn orphan_transform_menu(
 fn hub_port_menu(ui: &mut Ui, hub_id: u64, cmd: &mut Option<MenuCmd>) {
     if ui.button("Add input").clicked() {
         *cmd = Some(MenuCmd::AddSource(hub_id));
-        ui.close_menu();
+        ui.close();
     }
     if ui.button("Add output").clicked() {
         *cmd = Some(MenuCmd::AddOutput(hub_id));
-        ui.close_menu();
+        ui.close();
     }
 }
 
@@ -4126,16 +4126,16 @@ fn canvas_menu(
         if let Some(idx) = feed {
             if ui.button("Insert calculation").clicked() {
                 cmd = Some(MenuCmd::InsertOnFeed { idx, aggregator: false, at: orphan_at });
-                ui.close_menu();
+                ui.close();
             }
             if ui.button("Insert aggregator").clicked() {
                 cmd = Some(MenuCmd::InsertOnFeed { idx, aggregator: true, at: orphan_at });
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button("Delete wire").clicked() {
                 cmd = Some(MenuCmd::DeleteFeed(idx));
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
         } else if let Some(hub_id) = hub_id {
@@ -4149,7 +4149,7 @@ fn canvas_menu(
         }
         if ui.button("New hub").clicked() {
             cmd = Some(MenuCmd::NewHub);
-            ui.close_menu();
+            ui.close();
         }
     });
     cmd
@@ -4186,7 +4186,7 @@ fn gesture_nodes(ui: &mut Ui, model: &HubModel, nodes: &[Placed], panning: bool)
     let alt = ui.input(|i| i.modifiers.alt);
     let pointer = ui.ctx().pointer_interact_pos();
     for node in nodes {
-        let id = Id::new((
+        let id = Id::unique((
             "pb_hub_node",
             node.hub_id,
             node.port_id.unwrap_or(0),
@@ -4219,8 +4219,8 @@ fn gesture_nodes(ui: &mut Ui, model: &HubModel, nodes: &[Placed], panning: bool)
         // PB-87: latch wire vs move on pointer-down using press origin (same region as
         // the crosshair). By drag_started the tip has usually left the thin port strip,
         // so live-pointer checks falsely chose move (PB-82 body-only still holds).
-        let arm_id = Id::new(("pb_hub_wire_arm", node.hub_id, node.port_id.unwrap_or(0)));
-        let move_id = Id::new(("pb_hub_move_only", node.hub_id, node.port_id.unwrap_or(0)));
+        let arm_id = Id::unique(("pb_hub_wire_arm", node.hub_id, node.port_id.unwrap_or(0)));
+        let move_id = Id::unique(("pb_hub_move_only", node.hub_id, node.port_id.unwrap_or(0)));
         let on_port = pointer.is_some_and(|pos| near_port_edge(node.rect, pos));
         let pressed = ui.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary));
         if !panning && pressed {
@@ -5246,7 +5246,7 @@ fn edit_opcua_input_binds(
         change.dirty = true;
     }
     ui.add_space(space::AFTER_FIELD);
-    let draft_id = egui::Id::new(("pb_opcua_draft", port_id));
+    let draft_id = egui::Id::unique(("pb_opcua_draft", port_id));
     let (draft_node, draft_point): (String, String) =
         ui.ctx().data_mut(|d| d.get_temp(draft_id).unwrap_or_default());
     let mut add_bind = false;
@@ -5819,7 +5819,7 @@ fn edit_streams_port_binds(
                 font_mono(12.5),
                 if scan.line.is_empty() { p.muted } else { p.text },
             );
-            ui.interact(rect, ui.id().with(("pb_stream_live_scan", port_id)), Sense::hover())
+            ui.interact(rect, ui.scope_id().with(("pb_stream_live_scan", port_id)), Sense::hover())
                 .on_hover_text(&show);
             ui.add_space(space::AFTER_FIELD);
         }
@@ -6240,7 +6240,7 @@ fn paint_stream_live_emit(
         font_mono(12.5),
         if display.is_empty() { p.muted } else { p.text },
     );
-    ui.interact(rect, ui.id().with(("pb_stream_live_emit", port_id)), Sense::hover())
+    ui.interact(rect, ui.scope_id().with(("pb_stream_live_emit", port_id)), Sense::hover())
         .on_hover_text(&show);
 
     if !preview.missing.is_empty() {
@@ -6366,7 +6366,7 @@ fn paint_stream_emit_dnd(
             }
 
             let bind = port_field(model, hub_id, port_id).stream_outputs[i].clone();
-            let drag_id = ui.id().with(("pb_stream_emit", port_id, i, bind.point.as_str()));
+            let drag_id = ui.scope_id().with(("pb_stream_emit", port_id, i, bind.point.as_str()));
             let row_w = ui.available_width().max(1.0);
             let (rect, _) = ui.allocate_exact_size(Vec2::new(row_w, ROW_H), Sense::hover());
             let hot = ui.rect_contains_pointer(rect);
@@ -6398,7 +6398,7 @@ fn paint_stream_emit_dnd(
                 font_ui(12.0),
                 p.text,
             );
-            let rm_click = ui.interact(rm, ui.id().with(("emit_rm", port_id, i)), Sense::click());
+            let rm_click = ui.interact(rm, ui.scope_id().with(("emit_rm", port_id, i)), Sense::click());
             if rm_click.hovered() {
                 ui.painter()
                     .rect_filled(rm, CornerRadius::from(4.0), tint(p.accent, 20));
@@ -6687,7 +6687,7 @@ fn paint_stream_scan_field_chips(
             } else {
                 format!("[{i}]  {}", truncate_preview(val, 22))
             };
-            let drag_id = ui.id().with(("pb_stream_scan_chip", port_id, i));
+            let drag_id = ui.scope_id().with(("pb_stream_scan_chip", port_id, i));
             let chip = ui.dnd_drag_source(
                 drag_id,
                 StreamScanFieldDrag { field: key.clone() },
@@ -6839,7 +6839,7 @@ fn paint_stream_input_binds_dnd(
                 p.text,
             );
             let rm_click =
-                ui.interact(rm, ui.id().with(("stream_in_rm", port_id, i)), Sense::click());
+                ui.interact(rm, ui.scope_id().with(("stream_in_rm", port_id, i)), Sense::click());
             if rm_click.hovered() {
                 ui.painter()
                     .rect_filled(rm, CornerRadius::from(4.0), tint(p.accent, 20));
@@ -7222,7 +7222,7 @@ fn short_value(v: &str) -> String {
 /// Text box that edits a draft while focused and writes the value back only on
 /// Enter / focus loss, so half-typed text never reaches the live address space.
 fn commit_text(ui: &mut Ui, key: (u64, &str, &str), value: &mut String, hint: &str, width: f32, p: &ThemePalette) -> bool {
-    let id = egui::Id::new(("pb_commit_text", key.0, key.1, key.2));
+    let id = egui::Id::unique(("pb_commit_text", key.0, key.1, key.2));
     let mut draft = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| value.clone());
     let r = ui.add_sized(
         [width, 22.0],
@@ -7818,7 +7818,7 @@ fn edit_mqtt_port_binds(
             } else {
                 let mut rows =
                     point_rows::rows_for_input_binds(&conn, &binds, &host.points);
-                let salt = Id::new(("hub-input-binds", port_id));
+                let salt = Id::unique(("hub-input-binds", port_id));
                 let mut table = point_rows::table_state_for(ui, salt);
                 let action = point_rows::paint_points_table(
                     ui,
@@ -8222,13 +8222,13 @@ fn edit_mqtt_port_binds(
 /// Explorer while the operator types (ported from TopicBench Simulation).
 fn buffered_line_edit(
     ui: &mut Ui,
-    salt: impl std::hash::Hash,
+    salt: impl std::hash::Hash + std::fmt::Debug,
     committed: &str,
     hint: &str,
     width: f32,
 ) -> Option<String> {
-    let buf_id = Id::new(("pb_line_buf", &salt));
-    let edit_id = Id::new(("pb_line_edit", &salt));
+    let buf_id = Id::unique(("pb_line_buf", &salt));
+    let edit_id = Id::unique(("pb_line_edit", &salt));
     let mut text = ui
         .ctx()
         .data(|d| d.get_temp::<String>(buf_id))
@@ -8412,7 +8412,7 @@ fn port_section(
 /// Width of the protocol dropdown: wide enough for the longest protocol name, so the
 /// selected value never pushes the row (and the × beside it) past the right edge.
 fn proto_combo_width(ui: &Ui, p: &ThemePalette) -> f32 {
-    let text = ui.fonts(|f| {
+    let text = ui.fonts_mut(|f| {
         HubProto::ALL
             .iter()
             .map(|proto| f.layout_no_wrap(proto.label().to_owned(), font_ui(13.0), p.text).size().x)
@@ -8434,7 +8434,7 @@ fn port_remove_button(ui: &mut Ui, p: &ThemePalette) -> egui::Response {
     ui.painter().rect_filled(rect, CornerRadius::from(5.0), fill);
     ui.painter()
         .rect_stroke(rect, CornerRadius::from(5.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
-    let galley = ui.fonts(|fonts| fonts.layout_no_wrap("×".to_owned(), font_ui(14.0), p.text));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap("×".to_owned(), font_ui(14.0), p.text));
     ui.painter()
         .galley(rect.center() - galley.size() * 0.5, galley, p.text);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -8573,7 +8573,7 @@ fn arrow(painter: &egui::Painter, tip: Pos2, dir: Vec2, len: f32, color: Color32
 }
 
 pub(crate) fn text_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) -> egui::Response {
-    let galley = ui.fonts(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(16.0, 8.0), Sense::click());
     let fill = if on {
         tint(p.accent, 48)
@@ -8599,7 +8599,7 @@ pub(crate) fn text_button(ui: &mut Ui, label: &str, on: bool, p: &ThemePalette) 
 /// Toolbar chip: looks clickable/hoverable; tip lists canvas gestures (PB-77).
 fn navigation_help_chip(ui: &mut Ui, p: &ThemePalette) {
     let label = "Navigation  (?)";
-    let galley = ui.fonts(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text));
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(14.0, 8.0), Sense::hover());
     let fill = if resp.hovered() {
         tint(p.accent, 22)

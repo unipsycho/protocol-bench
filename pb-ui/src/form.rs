@@ -135,7 +135,7 @@ pub fn flow<S>(ui: &mut Ui, state: &mut S, p: &ThemePalette, cells: Vec<Cell<'_,
             if c.label.is_empty() {
                 0.0
             } else {
-                ui.fonts(|f| f.layout_no_wrap(c.label.to_owned(), font_ui(12.0), p.muted))
+                ui.fonts_mut(|f| f.layout_no_wrap(c.label.to_owned(), font_ui(12.0), p.muted))
                     .size()
                     .x
             }
@@ -199,7 +199,7 @@ pub fn text(ui: &mut Ui, w: f32, v: &mut String) -> bool {
 }
 
 /// Combo over `(key, label)` options that edits `value`; width `w`.
-pub fn combo(ui: &mut Ui, salt: impl std::hash::Hash, w: f32, value: &mut String, options: &[(&str, &str)]) -> bool {
+pub fn combo(ui: &mut Ui, salt: impl std::hash::Hash + std::fmt::Debug, w: f32, value: &mut String, options: &[(&str, &str)]) -> bool {
     let shown = options
         .iter()
         .find(|(k, _)| *k == value.as_str())

@@ -285,7 +285,7 @@ pub fn paint_points_table_ex(
         let can_drag = drag_from_bus && is_draggable_point_id(&row.id);
         let action = if can_drag {
             let point_id = row.id.clone();
-            let drag_id = ui.id().with(("pb_pt_drag", point_id.as_str()));
+            let drag_id = ui.scope_id().with(("pb_pt_drag", point_id.as_str()));
             let inner = ui.dnd_drag_source(
                 drag_id,
                 PointEmitDrag::FromPoints(point_id),
@@ -328,14 +328,14 @@ pub fn paint_points_table_ex(
 
 /// Load/store sort state in egui memory (Hub Input inspector).
 pub fn table_state_for(ui: &egui::Ui, id_salt: impl Into<Id>) -> PointsTableState {
-    let id = Id::new(("pb_pts_tbl", id_salt.into()));
+    let id = Id::unique(("pb_pts_tbl", id_salt.into()));
     ui.ctx()
         .data(|d| d.get_temp::<PointsTableState>(id))
         .unwrap_or_default()
 }
 
 pub fn store_table_state(ui: &egui::Ui, id_salt: impl Into<Id>, state: PointsTableState) {
-    let id = Id::new(("pb_pts_tbl", id_salt.into()));
+    let id = Id::unique(("pb_pts_tbl", id_salt.into()));
     ui.ctx().data_mut(|d| d.insert_temp(id, state));
 }
 
@@ -519,7 +519,7 @@ pub fn paint_full_row(
 
     let mut action = PointRowAction::default();
     if let (Some(r), Some(bi)) = (remove_r, bind_index) {
-        let click = ui.interact(r, ui.id().with(("rm", bi, row.id)), Sense::click());
+        let click = ui.interact(r, ui.scope_id().with(("rm", bi, row.id)), Sense::click());
         if click.hovered() {
             ui.painter()
                 .rect_filled(r, CornerRadius::from(4.0), tint(p.accent, 20));
@@ -540,7 +540,7 @@ pub fn paint_full_row(
     if let Some(bi) = bind_index {
         let resp = ui.interact(
             click_rect,
-            ui.id().with(("bind_row", bi, row.id, row.source)),
+            ui.scope_id().with(("bind_row", bi, row.id, row.source)),
             Sense::click(),
         );
         if resp.hovered() {
@@ -948,7 +948,7 @@ pub fn paint_quality_dot(
     ui.painter().circle_filled(rect.center(), r, color);
     ui.painter()
         .circle_stroke(rect.center(), r, Stroke::new(1.0, tint(p.text, 40)));
-    ui.interact(rect, ui.id().with(("q", id_salt)), Sense::hover())
+    ui.interact(rect, ui.scope_id().with(("q", id_salt)), Sense::hover())
         .on_hover_text(quality);
 }
 
@@ -962,7 +962,7 @@ pub fn paint_cell_text(
 ) -> egui::Response {
     let resp = ui.interact(
         rect,
-        ui.id()
+        ui.scope_id()
             .with(("cell", rect.min.x.to_bits(), rect.min.y.to_bits(), text)),
         Sense::hover(),
     );
@@ -986,7 +986,7 @@ fn flat(value: &str) -> String {
 }
 
 fn text_width(ui: &egui::Ui, text: &str, font: &FontId) -> f32 {
-    ui.fonts(|f| {
+    ui.fonts_mut(|f| {
         f.layout_no_wrap(text.to_owned(), font.clone(), Color32::WHITE)
             .size()
             .x
@@ -1108,13 +1108,13 @@ mod tests {
     fn with_ui(f: impl FnOnce(&egui::Ui)) {
         let ctx = egui::Context::default();
         let mut f = Some(f);
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        ctx.run_ui(Default::default(), |root| {
+            egui::CentralPanel::default().show(root, |ui| {
                 if let Some(f) = f.take() {
                     f(ui);
                 }
             });
-        });
+        }).textures_delta.clear();
     }
 
     fn rows() -> Vec<PointsTableRow> {

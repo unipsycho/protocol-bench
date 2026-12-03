@@ -427,7 +427,7 @@ pub fn after_field(ui: &mut egui::Ui) {
 
 /// Spacing and text styles. Call once; theme switches only replace visuals.
 pub fn install_chrome_style(ctx: &egui::Context) {
-    ctx.style_mut(|style| {
+    ctx.all_styles_mut(|style| {
         style.spacing.item_spacing = egui::vec2(space::ITEM_X, space::ITEM_Y);
         style.spacing.window_margin = egui::Margin::same(SEP as i8);
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
@@ -521,7 +521,8 @@ pub fn apply_shape_visuals(visuals: &mut Visuals, p: &ThemePalette) {
         spread: 0,
         color: Color32::from_black_alpha(shadow_a),
     };
-    visuals.striped = false;
+    visuals.grid.striped = false;
+    visuals.table.striped = false;
     visuals.text_cursor.stroke = Stroke::new(2.0, p.accent);
 }
 
@@ -546,7 +547,7 @@ pub fn corner_glow_radius(screen: egui::Vec2) -> f32 {
 
 /// Warm wash behind the dock. Pane fills cover most of it; the gutters show the rest.
 pub fn paint_root_bg(ctx: &egui::Context, p: &ThemePalette) {
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let painter = ctx.layer_painter(egui::LayerId::background());
     painter.rect_filled(screen, CornerRadius::ZERO, p.bg);
     let radius = corner_glow_radius(screen.size());
@@ -814,16 +815,17 @@ mod glyph_tests {
         let ctx = egui::Context::default();
         install_fonts(&ctx);
         let mut missing = Vec::new();
-        let _ = ctx.run(Default::default(), |ctx| {
+        ctx.run_ui(Default::default(), |ui| {
+            let ctx = ui.ctx();
             let chars = ui_chars();
-            ctx.fonts(|fonts| {
+            ctx.fonts_mut(|fonts| {
                 for (c, at) in &chars {
                     if !fonts.has_glyph(&font_ui(13.0), *c) {
                         missing.push(format!("U+{:04X} {c:?} at {at}", *c as u32));
                     }
                 }
             });
-        });
+        }).textures_delta.clear();
         assert!(missing.is_empty(), "characters the UI font cannot draw (shows as a box):\n{}", missing.join("\n"));
     }
 }

@@ -85,7 +85,7 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
         return;
     }
     // Legend (click to hide / show a series).
-    let hid_id = Id::new(("pb_chart_hidden", t.id));
+    let hid_id = Id::unique(("pb_chart_hidden", t.id));
     let mut hidden: Vec<bool> = ui.data_mut(|d| d.get_temp(hid_id)).unwrap_or_default();
     hidden.resize(lines.len(), false);
     // Legend chips: colour swatch, name, latest value. They wrap onto more rows when the tile

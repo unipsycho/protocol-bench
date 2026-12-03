@@ -99,7 +99,7 @@ pub fn paint(
 
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         egui::UiBuilder::new()
             .max_rect(inner)
             .layout(Layout::top_down(egui::Align::Min)),
@@ -427,7 +427,7 @@ fn status_row(
 ) {
     // Title · address · state on one line when they fit, else the address drops below
     // (in a narrow pane the right-aligned state used to paint over the address).
-    let width = |t: &str, size: f32| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font_ui(size), p.text).size().x);
+    let width = |t: &str, size: f32| ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font_ui(size), p.text).size().x);
     let one_line = width(title, 12.5) + width(detail, 12.0) + width(state, 12.0) + space::ITEM_X * 3.0
         <= ui.available_width();
     // Even narrower: title alone on the first line, state joins the address below.

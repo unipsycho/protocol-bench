@@ -1104,7 +1104,8 @@ impl ProtocolBenchApp {
 }
 
 impl eframe::App for ProtocolBenchApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &root.ctx().clone();
         // Screenshot hook: `PB_SHOT_OUT=<file.png>` saves this window's own pixels after a
         // few seconds (no screen capture, so other windows never appear) and exits.
         if let Some(out) = std::env::var_os("PB_SHOT_OUT") {
@@ -1112,20 +1113,15 @@ impl eframe::App for ProtocolBenchApp {
             let n = FRAMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             ctx.request_repaint();
             if n == 240 {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
-            }
-            let shot = ctx.input(|i| {
-                i.events.iter().find_map(|e| match e {
-                    egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                    _ => None,
-                })
-            });
-            if let Some(img) = shot {
-                let rgba: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_array()).collect();
-                if let Some(buf) = image::RgbaImage::from_raw(img.size[0] as u32, img.size[1] as u32, rgba) {
-                    let _ = buf.save(&out);
-                }
-                std::process::exit(0);
+                // 0.38: the image arrives in a callback instead of an input event.
+                let out = std::path::PathBuf::from(out);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
+                    let rgba: Vec<u8> = img.pixels().iter().flat_map(|c| c.to_array()).collect();
+                    if let Some(buf) = image::RgbaImage::from_raw(img.resolution()[0] as u32, img.resolution()[1] as u32, rgba) {
+                        let _ = buf.save(&out);
+                    }
+                    std::process::exit(0);
+                })));
             }
         }
         // Screenshot hook: `PB_SHOT_SELECT=<hub id>[,<node id>]` selects a node once the
@@ -1194,10 +1190,10 @@ impl eframe::App for ProtocolBenchApp {
             opcua_panel::sync_points_to_server(&self.engine, &host_for_panes, &self.ui_state.hubs);
         }
 
-        self.app_bar(ctx, &p);
-        self.status_bar(ctx, &p);
-        self.pane_rail(ctx, &p);
-        self.settings_drawer(ctx, &p, &host_for_panes);
+        self.app_bar(root, &p);
+        self.status_bar(root, &p);
+        self.pane_rail(root, &p);
+        self.settings_drawer(root, &p, &host_for_panes);
         self.about_window(ctx, &p);
         self.poll_file_pick(ctx);
         // Window X / Alt+F4 / compositor close: hold it until the user has been told what keeps running.
@@ -1212,7 +1208,7 @@ impl eframe::App for ProtocolBenchApp {
                     .fill(Color32::TRANSPARENT)
                     .inner_margin(egui::Margin::same(SEP as i8)),
             )
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 let avail = ui.available_size();
                 let shown = self
                     .ui_state
@@ -1263,7 +1259,9 @@ impl eframe::App for ProtocolBenchApp {
 }
 
 impl ProtocolBenchApp {
-    fn app_bar(&mut self, ctx: &egui::Context, p: &ThemePalette) {
+    fn app_bar(&mut self, root: &mut egui::Ui, p: &ThemePalette) {
+        let ctx = &root.ctx().clone();
+        let _ = ctx;
         let mut file = None;
         let mut view = None;
         let mut help = None;
@@ -1285,14 +1283,14 @@ impl ProtocolBenchApp {
         } else {
             self.project_settings.name.trim().to_owned()
         };
-        egui::TopBottomPanel::top("app_bar")
-            .exact_height(BAR_H)
+        egui::Panel::top("app_bar")
+            .exact_size(BAR_H)
             .frame(
                 egui::Frame::NONE
                     .fill(p.bar)
                     .inner_margin(egui::Margin::symmetric(14, 0)),
             )
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     let (mark_rect, mark_resp) =
@@ -1584,7 +1582,7 @@ impl ProtocolBenchApp {
         }
         let pos = Pos2::new(x, anchor.rect.max.y + 6.0);
         let mut close = false;
-        egui::Area::new(Id::new(match id {
+        egui::Area::new(Id::unique(match id {
             BarMenu::File => "pb_menu_file",
             BarMenu::View => "pb_menu_view",
             BarMenu::Help => "pb_menu_help",
@@ -1596,7 +1594,7 @@ impl ProtocolBenchApp {
         .show(ctx, |ui| {
             // Separators fill the available width, which in an Area is the whole screen;
             // cap it to the menu's own width measured last frame (96 on the first frame).
-            let wkey = Id::new(("pb_menu_w", id as u8));
+            let wkey = Id::unique(("pb_menu_w", id as u8));
             let prev: f32 = ctx.data(|d| d.get_temp(wkey)).unwrap_or(96.0);
             let inner = menu_frame(p)
                 .show(ui, |ui| {
@@ -1618,15 +1616,17 @@ impl ProtocolBenchApp {
         }
     }
 
-    fn status_bar(&mut self, ctx: &egui::Context, p: &ThemePalette) {
-        egui::TopBottomPanel::bottom("status_bar")
-            .exact_height(STATUS_H)
+    fn status_bar(&mut self, root: &mut egui::Ui, p: &ThemePalette) {
+        let ctx = &root.ctx().clone();
+        let _ = ctx;
+        egui::Panel::bottom("status_bar")
+            .exact_size(STATUS_H)
             .frame(
                 egui::Frame::NONE
                     .fill(p.bar)
                     .inner_margin(egui::Margin::symmetric(14, 0)),
             )
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.horizontal_centered(|ui| {
                     let cluster = 220.0;
                     let left = (ui.available_width() - cluster).max(40.0);
@@ -1658,15 +1658,17 @@ impl ProtocolBenchApp {
             });
     }
 
-    fn pane_rail(&mut self, ctx: &egui::Context, p: &ThemePalette) {
+    fn pane_rail(&mut self, root: &mut egui::Ui, p: &ThemePalette) {
+        let ctx = &root.ctx().clone();
+        let _ = ctx;
         // Floating card: SEP gutter on the window edge; the dock's own SEP gap is the seam side.
         let inner = egui::Margin { left: 8, right: 8, top: 10, bottom: 10 };
-        egui::SidePanel::left("pane_rail")
-            .exact_width(RAIL_W + SEP)
+        egui::Panel::left("pane_rail")
+            .exact_size(RAIL_W + SEP)
             .resizable(false)
             .show_separator_line(false)
             .frame(side_card_frame(true, inner))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 side_card_bg(ui, inner, p);
                 ui.with_layout(Layout::top_down(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -1692,7 +1694,7 @@ impl ProtocolBenchApp {
 
     fn settings_drawer(
         &mut self,
-        ctx: &egui::Context,
+        root: &mut egui::Ui,
         p: &ThemePalette,
         host: &pb_engine::HostSnapshot,
     ) {
@@ -1700,11 +1702,11 @@ impl ProtocolBenchApp {
             return;
         }
         let inner = egui::Margin::same(16);
-        egui::SidePanel::right("settings_drawer")
-            .exact_width(320.0 + SEP)
+        egui::Panel::right("settings_drawer")
+            .exact_size(320.0 + SEP)
             .show_separator_line(false)
             .frame(side_card_frame(false, inner))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 side_card_bg(ui, inner, p);
                 apply_form_spacing(ui);
                 ui.horizontal(|ui| {
@@ -1844,8 +1846,8 @@ impl ProtocolBenchApp {
         if !self.about_open {
             return;
         }
-        let screen = ctx.screen_rect();
-        let scrim = egui::Area::new(Id::new("pb_about_scrim"))
+        let screen = ctx.content_rect();
+        let scrim = egui::Area::new(Id::unique("pb_about_scrim"))
             .order(egui::Order::Middle)
             .fixed_pos(screen.min)
             .interactable(true)
@@ -2143,7 +2145,7 @@ impl ProtocolBenchApp {
             let drag = child
                 .interact(
                     drag_rect,
-                    Id::new(("pb_pane_drag", active.id())),
+                    Id::unique(("pb_pane_drag", active.id())),
                     Sense::drag(),
                 )
                 .on_hover_text("Drag the title — top adds a tab, edges dock, center swaps")
@@ -2313,7 +2315,7 @@ impl ProtocolBenchApp {
             return;
         };
         let src = ctx.data(|data| {
-            data.get_temp::<Vec2>(Id::new("pb_drag_src_size"))
+            data.get_temp::<Vec2>(Id::unique("pb_drag_src_size"))
                 .unwrap_or(Vec2::new(280.0, 180.0))
         });
         let group_tabs: Option<Vec<DockPane>> = group_drag.map(|member| {
@@ -2482,7 +2484,7 @@ fn paint_tab_strip(
             continue;
         }
         let resp = ui
-            .interact(zone, Id::new((group_key, zone_i)), Sense::drag())
+            .interact(zone, Id::unique((group_key, zone_i)), Sense::drag())
             .on_hover_text("Drag to move this whole group — all its tabs go together")
             .on_hover_cursor(CursorIcon::Grab);
         if zone_i == 0 {
@@ -2555,7 +2557,7 @@ fn paint_tab_strip(
         let resp = ui
             .interact(
                 tab,
-                Id::new(("pb_tab_drag", pane.id())),
+                Id::unique(("pb_tab_drag", pane.id())),
                 Sense::click_and_drag(),
             )
             .on_hover_text("Drag along the strip to reorder, onto another strip to stack, or onto an edge to dock")
@@ -2590,7 +2592,7 @@ fn paint_grip(painter: &egui::Painter, origin: Pos2, color: Color32) {
 }
 
 fn bar_text_button(ui: &mut egui::Ui, label: &str, open: bool, p: &ThemePalette) -> egui::Response {
-    let galley = ui.fonts(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(13.5), p.text));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(13.5), p.text));
     let size = galley.size() + Vec2::new(20.0, 10.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     if open || resp.hovered() {
@@ -2717,14 +2719,14 @@ fn same_file(a: &Path, b: &Path) -> bool {
 }
 
 fn recent_open_key() -> Id {
-    Id::new("pb_file_recent_open")
+    Id::unique("pb_file_recent_open")
 }
 
 /// Time (egui seconds) the pointer was last inside the parent row, the submenu, or the gap
 /// between them. The submenu stays open for a short grace period after that so a slow or
 /// diagonal move toward it does not close it.
 fn recent_hover_time_key() -> Id {
-    Id::new("pb_file_recent_hover_time")
+    Id::unique("pb_file_recent_hover_time")
 }
 
 const RECENT_CLOSE_GRACE: f64 = 0.35;
@@ -2759,7 +2761,7 @@ fn recent_submenu(
     }
     let pointer = ctx.input(|i| i.pointer.hover_pos());
     let now = ctx.input(|i| i.time);
-    let inner = egui::Area::new(Id::new("pb_menu_file_recent"))
+    let inner = egui::Area::new(Id::unique("pb_menu_file_recent"))
         .order(egui::Order::Foreground)
         .fixed_pos(Pos2::new(row.max.x + 4.0, row.min.y - 8.0))
         .interactable(true)
@@ -2838,7 +2840,7 @@ fn menu_row_padded(
     // Content-sized rows — File/View were hard-coded too wide (PB-101).
     let text_x = if check.is_some() { 32.0 } else { 12.0 };
     let pad_right = 14.0 + extra_right;
-    let galley = ui.fonts(|f| f.layout_no_wrap(label.to_owned(), font_ui(13.0), p.text));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.to_owned(), font_ui(13.0), p.text));
     let width = (text_x + galley.size().x + pad_right).max(96.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::click());
     if resp.hovered() {
@@ -2931,7 +2933,7 @@ fn service_connection_chip(ui: &mut egui::Ui, connected: bool, p: &ThemePalette)
     } else {
         ("Service: Disconnected", p.err)
     };
-    let galley = ui.fonts(|fonts| {
+    let galley = ui.fonts_mut(|fonts| {
         fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text)
     });
     let size = Vec2::new(galley.size().x + 22.0, 22.0);
@@ -2952,8 +2954,8 @@ fn service_connection_chip(ui: &mut egui::Ui, connected: bool, p: &ThemePalette)
 fn paint_about_wordmark(ui: &mut egui::Ui, p: &ThemePalette) {
     // Centered "Protocol" + accent "Bench" on the full row width.
     let gap = 4.0;
-    let protocol = ui.fonts(|f| f.layout_no_wrap("Protocol".to_owned(), font_semi(24.0), p.text));
-    let bench = ui.fonts(|f| f.layout_no_wrap("Bench".to_owned(), font_semi(24.0), p.accent));
+    let protocol = ui.fonts_mut(|f| f.layout_no_wrap("Protocol".to_owned(), font_semi(24.0), p.text));
+    let bench = ui.fonts_mut(|f| f.layout_no_wrap("Bench".to_owned(), font_semi(24.0), p.accent));
     let width = protocol.size().x + gap + bench.size().x;
     let height = protocol.size().y.max(bench.size().y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), height), Sense::hover());
@@ -3038,7 +3040,7 @@ fn split_axis(total: f32, gap: f32, ratio: f32) -> (f32, f32, f32) {
 }
 
 fn about_chip(ui: &mut egui::Ui, label: &str, ink: Color32, p: &ThemePalette) {
-    let galley = ui.fonts(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), ink));
+    let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), ink));
     let size = galley.size() + Vec2::new(16.0, 8.0);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     let alpha = if p.is_light { 28 } else { 40 };
@@ -3098,14 +3100,14 @@ fn confirm_modal(ctx: &egui::Context, p: &ThemePalette, spec: &ConfirmSpec) -> O
     let h = PAD + 44.0 + 16.0 + list_h + detail_h + 22.0 + 34.0 + PAD;
     let size = Vec2::new(W, h.ceil());
 
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let pos = Pos2::new(
         (screen.center().x - size.x * 0.5).round(),
         (screen.center().y - size.y * 0.5).round(),
     );
 
     let mut decision = None;
-    let scrim = egui::Area::new(Id::new((spec.id, "scrim")))
+    let scrim = egui::Area::new(Id::unique((spec.id, "scrim")))
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .interactable(true)

@@ -170,7 +170,7 @@ fn paint_alarm_pill(ui: &Ui, r: Rect, s: &ShownAlarm, name_px: f32, pal: &Pal, n
     let rr = r.height() / 2.0;
     if let Some(age) = s.age.filter(|a| *a < FLASH_SECS) {
         let t = (age / FLASH_SECS) as f32;
-        let fx = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("pb_alarm_flash")));
+        let fx = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("pb_alarm_flash")));
         // Two rings racing outwards, fading as they go.
         for (delay, grow, width) in [(0.0, 34.0, 4.0), (0.25, 22.0, 2.5)] {
             let k = ((t - delay) / (1.0 - delay)).clamp(0.0, 1.0);
@@ -233,11 +233,11 @@ fn alarm_strip(ui: &mut Ui, area: Rect, center_x: f32, shown: &[ShownAlarm], pal
     let x0 = (center_x - full / 2.0).clamp(area.min.x, (area.max.x - full).max(area.min.x));
     let mut x = x0;
     for (i, s) in shown[..n].iter().enumerate() {
-        let gx = ui.ctx().animate_value_with_time(egui::Id::new(("pb_alarm_x", &s.a.point)), x, 0.25);
+        let gx = ui.ctx().animate_value_with_time(egui::Id::unique(("pb_alarm_x", &s.a.point)), x, 0.25);
         let r = Rect::from_min_size(Pos2::new(gx, area.center().y - sizes[i].y / 2.0), sizes[i]);
         paint_alarm_pill(ui, r, s, name_px, pal, now);
         if s.age.is_some() {
-            ui.interact(r, egui::Id::new(("pb_alarm", &s.a.point)), Sense::hover())
+            ui.interact(r, egui::Id::unique(("pb_alarm", &s.a.point)), Sense::hover())
                 .on_hover_text(format!("{}: {}\nIn alarm for {}", s.a.name, s.a.detail, s.dur));
         }
         x += sizes[i].x + gap;
@@ -246,7 +246,7 @@ fn alarm_strip(ui: &mut Ui, area: Rect, center_x: f32, shown: &[ShownAlarm], pal
         let r = Rect::from_min_size(Pos2::new(x, area.center().y - 14.0), Vec2::new(more_w, 28.0));
         ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, format!("+{rest} more"), bold_id(15.0), pal.alarm);
         let tip: Vec<String> = shown[n..].iter().map(|s| format!("{}: {} ({})", s.a.name, s.a.detail, s.dur)).collect();
-        ui.interact(r, egui::Id::new("pb_alarm_more"), Sense::hover()).on_hover_text(tip.join("\n"));
+        ui.interact(r, egui::Id::unique("pb_alarm_more"), Sense::hover()).on_hover_text(tip.join("\n"));
     }
 }
 

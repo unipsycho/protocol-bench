@@ -847,7 +847,7 @@ pub fn paint_panel(ui: &mut Ui, p: &ThemePalette, st: &mut ExtPanelState, host: 
     let full = ui.available_rect_before_wrap();
     let inner = crate::theme::form_inset(full);
     let mut dirty = false;
-    ui.allocate_new_ui(egui::UiBuilder::new().max_rect(inner), |ui| {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
         egui::ScrollArea::vertical().id_salt(("pb_ext_panel", st.proto.id())).auto_shrink([false, false]).show(ui, |ui| {
             dirty = paint_panel_body(ui, p, st, host);
         });
@@ -957,7 +957,7 @@ fn paint_panel_body(ui: &mut Ui, p: &ThemePalette, st: &mut ExtPanelState, host:
     if owned {
         ui.label(RichText::new("Created by a WebSocket Output node — set its port, URL and format on that node in Hubs. Inputs can pick it to read what clients send back.").font(font_ui(12.0)).color(p.muted));
     }
-    let salt = egui::Id::new(("pb_ext_conn", proto.id(), i));
+    let salt = egui::Id::unique(("pb_ext_conn", proto.id(), i));
     let mut idv = text_of(c, "id");
     let mut label = text_of(c, "label");
     let mut on = enabled;
@@ -1318,7 +1318,7 @@ pub fn edit_port(
     section(ui, if incoming { spec.in_heading } else { spec.out_heading }, p);
 
     let fields = if incoming { spec.in_fields } else { spec.out_fields };
-    let draft_id = egui::Id::new(("pb_ext_draft", proto.id(), port_key, incoming));
+    let draft_id = egui::Id::unique(("pb_ext_draft", proto.id(), port_key, incoming));
     let mut draft: PortDraft = ui.data_mut(|d| d.get_temp(draft_id)).unwrap_or_default();
     let list = if incoming { port.inputs } else { port.outputs };
     // Bind rows.

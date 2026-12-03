@@ -349,11 +349,11 @@ fn paint_variable_row(
     }
     let label = node.label();
     let text = format!("[VAR] {label}");
-    let galley = ui.fonts(|f| f.layout_no_wrap(text, font_ui(12.5), p.text));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(text, font_ui(12.5), p.text));
     let label_w = galley.size().x;
     let pos = egui::pos2(row.min.x + 18.0, row.center().y - galley.size().y * 0.5);
     ui.painter().galley(pos, galley, p.text);
-    let nid_galley = ui.fonts(|f| {
+    let nid_galley = ui.fonts_mut(|f| {
         f.layout_no_wrap(node.node_id.clone(), font_ui(11.0), p.muted)
     });
     let nid_x = pos.x + label_w + 10.0;

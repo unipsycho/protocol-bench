@@ -35,7 +35,7 @@ pub fn selectable_chip(
         p.muted
     };
 
-    let galley = ui.fonts(|f| f.layout_no_wrap(label.to_string(), font_ui(12.5), text_color));
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font_ui(12.5), text_color));
     let h = 26.0_f32;
     let label_w = galley.size().x;
     let w = (pad_x + label_w + gap + if show_delete { close_slot } else { 0.0 } + pad_x).max(56.0);
@@ -64,7 +64,7 @@ pub fn selectable_chip(
         text_color,
     );
 
-    let label_id = ui.id().with(("pb_chip_label", label));
+    let label_id = ui.scope_id().with(("pb_chip_label", label));
     let label_resp = ui.interact(label_rect, label_id, Sense::click());
     if label_resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -80,7 +80,7 @@ pub fn selectable_chip(
             Pos2::new(rect.max.x - pad_x - close_slot * 0.5, rect.center().y),
             Vec2::splat(close_slot),
         );
-        let close_id = ui.id().with(("pb_chip_x", label));
+        let close_id = ui.scope_id().with(("pb_chip_x", label));
         let close_resp = ui
             .interact(close_rect, close_id, Sense::click())
             .on_hover_text(format!("Delete {label}"));
@@ -123,7 +123,7 @@ pub fn confirm_delete(
     let mut confirmed = None;
     let mut open = true;
     egui::Window::new("Confirm delete")
-        .id(egui::Id::new(("pb_chip_confirm", idx, &name)))
+        .id(egui::Id::unique(("pb_chip_confirm", idx, &name)))
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])

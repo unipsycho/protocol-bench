@@ -388,7 +388,7 @@ pub fn paint(
     }
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         UiBuilder::new()
             .max_rect(inner)
             .layout(Layout::top_down(egui::Align::Min)),
@@ -492,7 +492,7 @@ fn paint_body(
             Vec2::new(right_w, col_h),
         );
 
-        ui.allocate_new_ui(
+        ui.scope_builder(
             UiBuilder::new()
                 .max_rect(left)
                 .layout(Layout::top_down(egui::Align::Min)),
@@ -509,7 +509,7 @@ fn paint_body(
                     });
             },
         );
-        ui.allocate_new_ui(
+        ui.scope_builder(
             UiBuilder::new()
                 .max_rect(right)
                 .layout(Layout::top_down(egui::Align::Min)),
@@ -520,7 +520,7 @@ fn paint_body(
         );
         ui.allocate_rect(rem, Sense::hover());
     } else {
-        ui.allocate_new_ui(
+        ui.scope_builder(
             UiBuilder::new()
                 .max_rect(rem)
                 .layout(Layout::top_down(egui::Align::Min)),

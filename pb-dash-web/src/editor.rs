@@ -212,7 +212,7 @@ fn decimals(ui: &mut Ui, t: &mut Tile) {
 pub fn point_combo(ui: &mut Ui, id: &str, value: &mut String, names: &[String]) -> bool {
     let before = value.clone();
     let shown = if value.is_empty() { "(pick a point)".to_string() } else { value.clone() };
-    let filter_id = egui::Id::new((id, "filter"));
+    let filter_id = egui::Id::unique((id, "filter"));
     egui::ComboBox::from_id_salt(id).selected_text(shown).width(190.0).height(320.0).show_ui(ui, |ui| {
         let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
         ui.add(egui::TextEdit::singleline(&mut filter).hint_text("search").desired_width(170.0));

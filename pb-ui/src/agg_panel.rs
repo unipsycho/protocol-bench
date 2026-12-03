@@ -316,7 +316,7 @@ fn live_preview(
             key.push_str(&format!("|{name}:missing"));
         }
     }
-    let cache_id = egui::Id::new(("pb_agg_live", step.id));
+    let cache_id = egui::Id::unique(("pb_agg_live", step.id));
     let out = if let Some((k, cached)) = ui
         .ctx()
         .data(|d| d.get_temp::<(String, Option<pb_engine::AggOutput>)>(cache_id))

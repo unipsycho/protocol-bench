@@ -130,7 +130,7 @@ fn plan_columns(widths: [f32; 4], avail: f32, gap: f32, single_hub: bool) -> [bo
 pub fn paint(ui: &mut egui::Ui, host: &HostSnapshot, hubs: &HubModel, p: &ThemePalette) {
     let full = ui.available_rect_before_wrap();
     let inner = form_inset(full);
-    ui.allocate_new_ui(
+    ui.scope_builder(
         egui::UiBuilder::new()
             .max_rect(inner)
             .layout(egui::Layout::top_down(egui::Align::Min)),
@@ -157,7 +157,7 @@ pub fn paint(ui: &mut egui::Ui, host: &HostSnapshot, hubs: &HubModel, p: &ThemeP
                 .id_salt("pb_mappings")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    let measure = |t: &str| ui.fonts(|f| f.layout_no_wrap(t.to_string(), font_ui(12.0), p.text).size().x);
+                    let measure = |t: &str| ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font_ui(12.0), p.text).size().x);
                     let mut widths = [0.0f32; 4];
                     for (i, h) in HEADERS.iter().enumerate() {
                         widths[i] = measure(h);
