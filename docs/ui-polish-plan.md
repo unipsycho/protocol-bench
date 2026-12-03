@@ -75,5 +75,5 @@ Today there are three copies: `tile_splitter` ([app.rs:2988](../pb-ui/src/app.rs
 
 ## Not in scope
 
-- Replacing the hand-painted protocol icons in `art.rs` with Phosphor.
+- Phosphor pane icons: done after the plan (pane hero illustrations stay hand-drawn).
 - Font changes (Inter and JetBrains Mono are already bundled).

@@ -614,11 +614,16 @@ fn paint_corner_glow(
     painter.add(mesh);
 }
 
+/// Font family holding only Phosphor Icons; see [`crate::art::paint_pane_icon`].
+pub const ICON_FAMILY: &str = "pb_icons";
+
 /// Inter + JetBrains Mono, SIL Open Font License, bundled so the face does not depend on the system.
 pub fn install_fonts(ctx: &egui::Context) {
     const INTER: &[u8] = include_bytes!("../assets/fonts/Inter-Regular.ttf");
     const INTER_SEMI: &[u8] = include_bytes!("../assets/fonts/Inter-SemiBold.ttf");
     const JET: &[u8] = include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf");
+    // Phosphor Icons (MIT), regular weight: pane and protocol glyphs.
+    const PHOSPHOR: &[u8] = include_bytes!("../assets/fonts/Phosphor-Regular.ttf");
 
     let mut fonts = egui::FontDefinitions::default();
     fonts
@@ -631,6 +636,12 @@ pub fn install_fonts(ctx: &egui::Context) {
     fonts
         .font_data
         .insert("jetbrains".into(), std::sync::Arc::new(egui::FontData::from_static(JET)));
+    fonts
+        .font_data
+        .insert("phosphor".into(), std::sync::Arc::new(egui::FontData::from_static(PHOSPHOR)));
+    fonts
+        .families
+        .insert(FontFamily::Name(ICON_FAMILY.into()), vec!["phosphor".into()]);
 
     fonts
         .families

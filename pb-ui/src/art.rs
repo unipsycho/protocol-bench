@@ -87,7 +87,55 @@ fn paint_cells(
     }
 }
 
+/// Phosphor Icons (regular) codepoint for each pane.
+pub fn pane_glyph(pane: DockPane) -> &'static str {
+    match pane {
+        DockPane::Project => "\u{E24A}",                         // folder
+        DockPane::Hubs => "\u{EB58}",                            // graph
+        DockPane::Points => "\u{E2F2}",                          // list-bullets
+        DockPane::Calculations | DockPane::Mappings => "\u{E6EC}", // flow-arrow
+        DockPane::Traffic => "\u{E098}",                         // arrows-down-up
+        DockPane::Streams => "\u{E802}",                         // waveform
+        DockPane::Modbus => "\u{E610}",                          // cpu
+        DockPane::Mqtt => "\u{E0F2}",                            // broadcast
+        DockPane::OpcUa => "\u{E67C}",                           // tree-structure
+        DockPane::Files => "\u{E23A}",                           // file-text
+        DockPane::Http => "\u{E288}",                            // globe
+        DockPane::Las => "\u{E154}",                             // chart-line
+        DockPane::Snmp => "\u{E2A0}",                            // hard-drives
+        DockPane::Wits => "\u{E210}",                            // drop
+        DockPane::WebSocket => "\u{EB5A}",                       // plugs-connected
+        DockPane::Sparkplug => "\u{E2DE}",                       // lightning
+        DockPane::Dnp3 => "\u{E9C2}",                            // circuitry
+        DockPane::Can => "\u{EA80}",                             // engine
+        DockPane::Gen => "\u{EA9A}",                             // wave-sine
+        DockPane::Dashboard => "\u{E628}",                       // gauge
+        DockPane::Protocols => "\u{EB56}",                       // plugs
+        DockPane::Help => "\u{E3E8}",                            // question
+    }
+}
+
+/// Pane icon as a Phosphor glyph centred in `rect`. Falls back to the
+/// hand-drawn icon when the icon font is not installed (headless tests).
 pub fn paint_pane_icon(painter: &Painter, rect: Rect, pane: DockPane, ink: Color32) {
+    let family = egui::FontFamily::Name(theme::ICON_FAMILY.into());
+    let have = painter
+        .ctx()
+        .fonts(|f| f.definitions().families.contains_key(&family));
+    if !have {
+        return paint_pane_icon_drawn(painter, rect, pane, ink);
+    }
+    let size = rect.width().min(rect.height()) * 1.05;
+    painter.text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        pane_glyph(pane),
+        egui::FontId::new(size, family),
+        ink,
+    );
+}
+
+fn paint_pane_icon_drawn(painter: &Painter, rect: Rect, pane: DockPane, ink: Color32) {
     let stroke = Stroke::new(
         (rect.width().min(rect.height()) * 0.075).clamp(1.15, 2.2),
         ink,
