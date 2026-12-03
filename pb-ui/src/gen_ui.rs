@@ -741,9 +741,13 @@ pub fn ensure_board(hubs: &mut crate::hubs::HubModel, ext: &mut ext_proto::ExtPa
         changed = true;
     }
     let first = text_of(&st.conns[0], "id");
+    let ids: Vec<String> = st.conns.iter().map(|c| text_of(c, "id")).collect();
     for h in &mut hubs.hubs {
         for s in h.sources.iter_mut().filter(|s| s.protocol == HubProto::Gen) {
-            if s.ext_connection.trim().is_empty() {
+            // Empty, or naming a board that was deleted/replaced: an Input bound to a
+            // missing board produces no points at all, so fall back to the first board.
+            let cur = s.ext_connection.trim();
+            if cur.is_empty() || !ids.iter().any(|id| id == cur) {
                 s.ext_connection = first.clone();
                 changed = true;
             }

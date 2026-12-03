@@ -853,6 +853,24 @@ mod tests {
 
     /// The generator demo: six source nodes, every signal valid and uniquely named, formulas only
     /// read what exists, every MQTT output has a producer, and nothing is wired into a generator.
+    /// Replacing the generator board (delete "plant", add a new one) used to leave every
+    /// Gen Input bound to the missing board: no live points and nothing on the outputs.
+    #[test]
+    fn gen_inputs_follow_a_replaced_board() {
+        let f = generator_plant();
+        let mut hubs = f.hubs.clone().unwrap();
+        let mut ext = crate::ext_proto::ExtPanels::default();
+        f.ext.apply_to_panels(&mut ext);
+        let st = ext.get_mut(crate::ext_proto::ExtProto::Gen);
+        let replacement = st.new_conn();
+        st.conns = vec![replacement];
+        assert!(crate::gen_ui::ensure_board(&mut hubs, &mut ext));
+        for s in hubs.hubs[0].sources.iter().filter(|s| s.protocol == HubProto::Gen) {
+            assert_eq!(s.ext_connection, "gen");
+        }
+        assert!(!crate::gen_ui::ensure_board(&mut hubs, &mut ext), "stable once repaired");
+    }
+
     #[test]
     fn generator_plant_is_consistent() {
         let f = generator_plant();
