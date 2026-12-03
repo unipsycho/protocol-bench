@@ -74,6 +74,8 @@ pub struct HubKind {
     pub label: &'static str,
     pub port: u16,
     pub running: bool,
+    /// Start requested but the listener is not up yet (shown green like a running hub).
+    pub starting: bool,
     /// Start failure, when the last attempt left an error behind.
     pub error: Option<String>,
 }
@@ -88,6 +90,7 @@ pub fn kinds(mqtt: &MqttPanelState, opcua: &OpcUaPanelState, hubs: &HubModel) ->
             label: "MQTT",
             port: mqtt.embedded.port,
             running: mqtt.broker_running,
+            starting: !mqtt.broker_running && s == "Starting…",
             error: failed.then(|| s.to_owned()),
         });
     }
@@ -98,6 +101,7 @@ pub fn kinds(mqtt: &MqttPanelState, opcua: &OpcUaPanelState, hubs: &HubModel) ->
             label: "OPC UA",
             port: opcua.embedded.port,
             running: opcua.server_running,
+            starting: !opcua.server_running && s == "Starting…",
             error: failed.then(|| s.to_owned()),
         });
     }
@@ -179,6 +183,7 @@ pub fn banner_strip(
         detail: String,
         color: Color32,
         running: bool,
+        filled: bool,
         w: f32,
         tip: String,
     }
@@ -202,7 +207,8 @@ pub fn banner_strip(
                     }
                     (e, p.err)
                 }
-                (None, false) => (clock.detail(false), p.muted),
+                (None, false) if k.starting => ("starting…".to_owned(), p.live),
+            (None, false) => (clock.detail(false), p.muted),
             };
             let name_w = text_w(ui, k.label, font_semi(12.5));
             let det_w = text_w(ui, &detail, font_mono(10.0));
@@ -217,6 +223,7 @@ pub fn banner_strip(
                 detail,
                 color,
                 running: k.running,
+                filled: k.running || k.starting,
                 tip,
             }
         })
@@ -314,11 +321,11 @@ pub fn banner_strip(
         let resp = ui.interact(r, ui.scope_id().with(("hub_chip", chip.name)), Sense::hover());
         let round = CornerRadius::same(crate::theme::radius::CARD);
         let hot = resp.hovered();
-        painter.rect_filled(
-            r,
-            round,
-            tint(chip.color, if chip.running { if hot { 46 } else { 30 } } else if hot { 30 } else { 16 }),
-        );
+        // Green fill while connected or connecting; a closed hub is outline only.
+        if chip.filled {
+            let fill = p.live;
+            painter.rect_filled(r, round, tint(fill, if hot { 46 } else { 30 }));
+        }
         painter.rect_stroke(
             r.shrink(0.5),
             round,
