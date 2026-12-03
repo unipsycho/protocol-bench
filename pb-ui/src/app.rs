@@ -1659,22 +1659,15 @@ impl ProtocolBenchApp {
     }
 
     fn pane_rail(&mut self, ctx: &egui::Context, p: &ThemePalette) {
+        // Floating card: SEP gutter on the window edge; the dock's own SEP gap is the seam side.
+        let inner = egui::Margin { left: 8, right: 8, top: 10, bottom: 10 };
         egui::SidePanel::left("pane_rail")
-            .exact_width(RAIL_W)
+            .exact_width(RAIL_W + SEP)
             .resizable(false)
-            // No frame stroke: egui 0.31 counts it in the frame size and would widen the
-            // rail. The panel's own separator line draws the edge in `p.line`.
-            .frame(
-                egui::Frame::NONE
-                    .fill(p.bar)
-                    .inner_margin(egui::Margin {
-                        left: 8,
-                        right: 8,
-                        top: 10,
-                        bottom: 10,
-                    }),
-            )
+            .show_separator_line(false)
+            .frame(side_card_frame(true, inner))
             .show(ctx, |ui| {
+                side_card_bg(ui, inner, p);
                 ui.with_layout(Layout::top_down(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
                     rail_caption(ui, "BENCH", p);
@@ -1706,15 +1699,13 @@ impl ProtocolBenchApp {
         if !self.settings_open {
             return;
         }
+        let inner = egui::Margin::same(16);
         egui::SidePanel::right("settings_drawer")
-            .exact_width(320.0)
-            // No frame stroke (see `pane_rail`); the panel's separator line draws the edge.
-            .frame(
-                egui::Frame::NONE
-                    .fill(p.bar)
-                    .inner_margin(egui::Margin::same(16)),
-            )
+            .exact_width(320.0 + SEP)
+            .show_separator_line(false)
+            .frame(side_card_frame(false, inner))
             .show(ctx, |ui| {
+                side_card_bg(ui, inner, p);
                 apply_form_spacing(ui);
                 ui.horizontal(|ui| {
                     ui.label(
@@ -2984,6 +2975,34 @@ fn text_button(ui: &mut egui::Ui, label: &str, p: &ThemePalette) -> egui::Respon
             .corner_radius(CornerRadius::same(crate::theme::radius::CONTROL))
             .stroke(Stroke::new(1.0, p.line)),
     )
+}
+
+/// Pane rail / settings drawer as a floating card: SEP gutter on the window edge and
+/// top/bottom, flush on the seam side (the dock's own SEP gap separates it there).
+/// The frame itself is transparent: egui 0.31 adds a frame's outer margin and stroke
+/// on top of the panel width (and past the window edge on a right panel), so the card
+/// is painted behind the content instead, and the panel width stays `exact_width`.
+fn side_card_frame(left_edge: bool, inner: egui::Margin) -> egui::Frame {
+    let s = SEP as i8;
+    let (l, r) = if left_edge { (s, 0) } else { (0, s) };
+    egui::Frame::NONE.inner_margin(egui::Margin {
+        left: inner.left + l,
+        right: inner.right + r,
+        top: inner.top + s,
+        bottom: inner.bottom + s,
+    })
+}
+
+/// Paint the card behind a [`side_card_frame`] panel. Call first inside `show`.
+fn side_card_bg(ui: &egui::Ui, inner: egui::Margin, p: &ThemePalette) {
+    let card = ui.max_rect() + inner;
+    ui.painter().with_clip_rect(card.expand(1.0)).rect(
+        card,
+        crate::theme::radius::CARD,
+        p.pane,
+        Stroke::new(1.0, p.line),
+        egui::StrokeKind::Inside,
+    );
 }
 
 fn tile_splitter(
