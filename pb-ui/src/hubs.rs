@@ -22,7 +22,7 @@ use crate::point_rows;
 use crate::snmp_panel::SnmpPanelState;
 use crate::streams_panel::StreamsPanelState;
 use crate::theme::{
-    after_field, apply_form_spacing, blend_scope, divider_bar, font_mono, font_semi, font_ui, mix,
+    after_field, apply_form_spacing, blend_scope, font_mono, font_semi, font_ui, mix,
     space, tint, ThemePalette, SEP,
 };
 use crate::form;
@@ -3215,56 +3215,16 @@ pub fn paint(
     change
 }
 
-enum SplitCmd {
-    Idle,
-    Delta(f32),
-    Reset,
-}
+use crate::theme::SplitDrag as SplitCmd;
 
 /// Vertical drag bar between the hub canvas and the properties panel.
-/// Hit area and paint match the dock `tile_splitter` chrome (SEP gap + inset divider).
 fn hub_inspect_splitter(ui: &mut Ui, height: f32, gap: f32, p: &ThemePalette) -> SplitCmd {
-    let (rect, resp) = ui.allocate_exact_size(vec2(gap, height), Sense::click_and_drag());
-    let fill = if resp.hovered() || resp.dragged() {
-        p.accent
-    } else {
-        // About 40% transparent — same as dock panel dividers.
-        tint(p.line, 153)
-    };
-    ui.painter()
-        .rect_filled(divider_bar(rect, true), CornerRadius::from(1.0), fill);
-    if resp.hovered() || resp.dragged() {
-        ui.ctx().set_cursor_icon(CursorIcon::ResizeHorizontal);
-    }
-    if resp.double_clicked() {
-        return SplitCmd::Reset;
-    }
-    if resp.dragged() {
-        return SplitCmd::Delta(resp.drag_delta().x);
-    }
-    SplitCmd::Idle
+    crate::theme::splitter(ui, true, vec2(gap, height), false, p)
 }
 
 /// Horizontal drag bar between the diagram and a properties panel placed below it.
 fn hub_inspect_splitter_h(ui: &mut Ui, width: f32, gap: f32, p: &ThemePalette) -> SplitCmd {
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, gap), Sense::click_and_drag());
-    let fill = if resp.hovered() || resp.dragged() {
-        p.accent
-    } else {
-        tint(p.line, 153)
-    };
-    ui.painter()
-        .rect_filled(divider_bar(rect, false), CornerRadius::from(1.0), fill);
-    if resp.hovered() || resp.dragged() {
-        ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
-    }
-    if resp.double_clicked() {
-        return SplitCmd::Reset;
-    }
-    if resp.dragged() {
-        return SplitCmd::Delta(resp.drag_delta().y);
-    }
-    SplitCmd::Idle
+    crate::theme::splitter(ui, false, vec2(width, gap), false, p)
 }
 
 /// Icon toggle: properties beside (right pane) or beneath (bottom pane) the diagram.

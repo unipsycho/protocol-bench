@@ -35,7 +35,7 @@ use crate::project::{
 };
 use pb_ipc::PointBindingWire;
 use crate::theme::{
-    self, apply_form_spacing, divider_bar, font_semi, font_ui, space, tint, AppTheme, ThemePalette,
+    self, apply_form_spacing, font_semi, font_ui, space, tint, AppTheme, ThemePalette,
     BAR_H, HEADER_H, MIN_PANE, RADIUS, RAIL_W, SEP, STATUS_H,
 };
 
@@ -3001,37 +3001,11 @@ fn tile_splitter(
     } else {
         Vec2::new(cross, gap)
     };
-    // The hit area stays the full gap so the panels do not move. Only the bar is thin.
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    let fill = if blocked {
-        p.err
-    } else if resp.hovered() || resp.dragged() {
-        p.accent
-    } else {
-        // About 40% transparent. The 2px bar and the gap around it stay as they are.
-        tint(p.line, 153)
-    };
-    ui.painter()
-        .rect_filled(divider_bar(rect, vertical_bar), CornerRadius::from(1.0), fill);
-    if resp.hovered() || resp.dragged() {
-        ui.ctx().set_cursor_icon(if vertical_bar {
-            CursorIcon::ResizeHorizontal
-        } else {
-            CursorIcon::ResizeVertical
-        });
+    match crate::theme::splitter(ui, vertical_bar, size, blocked, p) {
+        crate::theme::SplitDrag::Reset => Some(0.5),
+        crate::theme::SplitDrag::Delta(d) => Some((ratio + d / usable).clamp(0.08, 0.92)),
+        crate::theme::SplitDrag::Idle => None,
     }
-    if resp.double_clicked() {
-        return Some(0.5);
-    }
-    if resp.dragged() && !blocked {
-        let delta = if vertical_bar {
-            resp.drag_delta().x / usable
-        } else {
-            resp.drag_delta().y / usable
-        };
-        return Some((ratio + delta).clamp(0.08, 0.92));
-    }
-    None
 }
 
 pub(crate) fn open_in_browser(url: &str) {

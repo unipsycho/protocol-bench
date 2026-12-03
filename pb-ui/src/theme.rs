@@ -13,6 +13,48 @@ pub const RAIL_W: f32 = 56.0;
 pub const EDGE_BAND: f32 = 0.26;
 pub const DROP_THRESHOLD: f32 = 5.0;
 
+/// What a [`splitter`] did this frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SplitDrag {
+    Idle,
+    /// Pixels moved along the split axis.
+    Delta(f32),
+    /// Double-click: back to an even split.
+    Reset,
+}
+
+/// The one splitter used by the dock and the hub inspector. The whole gap is the
+/// grab area, so panels never move; the 2px bar stays hidden until hover or drag
+/// and fades in over 0.12 s. `blocked` shows a red bar and ignores drags.
+pub fn splitter(ui: &mut egui::Ui, vertical_bar: bool, size: Vec2, blocked: bool, p: &ThemePalette) -> SplitDrag {
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
+    let active = resp.hovered() || resp.dragged();
+    let show = ui.ctx().animate_bool_with_time(resp.id.with("seam"), active || blocked, 0.12);
+    if show > 0.0 {
+        let color = if blocked { p.err } else { p.accent };
+        ui.painter().rect_filled(
+            divider_bar(rect, vertical_bar),
+            egui::CornerRadius::same(1),
+            color.gamma_multiply(show),
+        );
+    }
+    if active {
+        ui.ctx().set_cursor_icon(if vertical_bar {
+            egui::CursorIcon::ResizeHorizontal
+        } else {
+            egui::CursorIcon::ResizeVertical
+        });
+    }
+    if resp.double_clicked() {
+        return SplitDrag::Reset;
+    }
+    if resp.dragged() && !blocked {
+        let d = resp.drag_delta();
+        return SplitDrag::Delta(if vertical_bar { d.x } else { d.y });
+    }
+    SplitDrag::Idle
+}
+
 /// A 2px bar centered in the gap, pulled in from both ends so it misses the rounded corners.
 pub fn divider_bar(gap: Rect, vertical_bar: bool) -> Rect {
     const THICK: f32 = 2.0;
