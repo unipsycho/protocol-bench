@@ -1324,6 +1324,18 @@ impl ProtocolBenchApp {
 
                     ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
+                        // Agile Automation logo, rightmost (as in Modbus Bench); click opens About.
+                        let logo = self
+                            .aa_logo
+                            .show(ui, 120.0, HEADER_H - 12.0)
+                            .interact(Sense::click())
+                            .on_hover_text("About Protocol Bench")
+                            .on_hover_cursor(CursorIcon::PointingHand);
+                        if logo.clicked() {
+                            self.about_open = true;
+                            self.menu = None;
+                        }
+                        ui.add_space(4.0);
                         if art::chrome_button(
                             ui,
                             ChromeIcon::Gear,
