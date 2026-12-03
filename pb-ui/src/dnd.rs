@@ -430,8 +430,8 @@ pub fn paint_ghost(ctx: &Context, pane: DockPane, pos: Pos2, src: Vec2, p: &Them
         Vec2::new(src.x.clamp(220.0, 420.0), src.y.clamp(140.0, 280.0)),
     );
     let ink = pane.ink(p.is_light);
-    painter.rect_filled(ghost, CornerRadius::from(RADIUS), tint(p.pane, 230));
-    painter.rect_stroke(ghost, CornerRadius::from(RADIUS), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
+    painter.rect_filled(ghost, CornerRadius::same(crate::theme::radius::CARD), tint(p.pane, 230));
+    painter.rect_stroke(ghost, CornerRadius::same(crate::theme::radius::CARD), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
     let header = Rect::from_min_size(ghost.min, Vec2::new(ghost.width(), HEADER_H));
     painter.rect_filled(
         header,
@@ -477,14 +477,14 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     let marking = splitting || landing.kind == LandingKind::Tab;
     painter.rect_filled(
         hit,
-        CornerRadius::from(RADIUS),
+        CornerRadius::same(crate::theme::radius::CARD),
         Color32::from_black_alpha(if marking { 70 } else { 40 }),
     );
     if marking {
-        painter.rect_filled(landing.preview, CornerRadius::from(6.0), tint(accent, 80));
+        painter.rect_filled(landing.preview, CornerRadius::same(crate::theme::radius::CONTROL), tint(accent, 80));
         painter.rect_stroke(
             landing.preview,
-            CornerRadius::from(6.0),
+            CornerRadius::same(crate::theme::radius::CONTROL),
             Stroke::new(2.0, accent), egui::StrokeKind::Middle,
 );
     }
@@ -529,7 +529,7 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     }
     painter.rect_filled(
         swap,
-        CornerRadius::from(8.0),
+        CornerRadius::same(crate::theme::radius::CARD),
         if landing.kind == LandingKind::Swap {
             tint(accent, 220)
         } else {
@@ -538,7 +538,7 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
     );
     painter.rect_stroke(
         swap,
-        CornerRadius::from(8.0),
+        CornerRadius::same(crate::theme::radius::CARD),
         Stroke::new(
             1.5,
             if landing.kind == LandingKind::Swap {
@@ -563,8 +563,8 @@ pub fn paint_landing(ctx: &Context, hit: Rect, landing: &Landing, p: &ThemePalet
             landing.preview.center(),
             galley.size() + Vec2::new(20.0, 10.0),
         );
-        painter.rect_filled(chip, CornerRadius::from(6.0), p.bar);
-        painter.rect_stroke(chip, CornerRadius::from(6.0), Stroke::new(1.0, accent), egui::StrokeKind::Middle);
+        painter.rect_filled(chip, CornerRadius::same(crate::theme::radius::CONTROL), p.bar);
+        painter.rect_stroke(chip, CornerRadius::same(crate::theme::radius::CONTROL), Stroke::new(1.0, accent), egui::StrokeKind::Middle);
         painter.galley(chip.min + Vec2::new(10.0, 5.0), galley, p.text);
     }
 }
@@ -614,9 +614,9 @@ pub fn paint_group_ghost(ctx: &Context, tabs: &[DockPane], active: DockPane, pos
         Vec2::new(src.x.clamp(260.0, 460.0), src.y.clamp(140.0, 280.0)),
     );
     let ink = active.ink(p.is_light);
-    painter.rect_filled(ghost.translate(Vec2::new(3.0, 4.0)), CornerRadius::from(RADIUS), Color32::from_black_alpha(60));
-    painter.rect_filled(ghost, CornerRadius::from(RADIUS), tint(p.pane, 230));
-    painter.rect_stroke(ghost, CornerRadius::from(RADIUS), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
+    painter.rect_filled(ghost.translate(Vec2::new(3.0, 4.0)), CornerRadius::same(crate::theme::radius::CARD), Color32::from_black_alpha(60));
+    painter.rect_filled(ghost, CornerRadius::same(crate::theme::radius::CARD), tint(p.pane, 230));
+    painter.rect_stroke(ghost, CornerRadius::same(crate::theme::radius::CARD), Stroke::new(1.5, ink), egui::StrokeKind::Middle);
     let header = Rect::from_min_size(ghost.min, Vec2::new(ghost.width(), HEADER_H));
     painter.rect_filled(header, egui::epaint::CornerRadiusF32 { nw: RADIUS, ne: RADIUS, sw: 0.0, se: 0.0 }, p.header_top);
     let chips = tab_chip_rects(header, tabs.len());

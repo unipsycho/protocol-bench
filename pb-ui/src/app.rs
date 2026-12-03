@@ -1873,7 +1873,7 @@ impl ProtocolBenchApp {
         let frame = egui::Frame::NONE
             .fill(p.pane)
             .stroke(Stroke::new(1.0, p.line))
-            .corner_radius(CornerRadius::from(10.0))
+            .corner_radius(CornerRadius::same(crate::theme::radius::WINDOW))
             .inner_margin(egui::Margin::symmetric(24, 18));
         egui::Window::new("About Protocol Bench")
             .title_bar(false)
@@ -2099,7 +2099,7 @@ impl ProtocolBenchApp {
         child.set_clip_rect(clip);
         let painter = child.painter();
         let ink = active.ink(p.is_light);
-        painter.rect_filled(rect, CornerRadius::from(RADIUS), p.pane);
+        painter.rect_filled(rect, CornerRadius::same(crate::theme::radius::CARD), p.pane);
         let header = Rect::from_min_size(rect.min, Vec2::new(rect.width(), HEADER_H));
         painter.rect_filled(
             header,
@@ -2118,7 +2118,7 @@ impl ProtocolBenchApp {
             ],
             Stroke::new(1.0, p.line),
         );
-        painter.rect_stroke(rect, CornerRadius::from(RADIUS), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
+        painter.rect_stroke(rect, CornerRadius::same(crate::theme::radius::CARD), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
 
         if group.tabs.len() < 2 {
             let cap = Rect::from_center_size(
@@ -2605,7 +2605,7 @@ fn bar_text_button(ui: &mut egui::Ui, label: &str, open: bool, p: &ThemePalette)
     if open || resp.hovered() {
         ui.painter().rect_filled(
             rect,
-            CornerRadius::from(6.0),
+            CornerRadius::same(crate::theme::radius::CONTROL),
             tint(p.accent, if open { 40 } else { 18 }),
         );
     }
@@ -2623,10 +2623,10 @@ fn bar_text_button(ui: &mut egui::Ui, label: &str, open: bool, p: &ThemePalette)
 fn theme_chip(ui: &mut egui::Ui, theme: AppTheme, open: bool, p: &ThemePalette) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(72.0, 32.0), Sense::click());
     let painter = ui.painter();
-    painter.rect_filled(rect, CornerRadius::from(6.0), p.control);
+    painter.rect_filled(rect, CornerRadius::same(crate::theme::radius::CONTROL), p.control);
     painter.rect_stroke(
         rect,
-        CornerRadius::from(6.0),
+        CornerRadius::same(crate::theme::radius::CONTROL),
         Stroke::new(
             if open { 1.5 } else { 1.0 },
             if open || resp.hovered() {
@@ -2713,7 +2713,7 @@ fn menu_frame(p: &ThemePalette) -> egui::Frame {
     egui::Frame::NONE
         .fill(p.bar)
         .stroke(Stroke::new(1.0, p.line))
-        .corner_radius(CornerRadius::from(8.0))
+        .corner_radius(CornerRadius::same(crate::theme::radius::CARD))
         .inner_margin(egui::Margin::same(6))
 }
 
@@ -2902,10 +2902,10 @@ fn rail_button(ui: &mut egui::Ui, pane: DockPane, on: bool, p: &ThemePalette) ->
     if on {
         painter.rect_filled(
             rect,
-            CornerRadius::from(8.0),
+            CornerRadius::same(crate::theme::radius::CARD),
             tint(ink, if p.is_light { 40 } else { 52 }),
         );
-        painter.rect_stroke(rect, CornerRadius::from(8.0), Stroke::new(1.0, ink), egui::StrokeKind::Middle);
+        painter.rect_stroke(rect, CornerRadius::same(crate::theme::radius::CARD), Stroke::new(1.0, ink), egui::StrokeKind::Middle);
         painter.rect_filled(
             Rect::from_min_size(
                 Pos2::new(rect.min.x + 3.0, rect.center().y - 7.0),
@@ -2915,7 +2915,7 @@ fn rail_button(ui: &mut egui::Ui, pane: DockPane, on: bool, p: &ThemePalette) ->
             ink,
         );
     } else if resp.hovered() {
-        painter.rect_filled(rect, CornerRadius::from(8.0), tint(ink, 22));
+        painter.rect_filled(rect, CornerRadius::same(crate::theme::radius::CARD), tint(ink, 22));
     }
     let color = if on {
         ink
@@ -2981,7 +2981,7 @@ fn text_button(ui: &mut egui::Ui, label: &str, p: &ThemePalette) -> egui::Respon
         Vec2::new(ui.available_width(), 34.0),
         egui::Button::new(egui::RichText::new(label).font(font_ui(13.0)).color(p.text))
             .fill(p.control)
-            .corner_radius(CornerRadius::from(6.0))
+            .corner_radius(CornerRadius::same(crate::theme::radius::CONTROL))
             .stroke(Stroke::new(1.0, p.line)),
     )
 }
@@ -3132,7 +3132,7 @@ fn confirm_modal(ctx: &egui::Context, p: &ThemePalette, spec: &ConfirmSpec) -> O
     let frame = egui::Frame::NONE
         .fill(p.pane)
         .stroke(Stroke::new(1.0, p.line))
-        .corner_radius(CornerRadius::from(10.0))
+        .corner_radius(CornerRadius::same(crate::theme::radius::WINDOW))
         .shadow(egui::epaint::Shadow {
             offset: [0, 8],
             blur: 24,
@@ -3179,9 +3179,9 @@ fn confirm_modal(ctx: &egui::Context, p: &ThemePalette, spec: &ConfirmSpec) -> O
             // What is running.
             if rows > 0 {
                 let (list, _) = ui.allocate_exact_size(Vec2::new(inner_w, list_h), Sense::hover());
-                ui.painter().rect_filled(list, CornerRadius::from(6.0), p.control);
+                ui.painter().rect_filled(list, CornerRadius::same(crate::theme::radius::CONTROL), p.control);
                 ui.painter()
-                    .rect_stroke(list, CornerRadius::from(6.0), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
+                    .rect_stroke(list, CornerRadius::same(crate::theme::radius::CONTROL), Stroke::new(1.0, p.line), egui::StrokeKind::Middle);
                 let clip = Rect::from_min_max(
                     Pos2::new(list.min.x + 30.0, list.min.y),
                     Pos2::new(list.max.x - 10.0, list.max.y),

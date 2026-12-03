@@ -391,6 +391,10 @@ pub fn install_chrome_style(ctx: &egui::Context) {
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.interact_size = egui::vec2(32.0, 28.0);
         style.spacing.icon_spacing = 6.0;
+        style.spacing.scroll.bar_width = 8.0;
+        style.spacing.scroll.floating_width = 6.0;
+        // Hover fades and collapsing sections a touch slower than egui's 1/12 s.
+        style.animation_time = 0.14;
         style.text_styles.insert(TextStyle::Body, font_ui(13.5));
         style.text_styles.insert(TextStyle::Button, font_ui(13.0));
         style
@@ -431,13 +435,66 @@ pub fn apply_theme(ctx: &egui::Context, theme: AppTheme) {
     visuals.warn_fg_color = p.warn;
     visuals.error_fg_color = p.err;
     visuals.override_text_color = Some(p.text);
-    visuals.window_corner_radius = CornerRadius::from(10.0);
-    visuals.menu_corner_radius = CornerRadius::from(8.0);
-    visuals.widgets.noninteractive.corner_radius = CornerRadius::from(6.0);
-    visuals.widgets.inactive.corner_radius = CornerRadius::from(6.0);
-    visuals.widgets.hovered.corner_radius = CornerRadius::from(6.0);
-    visuals.widgets.active.corner_radius = CornerRadius::from(6.0);
+    apply_shape_visuals(&mut visuals, &p);
     ctx.set_visuals(visuals);
+}
+
+/// Shared corner-radius scale: small controls, dock cards, floating windows.
+pub mod radius {
+    /// Buttons, text edits, combo boxes, chips.
+    pub const CONTROL: u8 = 6;
+    /// Dock panes, cards, menus. Same as [`super::RADIUS`].
+    pub const CARD: u8 = super::RADIUS as u8;
+    /// Modals and floating windows.
+    pub const WINDOW: u8 = 10;
+}
+
+/// Rounded corners, soft shadows and quiet hover for every widget and window, from one scale.
+pub fn apply_shape_visuals(visuals: &mut Visuals, p: &ThemePalette) {
+    let ctl = CornerRadius::same(radius::CONTROL);
+    for w in [
+        &mut visuals.widgets.noninteractive,
+        &mut visuals.widgets.inactive,
+        &mut visuals.widgets.hovered,
+        &mut visuals.widgets.active,
+        &mut visuals.widgets.open,
+    ] {
+        w.corner_radius = ctl;
+        // egui grows hovered/active widgets by 1px, which reads as jitter on dense rows.
+        w.expansion = 0.0;
+    }
+    visuals.window_corner_radius = CornerRadius::same(radius::WINDOW);
+    visuals.menu_corner_radius = CornerRadius::same(radius::CARD);
+    visuals.window_stroke = Stroke::new(1.0, card_stroke(p));
+    let shadow_a = if p.is_light { 28 } else { 90 };
+    visuals.window_shadow = egui::Shadow {
+        offset: [0, 6],
+        blur: 22,
+        spread: 0,
+        color: Color32::from_black_alpha(shadow_a),
+    };
+    visuals.popup_shadow = egui::Shadow {
+        offset: [0, 3],
+        blur: 12,
+        spread: 0,
+        color: Color32::from_black_alpha(shadow_a),
+    };
+    visuals.striped = false;
+    visuals.text_cursor.stroke = Stroke::new(2.0, p.accent);
+}
+
+/// Faint 1px card / window outline, a little stronger than the separator line.
+pub fn card_stroke(p: &ThemePalette) -> Color32 {
+    if p.is_light {
+        mix(p.pane, p.muted, 0.45)
+    } else {
+        mix(p.pane, p.text, 0.14)
+    }
+}
+
+/// Positive status (connected, running).
+pub fn success(p: &ThemePalette) -> Color32 {
+    p.ok
 }
 
 /// How far each corner wash reaches. Under half of either side, so the two washes do not meet.

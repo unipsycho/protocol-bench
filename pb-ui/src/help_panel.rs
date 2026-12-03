@@ -518,10 +518,10 @@ fn topic_row(
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let painter = ui.painter();
     if selected {
-        painter.rect_filled(rect, CornerRadius::from(6.0), tint(color, if p.is_light { 40 } else { 30 }));
-        painter.rect_stroke(rect, CornerRadius::from(6.0), Stroke::new(1.0, tint(color, 120)), egui::StrokeKind::Middle);
+        painter.rect_filled(rect, CornerRadius::same(crate::theme::radius::CONTROL), tint(color, if p.is_light { 40 } else { 30 }));
+        painter.rect_stroke(rect, CornerRadius::same(crate::theme::radius::CONTROL), Stroke::new(1.0, tint(color, 120)), egui::StrokeKind::Middle);
     } else if resp.hovered() {
-        painter.rect_filled(rect, CornerRadius::from(6.0), tint(p.control, 200));
+        painter.rect_filled(rect, CornerRadius::same(crate::theme::radius::CONTROL), tint(p.control, 200));
     }
     let stripe = Rect::from_min_size(
         egui::pos2(rect.min.x + 5.0, rect.min.y + 8.0),
@@ -914,7 +914,7 @@ fn related_card(ui: &mut Ui, a: &Article, p: &ThemePalette) -> egui::Response {
     let w = g.size().x.max(c.size().x) + 28.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 40.0), Sense::click());
     let fill = if resp.hovered() { tint(color, 40) } else { tint(p.control, 170) };
-    ui.painter().rect(rect, CornerRadius::from(6.0), fill, Stroke::new(1.0, tint(color, 110)), egui::StrokeKind::Middle);
+    ui.painter().rect(rect, CornerRadius::same(crate::theme::radius::CONTROL), fill, Stroke::new(1.0, tint(color, 110)), egui::StrokeKind::Middle);
     ui.painter().rect_filled(
         Rect::from_min_size(rect.min + Vec2::new(6.0, 8.0), Vec2::new(3.0, 24.0)),
         CornerRadius::from(1.5),
@@ -1112,7 +1112,7 @@ fn callout(ui: &mut Ui, kind: CalloutKind, text: &str, p: &ThemePalette, terms: 
     let resp = egui::Frame::NONE
         .fill(tint(color, if p.is_light { 34 } else { 22 }))
         .stroke(Stroke::new(1.0, tint(color, 80)))
-        .corner_radius(CornerRadius::from(6.0))
+        .corner_radius(CornerRadius::same(crate::theme::radius::CONTROL))
         .inner_margin(egui::Margin { left: 16, right: 12, top: 8, bottom: 8 })
         .show(ui, |ui| {
             ui.set_width(avail - 28.0);
@@ -1136,7 +1136,7 @@ fn code_block(ui: &mut Ui, code: &str, accent: Color32, p: &ThemePalette) {
     egui::Frame::NONE
         .fill(bg)
         .stroke(Stroke::new(1.0, tint(p.line, 160)))
-        .corner_radius(CornerRadius::from(6.0))
+        .corner_radius(CornerRadius::same(crate::theme::radius::CONTROL))
         .inner_margin(egui::Margin::symmetric(12, 9))
         .show(ui, |ui| {
             ui.set_width(avail - 24.0);

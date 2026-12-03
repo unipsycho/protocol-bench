@@ -312,7 +312,7 @@ pub fn banner_strip(
     for chip in &chips {
         let r = Rect::from_min_size(Pos2::new(x, cy - STRIP_H * 0.5), Vec2::new(chip.w, STRIP_H));
         let resp = ui.interact(r, ui.id().with(("hub_chip", chip.name)), Sense::hover());
-        let round = CornerRadius::from(8.0);
+        let round = CornerRadius::same(crate::theme::radius::CARD);
         let hot = resp.hovered();
         painter.rect_filled(
             r,

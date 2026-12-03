@@ -373,7 +373,7 @@ fn catalog_card(ui: &mut egui::Ui, kind: &CalcKind, active: bool, p: &ThemePalet
     let resp = egui::Frame::NONE
         .fill(fill)
         .stroke(stroke)
-        .corner_radius(egui::CornerRadius::from(8.0))
+        .corner_radius(egui::CornerRadius::same(crate::theme::radius::CARD))
         .inner_margin(egui::Margin::symmetric(12, 10))
         .show(ui, |ui| {
             ui.set_min_size(size);
