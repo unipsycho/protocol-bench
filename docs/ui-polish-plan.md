@@ -44,7 +44,7 @@ Port from Topic Bench `src/ui/theme.rs`:
 Today there are three copies: `tile_splitter` ([app.rs:2988](../pb-ui/src/app.rs)), `hub_inspect_splitter` and `hub_inspect_splitter_h` ([hubs.rs:3226](../pb-ui/src/hubs.rs)).
 - Replace them with one shared function, keeping the full 8px gap as the grab area, double-click reset to 0.5 and the red blocked state.
 - Fade the bar with `animate_bool_with_time(…, 0.12)` instead of snapping.
-- **Open decision:** resting visibility. Topic Bench hides the seam until hover or drag. Protocol Bench currently draws it at 40% alpha (a deliberate choice noted in the code). Decide before starting this phase.
+- Resting visibility: hidden until hover or drag, as in Topic Bench (decided Dec 2; replaces the 40% alpha resting bar).
 - Test with a modal or floating window open: in Topic Bench a dragged splitter popped in front of floating windows (fixed Nov 30; that fix was not read). Protocol Bench's splitters are inline, so likely unaffected, but verify.
 
 ## Phase 4: Side chrome as cards
@@ -68,6 +68,7 @@ Today there are three copies: `tile_splitter` ([app.rs:2988](../pb-ui/src/app.rs
 
 ## Phase 7 (step 2): egui 0.31.1 → 0.38.0
 
+- Confirmed goal: finish on the latest egui once the polish phases are done.
 - Read the 0.32–0.38 changelogs first, then bump `pb-ui` and `pb-dash-web` together.
 - Remove `pb-dash-web`'s separate pin comment once both are on 0.38.
 - Re-run the Phase 6 checks.
