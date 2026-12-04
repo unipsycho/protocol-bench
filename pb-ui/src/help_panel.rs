@@ -567,7 +567,7 @@ fn reader(ui: &mut Ui, st: &HelpState, narrow: bool, p: &ThemePalette) -> Option
         .id_salt(("pb_help_reader", a.id))
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            let w = ui.available_width().min(760.0);
+            let w = ui.available_width().min(1400.0);
             ui.set_max_width(w);
             ui.spacing_mut().item_spacing.y = 4.0;
 
@@ -680,7 +680,7 @@ fn home_page(ui: &mut Ui, narrow: bool, p: &ThemePalette) -> Option<Nav> {
         .id_salt("pb_help_home")
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            let w = ui.available_width().min(780.0);
+            let w = ui.available_width().min(1800.0);
             ui.set_max_width(w);
             ui.spacing_mut().item_spacing.y = 4.0;
 
@@ -842,7 +842,7 @@ struct CardItem<'a> {
 fn card_grid(ui: &mut Ui, items: &[CardItem<'_>], min_w: f32, p: &ThemePalette) -> Option<usize> {
     let gap = 8.0;
     let avail = ui.available_width();
-    let cols = (((avail + gap) / (min_w + gap)).floor() as usize).clamp(1, 3);
+    let cols = (((avail + gap) / (min_w + gap)).floor() as usize).clamp(1, 6);
     let card_w = (avail - gap * (cols as f32 - 1.0)) / cols as f32;
     let text_w = card_w - 28.0;
     let mut clicked = None;

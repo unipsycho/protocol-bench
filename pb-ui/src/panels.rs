@@ -30,7 +30,71 @@ use crate::traffic_panel::{self, TrafficPanelState};
 #[derive(Default)]
 pub struct PointsPanelState {
     pub filter: String,
+    pub data_filter: PointDataFilter,
+    pub time_filter: PointTimeFilter,
     pub table: PointsTableState,
+}
+
+/// Points panel: show all rows, only rows with live data, or only rows without.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PointDataFilter {
+    #[default]
+    All,
+    Live,
+    NoData,
+}
+
+impl PointDataFilter {
+    const ALL: [Self; 3] = [Self::All, Self::Live, Self::NoData];
+    fn label(self) -> &'static str {
+        match self {
+            Self::All => "All points",
+            Self::Live => "Live data",
+            Self::NoData => "No data",
+        }
+    }
+}
+
+/// Points panel: only rows updated within this window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PointTimeFilter {
+    #[default]
+    Any,
+    Min1,
+    Min5,
+    Min15,
+    Hour1,
+    Hour24,
+}
+
+impl PointTimeFilter {
+    const ALL: [Self; 6] =
+        [Self::Any, Self::Min1, Self::Min5, Self::Min15, Self::Hour1, Self::Hour24];
+    fn label(self) -> &'static str {
+        match self {
+            Self::Any => "Any time",
+            Self::Min1 => "Last 1 min",
+            Self::Min5 => "Last 5 min",
+            Self::Min15 => "Last 15 min",
+            Self::Hour1 => "Last hour",
+            Self::Hour24 => "Last 24 h",
+        }
+    }
+    fn window_ms(self) -> Option<u64> {
+        let min = 60_000;
+        match self {
+            Self::Any => None,
+            Self::Min1 => Some(min),
+            Self::Min5 => Some(5 * min),
+            Self::Min15 => Some(15 * min),
+            Self::Hour1 => Some(60 * min),
+            Self::Hour24 => Some(24 * 60 * min),
+        }
+    }
+}
+
+fn point_has_live_data(row: &point_rows::PointsTableRow) -> bool {
+    row.updated_ms > 0 && row.value.trim() != "—" && !row.value.trim().is_empty()
 }
 
 /// What the Protocols pane needs from the layout: the pick, and which protocols already have
@@ -421,12 +485,33 @@ fn points_panel_body(
                     .color(p.muted),
             ),
         );
-        let w = (ui.available_width() - 8.0).clamp(64.0, 360.0);
+        // Leave room for the two filter dropdowns to the right.
+        let w = (ui.available_width() - 8.0 - 2.0 * (110.0 + 10.0)).clamp(64.0, 360.0);
         ui.add(
             egui::TextEdit::singleline(&mut state.filter)
                 .desired_width(w)
                 .hint_text(crate::theme::hint(ui, "name or source…")),
         );
+        egui::ComboBox::from_id_salt("pb_points_data_filter")
+            .width(100.0)
+            .selected_text(state.data_filter.label())
+            .show_ui(ui, |ui| {
+                for f in PointDataFilter::ALL {
+                    ui.selectable_value(&mut state.data_filter, f, f.label());
+                }
+            })
+            .response
+            .on_hover_text("Filter by whether the point has received a value");
+        egui::ComboBox::from_id_salt("pb_points_time_filter")
+            .width(100.0)
+            .selected_text(state.time_filter.label())
+            .show_ui(ui, |ui| {
+                for f in PointTimeFilter::ALL {
+                    ui.selectable_value(&mut state.time_filter, f, f.label());
+                }
+            })
+            .response
+            .on_hover_text("Only points updated within this time frame");
     });
     ui.add_space(8.0);
 
@@ -451,9 +536,25 @@ fn points_panel_body(
         });
     }
 
+    match state.data_filter {
+        PointDataFilter::All => {}
+        PointDataFilter::Live => rows.retain(point_has_live_data),
+        PointDataFilter::NoData => rows.retain(|r| !point_has_live_data(r)),
+    }
+    if let Some(window) = state.time_filter.window_ms() {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        let cutoff = now.saturating_sub(window);
+        rows.retain(|r| r.updated_ms > 0 && r.updated_ms >= cutoff);
+        // Rows age out of the window without new data; keep the view current.
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+    }
+
     if rows.is_empty() {
         ui.label(
-            egui::RichText::new("No points match this search.")
+            egui::RichText::new("No points match these filters.")
                 .font(font_ui(12.5))
                 .color(p.muted),
         );
