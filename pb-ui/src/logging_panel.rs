@@ -10,7 +10,7 @@ use pb_historian::{BackupFormat, HistorianStatus, LogSource, LoggingConfig, Poin
 
 use crate::connection_list::{self, Dot};
 use crate::engine_api::EngineHandle;
-use crate::theme::{font_semi, font_ui, ThemePalette};
+use crate::theme::{font_semi, font_ui, space, ThemePalette};
 
 /// Panel state: the settings (saved with the project) plus what the service last reported.
 #[derive(Debug, Clone, Default)]
@@ -107,6 +107,10 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, st: &mut LoggingPanelState, en
     st.refresh(engine);
     let mut dirty = false;
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        // The dock hands panels a zero horizontal gap; restore the theme gaps so inputs
+        // don't sit tight against their labels and neighbours.
+        ui.spacing_mut().item_spacing.x = space::ITEM_X;
+        ui.spacing_mut().icon_spacing = ui.spacing().icon_spacing.max(6.0);
         ui.add_space(6.0);
         // ---- status ------------------------------------------------------------------------
         let logged = st.status.as_ref().map(|s| s.logged.len()).unwrap_or(0);
