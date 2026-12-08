@@ -40,6 +40,9 @@ const CELL_PAD: f32 = 8.0;
 const SOURCE_MIN: f32 = 48.0;
 /// Name only gives ground once Source is at its floor.
 const NAME_MIN: f32 = 72.0;
+/// LABEL column bounds (longer labels crop; full text in the tooltip).
+const LABEL_MIN: f32 = 64.0;
+const LABEL_MAX: f32 = 220.0;
 const CELL_FONT: f32 = 12.0;
 const HEADER_FONT: f32 = 10.5;
 
@@ -47,6 +50,7 @@ const HEADER_FONT: f32 = 10.5;
 pub enum PointsSort {
     #[default]
     Name,
+    Label,
     Value,
     Source,
     Updated,
@@ -57,6 +61,12 @@ pub enum PointsSort {
 pub struct PointsTableState {
     pub sort: PointsSort,
     pub ascending: bool,
+    /// Show the editable LABEL column (Points panel only).
+    pub show_label: bool,
+    /// Row whose label is being edited: (point id, text buffer).
+    pub edit_label: Option<(String, String)>,
+    /// Finished label edit for the caller to store: (point id, new custom label; "" = automatic).
+    pub label_commit: Option<(String, String)>,
 }
 
 impl Default for PointsTableState {
@@ -64,6 +74,9 @@ impl Default for PointsTableState {
         Self {
             sort: PointsSort::Name,
             ascending: true,
+            show_label: false,
+            edit_label: None,
+            label_commit: None,
         }
     }
 }
@@ -75,6 +88,7 @@ pub struct PointsCols {
     gap: f32,
     dot: f32,
     name: f32,
+    label: f32,
     value: f32,
     source: f32,
     updated: f32,
@@ -87,6 +101,17 @@ impl PointsCols {
     /// Name down to [`NAME_MIN`]. If even that does not fit, the row grows
     /// past `avail` (the caller's scroll area handles overflow).
     pub fn fit(ui: &egui::Ui, avail: f32, rows: &[PointsTableRow], with_remove: bool) -> Self {
+        Self::fit_with(ui, avail, rows, with_remove, false)
+    }
+
+    /// [`Self::fit`] with an optional LABEL column after NAME.
+    pub fn fit_with(
+        ui: &egui::Ui,
+        avail: f32,
+        rows: &[PointsTableRow],
+        with_remove: bool,
+        with_label: bool,
+    ) -> Self {
         let cell = font_ui(CELL_FONT);
         let head = font_ui(HEADER_FONT);
         let measure = |text: &str, font: &FontId| text_width(ui, text, font);
@@ -94,35 +119,43 @@ impl PointsCols {
         let mut name = measure("NAME ▼", &head);
         let mut value = measure("VALUE ▼", &head);
         let mut updated = measure("UPDATED ▼", &head);
+        let mut label = if with_label { measure("LABEL ▼", &head).max(LABEL_MIN) } else { 0.0 };
         for row in rows {
             name = name.max(measure(&row.id, &cell));
+            if with_label {
+                label = label.max(measure(&row.label, &cell).min(LABEL_MAX));
+            }
             value = value.max(measure(&flat(&row.value), &cell));
             updated = updated.max(measure(&row.updated, &cell));
         }
         name += CELL_PAD;
         value += CELL_PAD;
         updated += CELL_PAD;
+        if with_label {
+            label += CELL_PAD;
+        }
 
         let remove = if with_remove { REMOVE } else { 0.0 };
         let gaps = GAP * if with_remove { 5.0 } else { 4.0 };
         let avail = avail.max(1.0);
-        let mut gaps = gaps;
-        let mut source = avail - DOT - name - value - updated - remove - gaps;
+        let mut gaps = gaps + if with_label { GAP } else { 0.0 };
+        let mut source = avail - DOT - name - label - value - updated - remove - gaps;
         if source < SOURCE_MIN {
             // Narrow pane: drop Source (it stays in the name tooltip) before cropping names —
             // a column of "…cdab" tails helps nobody, a readable name does.
             gaps -= GAP;
             source = 0.0;
-            let room = avail - DOT - value - updated - remove - gaps;
+            let room = avail - DOT - label - value - updated - remove - gaps;
             name = name.min(room.max(NAME_MIN));
         }
-        let row_w = DOT + name + value + source + updated + remove + gaps;
+        let row_w = DOT + name + label + value + source + updated + remove + gaps;
         Self {
             row_w: row_w.max(avail),
             gap: GAP,
             dot: DOT,
             // Slack goes to Source when shown, else to Name.
             name: if source > 0.0 { name } else { name + (avail - row_w).max(0.0) },
+            label,
             value,
             source: if source > 0.0 { source + (avail - row_w).max(0.0) } else { 0.0 },
             updated,
@@ -136,6 +169,17 @@ impl PointsCols {
     }
 
     pub fn cell_rects(&self, row: Rect) -> (Rect, Rect, Rect, Rect, Rect, Option<Rect>) {
+        let (dot, name, _label, value, source, updated, remove) = self.cell_rects_all(row);
+        (dot, name, value, source, updated, remove)
+    }
+
+    /// LABEL column cell (zero width when hidden).
+    pub fn label_rect(&self, row: Rect) -> Rect {
+        self.cell_rects_all(row).2
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn cell_rects_all(&self, row: Rect) -> (Rect, Rect, Rect, Rect, Rect, Rect, Option<Rect>) {
         let y0 = row.min.y;
         let y1 = row.max.y;
         let mut x = row.min.x;
@@ -143,6 +187,10 @@ impl PointsCols {
         x += self.dot + self.gap;
         let name = Rect::from_min_max(Pos2::new(x, y0), Pos2::new(x + self.name, y1));
         x += self.name + self.gap;
+        let label = Rect::from_min_max(Pos2::new(x, y0), Pos2::new(x + self.label, y1));
+        if self.label > 0.0 {
+            x += self.label + self.gap;
+        }
         let value = Rect::from_min_max(Pos2::new(x, y0), Pos2::new(x + self.value, y1));
         x += self.value + self.gap;
         let source = Rect::from_min_max(Pos2::new(x, y0), Pos2::new(x + self.source, y1));
@@ -160,7 +208,7 @@ impl PointsCols {
         } else {
             None
         };
-        (dot, name, value, source, updated, remove)
+        (dot, name, label, value, source, updated, remove)
     }
 }
 
@@ -178,6 +226,12 @@ pub struct PointsTableRow {
     /// Topic / JSON path for Manual edit fill (Input binds only).
     pub topic: String,
     pub path: String,
+    /// Display label (custom or automatic); "" = none.
+    pub label: String,
+    /// `label` is the project's custom label (not filled in automatically).
+    pub label_custom: bool,
+    /// Another point shares this label.
+    pub label_dup: bool,
 }
 
 impl PointsTableRow {
@@ -197,7 +251,60 @@ impl PointsTableRow {
             bind_index: None,
             topic: String::new(),
             path: String::new(),
+            label: point.label.clone(),
+            label_custom: false,
+            label_dup: false,
         }
+    }
+}
+
+/// Labels for this frame's points, kept in egui memory so any point picker can show them.
+#[derive(Clone, Default)]
+struct FrameLabels(std::sync::Arc<std::collections::HashMap<String, String>>);
+
+/// Publish point labels (from the host snapshot) for [`picker_text`]. Call once per frame.
+pub fn publish_labels(ctx: &egui::Context, points: &[PointSnapshot]) {
+    let id = Id::new("pb_point_labels");
+    let changed = ctx.data(|d| {
+        d.get_temp::<FrameLabels>(id).is_none_or(|old| {
+            let labelled = points.iter().filter(|p| !p.label.is_empty()).count();
+            old.0.len() != labelled || points.iter().any(|p| !p.label.is_empty() && old.0.get(&p.name) != Some(&p.label))
+        })
+    });
+    if changed {
+        let map = points.iter().filter(|p| !p.label.is_empty()).map(|p| (p.name.clone(), p.label.clone())).collect();
+        ctx.data_mut(|d| d.insert_temp(id, FrameLabels(std::sync::Arc::new(map))));
+    }
+}
+
+/// Label of a point id published this frame, if any.
+pub fn label_of(ctx: &egui::Context, id: &str) -> Option<String> {
+    ctx.data(|d| d.get_temp::<FrameLabels>(Id::new("pb_point_labels")))
+        .and_then(|m| m.0.get(id).cloned())
+}
+
+/// Picker text for a point: "Label · id", or just the id when it has no label.
+pub fn picker_text(ui: &egui::Ui, id: &str) -> String {
+    match label_of(ui.ctx(), id) {
+        Some(l) if l != id => format!("{l} · {id}"),
+        _ => id.to_string(),
+    }
+}
+
+/// Mark custom labels and labels shared by more than one point.
+pub fn annotate_labels(rows: &mut [PointsTableRow], custom: &std::collections::BTreeMap<String, String>) {
+    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for row in rows.iter_mut() {
+        if let Some(c) = custom.get(&row.id).filter(|c| !c.trim().is_empty()) {
+            row.label = c.trim().to_string();
+            row.label_custom = true;
+        }
+        if !row.label.is_empty() {
+            *counts.entry(row.label.to_lowercase()).or_default() += 1;
+        }
+    }
+    for row in rows.iter_mut() {
+        row.label_dup = !row.label.is_empty() && counts.get(&row.label.to_lowercase()).copied().unwrap_or(0) > 1;
     }
 }
 
@@ -264,7 +371,7 @@ pub fn paint_points_table_ex(
     let id_salt = id_salt.into();
     sort_table_rows(rows, state);
 
-    let cols = PointsCols::fit(ui, ui.available_width(), rows, with_remove);
+    let cols = PointsCols::fit_with(ui, ui.available_width(), rows, with_remove, state.show_label);
     ui.set_min_width(cols.row_w);
 
     if let Some(col) = paint_points_header(ui, cols, state, p, id_salt) {
@@ -282,6 +389,7 @@ pub fn paint_points_table_ex(
 
     let mut out = PointsTableAction::default();
     for row in rows.iter() {
+        let row_top = ui.cursor().min;
         let can_drag = drag_from_bus && is_draggable_point_id(&row.id);
         let action = if can_drag {
             let point_id = row.id.clone();
@@ -318,6 +426,10 @@ pub fn paint_points_table_ex(
                 false,
             )
         };
+        if state.show_label {
+            let row_rect = Rect::from_min_size(row_top, Vec2::new(cols.row_w, ROW_H));
+            label_cell(ui, cols, row_rect, row, state, p, id_salt);
+        }
         if action.remove_clicked {
             out.remove = row.bind_index;
         } else if action.row_clicked {
@@ -325,6 +437,79 @@ pub fn paint_points_table_ex(
         }
     }
     out
+}
+
+/// LABEL cell of the row just painted: shows the label (muted when automatic,
+/// warning colour when shared) and edits it in place on click.
+fn label_cell(
+    ui: &mut egui::Ui,
+    cols: PointsCols,
+    row_rect: Rect,
+    row: &PointsTableRow,
+    state: &mut PointsTableState,
+    p: &ThemePalette,
+    id_salt: Id,
+) {
+    let r = cols.label_rect(row_rect);
+    if r.width() <= 0.0 {
+        return;
+    }
+    let editing = state.edit_label.as_ref().is_some_and(|(id, _)| id == &row.id);
+    if editing {
+        let edit_id = id_salt.with(("label_edit", row.id.as_str()));
+        let mut done = None;
+        if let Some((_, buf)) = state.edit_label.as_mut() {
+            let resp = ui.put(
+                r.shrink2(Vec2::new(0.0, 1.0)),
+                egui::TextEdit::singleline(buf)
+                    .id(edit_id)
+                    .font(font_ui(CELL_FONT))
+                    .hint_text("automatic"),
+            );
+            if !resp.has_focus() && !resp.lost_focus() {
+                resp.request_focus();
+            }
+            if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                done = Some(None);
+            } else if resp.lost_focus() {
+                done = Some(Some(buf.trim().to_string()));
+            }
+        }
+        if let Some(result) = done {
+            if let Some(text) = result {
+                // Typing the automatic label back is the same as clearing the custom one.
+                let text = if !row.label_custom && text == row.label { String::new() } else { text };
+                state.label_commit = Some((row.id.clone(), text));
+            }
+            state.edit_label = None;
+        }
+        return;
+    }
+    let font = font_ui(CELL_FONT);
+    let color = if row.label_dup {
+        p.warn
+    } else if row.label_custom {
+        p.text
+    } else {
+        p.muted
+    };
+    let shown = if row.label.is_empty() { String::new() } else { fit_text_end(ui, &row.label, &font, (r.width() - CELL_PAD * 0.5).max(1.0)) };
+    ui.painter().text(Pos2::new(r.min.x, r.center().y), Align2::LEFT_CENTER, shown, font, color);
+    let resp = ui.interact(r, id_salt.with(("label_cell", row.id.as_str())), Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_stroke(r, CornerRadius::from(3.0), egui::Stroke::new(1.0, tint(p.accent, 60)), egui::StrokeKind::Inside);
+    }
+    let tip = match (row.label.is_empty(), row.label_custom, row.label_dup) {
+        (true, _, _) => "Click to give this point a label".to_string(),
+        (_, true, false) => format!("Custom label \"{}\" — click to edit, clear it to go back to the automatic one", row.label),
+        (_, false, false) => format!("Automatic label \"{}\" (from register / topic names) — click to override", row.label),
+        (_, _, true) => format!("\"{}\" is used by more than one point — click to edit", row.label),
+    };
+    let resp = resp.on_hover_cursor(egui::CursorIcon::Text).on_hover_text(tip);
+    if resp.clicked() {
+        let start = if row.label_custom { row.label.clone() } else { String::new() };
+        state.edit_label = Some((row.id.clone(), start));
+    }
 }
 
 /// Like `Ui::dnd_drag_source`, but the dragged row keeps the spot you grabbed under the
@@ -369,6 +554,7 @@ fn sort_table_rows(rows: &mut [PointsTableRow], state: &PointsTableState) {
     rows.sort_by(|a, b| {
         let ord = match state.sort {
             PointsSort::Name => a.id.cmp(&b.id),
+            PointsSort::Label => a.label.to_lowercase().cmp(&b.label.to_lowercase()),
             PointsSort::Value => a.value.cmp(&b.value),
             PointsSort::Source => a.source.cmp(&b.source),
             PointsSort::Updated => a.updated_ms.cmp(&b.updated_ms),
@@ -416,6 +602,20 @@ fn paint_points_header(
     .clicked()
     {
         clicked = Some(PointsSort::Name);
+    }
+    if cols.label > 0.0
+        && header_label(
+            ui,
+            cols.label_rect(row),
+            &format!("LABEL{}", sort_mark(state, PointsSort::Label)),
+            &font,
+            p,
+            false,
+            id_salt.with("label"),
+        )
+        .clicked()
+    {
+        clicked = Some(PointsSort::Label);
     }
     if header_label(
         ui,
@@ -635,6 +835,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: bind.topic.clone(),
                             path: bind.path.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -669,6 +872,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: String::new(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -700,6 +906,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.json_path.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -727,6 +936,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.field.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -753,6 +965,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.describe(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -782,6 +997,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.column.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -812,6 +1030,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.oid.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -835,6 +1056,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: crate::ext_proto::bind_label(e, bind),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -865,6 +1089,9 @@ pub fn rows_for_points_panel(
                             bind_index: None,
                             topic: String::new(),
                             path: bind.curve.clone(),
+                            label: String::new(),
+                            label_custom: false,
+                            label_dup: false,
                         });
                     }
                 }
@@ -886,6 +1113,9 @@ pub fn rows_for_points_panel(
                 bind_index: None,
                 topic: String::new(),
                 path: String::new(),
+                label: String::new(),
+                label_custom: false,
+                label_dup: false,
             });
         }
     }
@@ -932,6 +1162,9 @@ pub fn rows_for_input_binds(
                 bind_index: Some(i),
                 topic: topic.clone(),
                 path: path.clone(),
+                label: String::new(),
+                label_custom: false,
+                label_dup: false,
             });
         }
     }
@@ -1127,6 +1360,9 @@ mod tests {
             bind_index: None,
             topic: String::new(),
             path: String::new(),
+            label: String::new(),
+            label_custom: false,
+            label_dup: false,
         }
     }
 

@@ -358,6 +358,12 @@ pub struct HubPort {
     /// Output binds (outputs with protocol MQTT).
     #[serde(default)]
     pub mqtt_outputs: Vec<MqttOutputBind>,
+    /// MQTT nodes: name points after their topic (automatic label; custom labels still win).
+    #[serde(default)]
+    pub label_from_topic: bool,
+    /// With `label_from_topic`: use the whole topic path instead of its last part.
+    #[serde(default)]
+    pub label_full_topic: bool,
     /// OPC UA connection id from the OPC UA panel (external client).
     #[serde(default)]
     pub opcua_connection: String,
@@ -700,6 +706,8 @@ impl HubPort {
             mqtt_connection: String::new(),
             mqtt_inputs: Vec::new(),
             mqtt_outputs: Vec::new(),
+            label_from_topic: false,
+            label_full_topic: false,
             opcua_connection: String::new(),
             opcua_inputs: Vec::new(),
             http_connection: String::new(),
@@ -7343,7 +7351,7 @@ fn edit_opcua_catalog(ui: &mut Ui, model: &mut HubModel, hub_id: u64, host: &Hos
         .width(ui.available_width().min(280.0).max(140.0))
         .show_ui(ui, |ui| {
             for name in scope_names.iter().filter(|n| !taken.contains(*n)) {
-                if ui.selectable_label(false, name).clicked() {
+                if ui.selectable_label(false, crate::point_rows::picker_text(ui, name)).clicked() {
                     add = Some(name.clone());
                 }
             }
@@ -7785,6 +7793,32 @@ fn edit_mqtt_port_binds(
         change.dirty = true;
     }
 
+    // Automatic point labels from topics (custom labels on the Points panel still win).
+    ui.add_space(6.0);
+    {
+        let port = port_field(model, hub_id, port_id);
+        let mut on = port.label_from_topic;
+        if ui
+            .checkbox(&mut on, "Label points from topic")
+            .on_hover_text("Name each point after the last part of its topic (or JSON path). A custom label on the Points panel still wins.")
+            .changed()
+        {
+            port.label_from_topic = on;
+            change.dirty = true;
+        }
+        if on {
+            let mut full = port.label_full_topic;
+            if ui
+                .checkbox(&mut full, "Use the full topic path")
+                .on_hover_text("Label with the whole topic, e.g. plant/line1/temp, instead of just temp.")
+                .changed()
+            {
+                port.label_full_topic = full;
+                change.dirty = true;
+            }
+        }
+    }
+
     if incoming {
         ui.add_space(10.0);
         ui.label(
@@ -8163,7 +8197,7 @@ fn edit_mqtt_port_binds(
                     .width((ui.available_width()).min(220.0).max(120.0))
                     .show_ui(ui, |ui| {
                         for name in &point_names {
-                            ui.selectable_value(&mut pick, name.clone(), name);
+                            ui.selectable_value(&mut pick, name.clone(), crate::point_rows::picker_text(ui, name));
                         }
                     });
                 if pick != port.draft_mqtt_out_point {
@@ -8699,6 +8733,7 @@ mod tests {
             quality: "good".into(),
             source: String::new(),
             updated_ms: 0,
+            label: String::new(),
         }
     }
 
@@ -9814,6 +9849,7 @@ mod tests {
                 quality: "good".into(),
                 source: "mqtt/local/t".into(),
                 updated_ms: 1,
+                label: String::new(),
             },
             PointSnapshot {
                 name: "mqtt_12".into(),
@@ -9821,6 +9857,7 @@ mod tests {
                 quality: "good".into(),
                 source: "mqtt/local/t".into(),
                 updated_ms: 1,
+                label: String::new(),
             },
         ];
         let preview =
@@ -9860,6 +9897,7 @@ mod tests {
                 quality: "good".into(),
                 source: "stream/tcp_in::0".into(),
                 updated_ms: 1,
+                label: String::new(),
             },
             PointSnapshot {
                 name: "stream_3".into(),
@@ -9867,6 +9905,7 @@ mod tests {
                 quality: "good".into(),
                 source: "stream/tcp_in::1".into(),
                 updated_ms: 1,
+                label: String::new(),
             },
         ];
         let line = reconstruct_scan_line_from_binds(&binds, "csv", &points).expect("line");

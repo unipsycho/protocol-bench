@@ -284,6 +284,9 @@ pub struct PointState {
     pub ts: u64,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub u: String,
+    /// Display label of the point ("" = none, show the id).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub l: String,
 }
 
 /// Server → browser.
@@ -357,7 +360,7 @@ mod tests {
     #[test]
     fn wire_messages_are_tagged() {
         let mut points = BTreeMap::new();
-        points.insert("psi".to_string(), PointState { v: serde_json::json!(3400), q: 0, ts: 5, u: "psi".into() });
+        points.insert("psi".to_string(), PointState { v: serde_json::json!(3400), q: 0, ts: 5, u: "psi".into(), l: String::new() });
         let m = ServerMsg::Chg { points };
         let j = serde_json::to_string(&m).unwrap();
         assert!(j.starts_with(r#"{"t":"chg""#), "{j}");

@@ -161,6 +161,33 @@ pub fn pretty_name(n: &str) -> String {
     }
 }
 
+thread_local! {
+    /// Point labels sent by the service (custom or from register / topic names).
+    static LABELS: std::cell::RefCell<std::collections::HashMap<String, String>> = Default::default();
+}
+
+/// Remember (or forget, when empty) a point's display label.
+pub fn note_label(point: &str, label: &str) {
+    LABELS.with(|m| {
+        let mut m = m.borrow_mut();
+        if label.is_empty() {
+            m.remove(point);
+        } else if m.get(point).map(String::as_str) != Some(label) {
+            m.insert(point.to_string(), label.to_string());
+        }
+    });
+}
+
+/// The point's label from the service, if it has one.
+pub fn point_label(point: &str) -> Option<String> {
+    LABELS.with(|m| m.borrow().get(point).cloned())
+}
+
+/// Name to show for a point: its label, else the id made readable.
+pub fn display_name(point: &str) -> String {
+    point_label(point).unwrap_or_else(|| pretty_name(point))
+}
+
 /// Title shown on a tile: its own, else the point name made readable.
 pub fn tile_title(t: &Tile) -> String {
     if !t.title.is_empty() {
@@ -168,7 +195,7 @@ pub fn tile_title(t: &Tile) -> String {
     } else if t.widget == Widget::Chart {
         String::new()
     } else {
-        pretty_name(&t.point)
+        display_name(&t.point)
     }
 }
 
@@ -685,7 +712,7 @@ mod tests {
             l.tiles.push(t);
         }
         let mut pts = BTreeMap::new();
-        let st = |v: f64, q: i32| PointState { v: json!(v), q, ts: 0, u: "psi".into() };
+        let st = |v: f64, q: i32| PointState { v: json!(v), q, ts: 0, u: "psi".into(), l: String::new() };
         pts.insert("psi".to_string(), st(150.0, 0));
         pts.insert("lvl".to_string(), st(5.0, 0));
         pts.insert("ok".to_string(), st(50.0, 0));

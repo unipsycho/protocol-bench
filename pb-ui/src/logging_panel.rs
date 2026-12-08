@@ -140,8 +140,19 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, st: &mut LoggingPanelState, en
                 }
                 ui.end_row();
                 for r in &table {
-                    ui.label(RichText::new(&r.id).font(font_ui(12.5)).color(p.text));
-                    let value = host.points.iter().find(|x| x.name == r.id).map(|x| x.value.clone()).unwrap_or_else(|| "—".into());
+                    let snap = host.points.iter().find(|x| x.name == r.id);
+                    match snap.map(|x| x.label.as_str()).filter(|l| !l.is_empty()) {
+                        Some(label) => {
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new(label).font(font_ui(12.5)).color(p.text));
+                                ui.label(RichText::new(&r.id).font(font_ui(11.0)).color(p.muted));
+                            });
+                        }
+                        None => {
+                            ui.label(RichText::new(&r.id).font(font_ui(12.5)).color(p.text));
+                        }
+                    }
+                    let value = snap.map(|x| x.value.clone()).unwrap_or_else(|| "—".into());
                     ui.label(RichText::new(value).font(font_ui(12.0)).color(p.muted));
                     match r.source {
                         LogSource::Manual => ui.label(RichText::new("chosen").font(font_ui(11.5)).color(p.muted)),
@@ -183,10 +194,10 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, st: &mut LoggingPanelState, en
             names.sort();
             egui::ComboBox::from_id_salt("pb_logging_add")
                 .width(220.0)
-                .selected_text(if st.add_point.is_empty() { "Choose a point…" } else { st.add_point.as_str() })
+                .selected_text(if st.add_point.is_empty() { "Choose a point…".to_string() } else { crate::point_rows::picker_text(ui, &st.add_point) })
                 .show_ui(ui, |ui| {
                     for n in names {
-                        ui.selectable_value(&mut st.add_point, n.to_string(), n);
+                        ui.selectable_value(&mut st.add_point, n.to_string(), crate::point_rows::picker_text(ui, n));
                     }
                 });
             if ui.add_enabled(!st.add_point.is_empty(), egui::Button::new("Log this point")).clicked() {

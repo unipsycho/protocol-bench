@@ -368,6 +368,9 @@ pub struct ModbusConn {
     /// Server only: register image — which host point is served at which address.
     #[serde(default)]
     pub map: Vec<ModbusBind>,
+    /// Optional device prefix for automatic point labels from register names ("" = none).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label_prefix: String,
 }
 
 fn default_enabled() -> bool {
@@ -418,6 +421,7 @@ impl ModbusConn {
             unit_id: default_unit(),
             timeout_ms: default_timeout_ms(),
             retries: default_retries(),
+            label_prefix: String::new(),
             enabled: true,
             map: Vec::new(),
         }
@@ -778,6 +782,16 @@ fn edit_selected(
         });
         dirty |= drag_row(ui, "Retries", p, |ui| {
             ui.add(egui::DragValue::new(&mut c.retries).range(0..=10))
+        });
+        dirty |= drag_row(ui, "Label prefix", p, |ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut c.label_prefix)
+                    .desired_width(160.0)
+                    .hint_text(crate::theme::hint(ui, "none")),
+            )
+            .on_hover_text(
+                "Put in front of register names when they become point labels, e.g. \"Tank 1\" → \"Tank 1 Level\". Custom labels are left alone.",
+            )
         });
     }
 

@@ -41,7 +41,8 @@ fn point_state(ctx: &LinkCtx, name: &str, value: &str) -> Option<PointState> {
         return None;
     }
     let units = ctx.outputs_for(name).map(|b| b.text("units")).find(|u| !u.is_empty()).unwrap_or_default();
-    Some(PointState { v: Val::parse_text(value).to_json(), q: 0, ts: now_ms(), u: units })
+    let label = ctx.outputs_for(name).map(|b| b.text("label")).find(|l| !l.is_empty()).unwrap_or_default();
+    Some(PointState { v: Val::parse_text(value).to_json(), q: 0, ts: now_ms(), u: units, l: label })
 }
 
 /// Every exposed point (Output binds only) with a value so far.
@@ -68,8 +69,15 @@ pub struct Shared {
     pub host: Option<pb_abi::HostRef>,
     /// Points a browser may see: the connection's Output binds.
     pub allowed: Vec<String>,
+    /// Display label per allowed point (from the service), for CSV exports.
+    pub labels: std::collections::HashMap<String, String>,
     /// Span a history request without `from` covers (the in-memory history length).
     pub default_span_ms: i64,
+}
+
+/// Quote a CSV field when it holds a comma, quote or newline.
+fn pb_historian_csv_field(s: &str) -> String {
+    if s.contains([',', '"', '\n']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s.to_string() }
 }
 
 /// `points`, `from`, `to` of a history request. Only Output-bound points are answered.
@@ -155,12 +163,13 @@ fn route(req: &Request, sh: &Shared) -> Response {
                 Some(c) => c,
                 None => {
                     // No logger data: export what the in-memory history holds.
-                    let mut s = String::from("time_utc,epoch_ms,point,value\n");
+                    let mut s = String::from("time_utc,epoch_ms,point,label,value\n");
                     if let Ok(h) = sh.history.lock() {
                         for p in &points {
+                            let label = pb_historian_csv_field(sh.labels.get(p).map(String::as_str).unwrap_or(""));
                             for (t, v) in h.query(p, from.max(0) as u64, usize::MAX) {
                                 if (t as i64) < to {
-                                    s.push_str(&format!(",{t},{p},{v}\n"));
+                                    s.push_str(&format!(",{t},{p},{label},{v}\n"));
                                 }
                             }
                         }
@@ -188,6 +197,7 @@ pub fn run(mut ctx: LinkCtx) {
         history: Mutex::new(History::new(ctx.conn.n("history_minutes", 60.0) as u32, 1000)),
         host: Some(ctx.host),
         allowed: ctx.outputs.iter().map(|b| b.point.clone()).collect(),
+        labels: ctx.outputs.iter().filter(|b| !b.text("label").is_empty()).map(|b| (b.point.clone(), b.text("label"))).collect(),
         default_span_ms: ctx.conn.n("history_minutes", 60.0).max(1.0) as i64 * 60_000,
     });
     while !ctx.stopped() {
@@ -401,15 +411,15 @@ mod tests {
 
     #[test]
     fn history_csv_exports_bound_points() {
-        let (port, mut p) = started(r#"[{"point":"psi"}]"#);
+        let (port, mut p) = started(r#"[{"point":"psi","label":"Discharge, psi"}]"#);
         p.write_point("psi", "12.5");
         p.write_point("secret", "1");
         std::thread::sleep(Duration::from_millis(300));
         let (status, body) = http(port, "GET", "/api/history.csv?points=psi,secret", "");
         assert_eq!(status, 200);
         let lines: Vec<&str> = body.lines().collect();
-        assert_eq!(lines[0], "time_utc,epoch_ms,point,value");
-        assert!(lines[1..].iter().all(|l| l.ends_with(",psi,12.5")), "{body}");
+        assert_eq!(lines[0], "time_utc,epoch_ms,point,label,value");
+        assert!(lines[1..].iter().all(|l| l.ends_with(",psi,\"Discharge, psi\",12.5")), "{body}");
         assert!(!body.contains("secret"));
     }
 

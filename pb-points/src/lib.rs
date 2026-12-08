@@ -101,6 +101,8 @@ pub struct PointStore {
     next_seq: u64,
     /// Told about every value update (the data logger listens here).
     observer: Option<PointObserver>,
+    /// Display labels by point id (the service derives them from the project).
+    labels: BTreeMap<String, String>,
 }
 
 /// Callback for value updates: `(short id, value, quality, updated ms)`. Runs with the store
@@ -122,6 +124,7 @@ impl Default for PointStore {
             sources_by_id: BTreeMap::new(),
             next_seq: 1,
             observer: None,
+            labels: BTreeMap::new(),
         }
     }
 }
@@ -340,6 +343,21 @@ impl PointStore {
     /// Points in id order.
     pub fn iter(&self) -> impl Iterator<Item = &Point> {
         self.points.values()
+    }
+
+    /// Replace every display label (id -> label). Empty labels are dropped.
+    pub fn set_labels(&mut self, labels: BTreeMap<String, String>) {
+        self.labels = labels.into_iter().filter(|(_, l)| !l.trim().is_empty()).collect();
+    }
+
+    /// Display label of a point, empty when it has none.
+    pub fn label(&self, id: &str) -> &str {
+        self.labels.get(id).map(String::as_str).unwrap_or("")
+    }
+
+    /// Every display label.
+    pub fn labels(&self) -> &BTreeMap<String, String> {
+        &self.labels
     }
 
     /// Owned copy of every point (what the IPC `snapshot` call sends to the UI).

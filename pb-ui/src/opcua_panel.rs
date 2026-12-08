@@ -1104,6 +1104,7 @@ mod catalog_tests {
                 quality: "good".into(),
                 source: String::new(),
                 updated_ms: 0,
+                label: String::new(),
             })
             .collect::<Vec<_>>();
         HostSnapshot {

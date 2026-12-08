@@ -706,8 +706,17 @@ pub fn point_picker(ui: &mut Ui, salt: impl Hash + std::fmt::Debug, w: f32, valu
                 changed = true;
             }
             let low = ft.to_ascii_lowercase();
-            for name in points.iter().filter(|n| low.is_empty() || n.to_ascii_lowercase().contains(&low)).take(400) {
-                if ui.selectable_label(value == name, name).clicked() {
+            let ctx = ui.ctx().clone();
+            for name in points
+                .iter()
+                .filter(|n| {
+                    low.is_empty()
+                        || n.to_ascii_lowercase().contains(&low)
+                        || crate::point_rows::label_of(&ctx, n).is_some_and(|l| l.to_lowercase().contains(&low))
+                })
+                .take(400)
+            {
+                if ui.selectable_label(value == name, crate::point_rows::picker_text(ui, name)).clicked() {
                     *value = name.clone();
                     changed = true;
                 }

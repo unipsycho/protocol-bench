@@ -421,7 +421,7 @@ fn source_point_combo(
     let label = if pick.is_empty() {
         "(pick a point)".to_string()
     } else if point_names.iter().any(|n| n == &pick) {
-        pick.clone()
+        crate::point_rows::picker_text(ui, &pick)
     } else {
         format!("{pick} (missing)")
     };
@@ -431,7 +431,7 @@ fn source_point_combo(
         .show_ui(ui, |ui| {
             ui.selectable_value(&mut pick, String::new(), "(none)");
             for name in point_names {
-                ui.selectable_value(&mut pick, name.clone(), name);
+                ui.selectable_value(&mut pick, name.clone(), crate::point_rows::picker_text(ui, name));
             }
         });
     if pick != *value {

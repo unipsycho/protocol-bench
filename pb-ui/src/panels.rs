@@ -33,6 +33,10 @@ pub struct PointsPanelState {
     pub data_filter: PointDataFilter,
     pub time_filter: PointTimeFilter,
     pub table: PointsTableState,
+    /// Project custom labels (`id` → label), edited in the LABEL column.
+    pub labels: std::collections::BTreeMap<String, String>,
+    /// Set when `labels` changed this frame (app saves the project).
+    pub labels_changed: bool,
 }
 
 /// Points panel: show all rows, only rows with live data, or only rows without.
@@ -496,7 +500,7 @@ fn points_panel_body(
         ui.add(
             egui::TextEdit::singleline(&mut state.filter)
                 .desired_width(w)
-                .hint_text(crate::theme::hint(ui, "name or source…")),
+                .hint_text(crate::theme::hint(ui, "name, label or source…")),
         );
         egui::ComboBox::from_id_salt("pb_points_data_filter")
             .width(100.0)
@@ -534,11 +538,13 @@ fn points_panel_body(
         return;
     }
 
-    let filter = state.filter.trim().to_ascii_lowercase();
+    point_rows::annotate_labels(&mut rows, &state.labels);
+    let filter = state.filter.trim().to_lowercase();
     if !filter.is_empty() {
         rows.retain(|row| {
-            row.id.to_ascii_lowercase().contains(&filter)
-                || row.source.to_ascii_lowercase().contains(&filter)
+            row.id.to_lowercase().contains(&filter)
+                || row.label.to_lowercase().contains(&filter)
+                || row.source.to_lowercase().contains(&filter)
         });
     }
 
@@ -571,6 +577,7 @@ fn points_panel_body(
         .id_salt("pb_points_live")
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            state.table.show_label = true;
             let _action = point_rows::paint_points_table_ex(
                 ui,
                 &mut rows,
@@ -581,6 +588,15 @@ fn points_panel_body(
                 true,
             );
         });
+    if let Some((id, label)) = state.table.label_commit.take() {
+        let label = label.trim().to_string();
+        let changed = if label.is_empty() {
+            state.labels.remove(&id).is_some()
+        } else {
+            state.labels.insert(id, label.clone()).as_deref() != Some(label.as_str())
+        };
+        state.labels_changed |= changed;
+    }
 }
 
 fn scaffold_panel(ui: &mut egui::Ui, pane: DockPane, host: &HostSnapshot, p: &ThemePalette) {

@@ -80,7 +80,7 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
             color: series_color(s, i),
             axis: (s.axis.min(1)) as usize,
             style: s.style.as_str(),
-            label: if s.label.is_empty() { crate::widgets::pretty_name(&s.point) } else { s.label.clone() },
+            label: if s.label.is_empty() { crate::widgets::display_name(&s.point) } else { s.label.clone() },
         })
         .collect();
     if lines.is_empty() {

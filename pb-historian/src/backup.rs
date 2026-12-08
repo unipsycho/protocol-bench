@@ -57,6 +57,7 @@ enum Sink {
 const PARQUET_SCHEMA: &str = "message protocol_bench_log {
     REQUIRED INT64 time (TIMESTAMP(MILLIS, true));
     REQUIRED BYTE_ARRAY point (UTF8);
+    REQUIRED BYTE_ARRAY label (UTF8);
     REQUIRED DOUBLE value;
 }";
 
@@ -70,7 +71,7 @@ impl Sink {
         Ok(match fmt {
             BackupFormat::Csv => {
                 let mut w = BufWriter::new(File::create(tmp).map_err(|e| e.to_string())?);
-                writeln!(w, "time_utc,epoch_ms,point,value").map_err(|e| e.to_string())?;
+                writeln!(w, "time_utc,epoch_ms,point,label,value").map_err(|e| e.to_string())?;
                 Sink::Csv(w)
             }
             BackupFormat::Parquet => {
@@ -83,7 +84,9 @@ impl Sink {
                 c.execute_batch(
                     "PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
                      CREATE TABLE samples(point TEXT NOT NULL, ts INTEGER NOT NULL, v REAL NOT NULL);
-                     CREATE VIEW samples_utc AS SELECT point, strftime('%Y-%m-%dT%H:%M:%fZ', ts / 1000.0, 'unixepoch') AS time_utc, v FROM samples;
+                     CREATE TABLE labels(point TEXT PRIMARY KEY, label TEXT NOT NULL);
+                     CREATE VIEW samples_utc AS SELECT s.point, COALESCE(l.label, '') AS label, strftime('%Y-%m-%dT%H:%M:%fZ', s.ts / 1000.0, 'unixepoch') AS time_utc, s.v
+                         FROM samples s LEFT JOIN labels l ON l.point = s.point;
                      BEGIN;",
                 )
                 .map_err(|e| e.to_string())?;
@@ -93,12 +96,13 @@ impl Sink {
     }
 
     /// One point's samples for the month.
-    fn write(&mut self, point: &str, rows: &[(i64, f64)]) -> Result<(), String> {
+    fn write(&mut self, point: &str, label: &str, rows: &[(i64, f64)]) -> Result<(), String> {
         match self {
             Sink::Csv(w) => {
-                let name = if point.contains([',', '"', '\n']) { format!("\"{}\"", point.replace('"', "\"\"")) } else { point.to_string() };
+                let name = csv_field(point);
+                let label = csv_field(label);
                 for (t, v) in rows {
-                    writeln!(w, "{},{t},{name},{v}", iso(*t)).map_err(|e| e.to_string())?;
+                    writeln!(w, "{},{t},{name},{label},{v}", iso(*t)).map_err(|e| e.to_string())?;
                 }
             }
             Sink::Parquet(w) => {
@@ -106,6 +110,7 @@ impl Sink {
                 // Parquet's dictionary encoding stores almost for free.
                 let times: Vec<i64> = rows.iter().map(|r| r.0).collect();
                 let names: Vec<ByteArray> = rows.iter().map(|_| ByteArray::from(point)).collect();
+                let labels: Vec<ByteArray> = rows.iter().map(|_| ByteArray::from(label)).collect();
                 let values: Vec<f64> = rows.iter().map(|r| r.1).collect();
                 let mut rg = w.next_row_group().map_err(pe)?;
                 let mut i = 0;
@@ -113,6 +118,7 @@ impl Sink {
                     match i {
                         0 => col.typed::<Int64Type>().write_batch(&times, None, None).map(|_| ()).map_err(pe)?,
                         1 => col.typed::<ByteArrayType>().write_batch(&names, None, None).map(|_| ()).map_err(pe)?,
+                        2 => col.typed::<ByteArrayType>().write_batch(&labels, None, None).map(|_| ()).map_err(pe)?,
                         _ => col.typed::<DoubleType>().write_batch(&values, None, None).map(|_| ()).map_err(pe)?,
                     }
                     col.close().map_err(pe)?;
@@ -121,6 +127,9 @@ impl Sink {
                 rg.close().map_err(pe)?;
             }
             Sink::Sqlite(c) => {
+                if !label.is_empty() {
+                    c.execute("INSERT OR REPLACE INTO labels(point, label) VALUES (?1, ?2)", params![point, label]).map_err(|e| e.to_string())?;
+                }
                 let mut st = c.prepare_cached("INSERT INTO samples(point, ts, v) VALUES (?1, ?2, ?3)").map_err(|e| e.to_string())?;
                 for (t, v) in rows {
                     st.execute(params![point, t, v]).map_err(|e| e.to_string())?;
@@ -141,7 +150,19 @@ impl Sink {
 
 /// Export one month of `db` into `dir` as `<stem>-<YYYY-MM>.<ext>` per format. Returns the files
 /// written and the number of samples per file. A month with no data writes nothing.
-pub fn export_month(db: &Path, month: &str, formats: &[BackupFormat], dir: &Path, stem: &str) -> Result<(Vec<PathBuf>, u64), String> {
+/// Quote a CSV field when it holds a comma, quote or newline.
+pub(crate) fn csv_field(s: &str) -> String {
+    if s.contains([',', '"', '\n']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s.to_string() }
+}
+
+pub fn export_month(
+    db: &Path,
+    month: &str,
+    formats: &[BackupFormat],
+    dir: &Path,
+    stem: &str,
+    labels: &std::collections::HashMap<String, String>,
+) -> Result<(Vec<PathBuf>, u64), String> {
     let (from, to) = month_bounds(month).ok_or_else(|| format!("bad month {month}"))?;
     if formats.is_empty() {
         return Ok((Vec::new(), 0));
@@ -165,7 +186,7 @@ pub fn export_month(db: &Path, month: &str, formats: &[BackupFormat], dir: &Path
                 }
             }
             for (_, _, s) in sinks.iter_mut() {
-                s.write(&name, &rows)?;
+                s.write(&name, labels.get(&name).map(String::as_str).unwrap_or(""), &rows)?;
             }
             total += rows.len() as u64;
         }
@@ -221,7 +242,8 @@ mod tests {
             s.maintain(to + 10 * crate::store::DAY, &crate::LoggingConfig::default()).unwrap();
         }
         let out = dir.join("out");
-        let (files, n) = export_month(&db, "2026-11", &BackupFormat::ALL, &out, "Plant").unwrap();
+        let labels = std::collections::HashMap::from([("pump".to_string(), "Pump 1".to_string())]);
+        let (files, n) = export_month(&db, "2026-11", &BackupFormat::ALL, &out, "Plant", &labels).unwrap();
         assert_eq!(n, 1500);
         assert_eq!(files.len(), 3);
         assert!(files.iter().all(|f| f.is_file()));
@@ -230,8 +252,8 @@ mod tests {
         let csv = std::fs::read_to_string(out.join("Plant-2026-11.csv")).unwrap();
         let lines: Vec<&str> = csv.lines().collect();
         assert_eq!(lines.len(), 1501);
-        assert_eq!(lines[0], "time_utc,epoch_ms,point,value");
-        assert!(lines.contains(&format!("2026-11-01T00:00:00.000Z,{from},pump,1.5").as_str()));
+        assert_eq!(lines[0], "time_utc,epoch_ms,point,label,value");
+        assert!(lines.contains(&format!("2026-11-01T00:00:00.000Z,{from},pump,Pump 1,1.5").as_str()));
         assert!(csv.contains("\"tank,level\""), "names with commas are quoted");
 
         let pq = SerializedFileReader::new(File::open(out.join("Plant-2026-11.parquet")).unwrap()).unwrap();
@@ -243,9 +265,11 @@ mod tests {
         assert_eq!(k, 500);
         let t: String = c.query_row("SELECT time_utc FROM samples_utc ORDER BY time_utc LIMIT 1", [], |r| r.get(0)).unwrap();
         assert!(t.starts_with("2026-11-01T00:00:00"), "{t}");
+        let l: String = c.query_row("SELECT label FROM samples_utc WHERE point='pump' LIMIT 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(l, "Pump 1");
 
         // A month without data writes nothing.
-        let (files, n) = export_month(&db, "2025-01", &BackupFormat::ALL, &out, "Plant").unwrap();
+        let (files, n) = export_month(&db, "2025-01", &BackupFormat::ALL, &out, "Plant", &labels).unwrap();
         assert!(files.is_empty() && n == 0);
         let _ = std::fs::remove_dir_all(&dir);
     }

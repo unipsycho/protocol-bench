@@ -45,6 +45,10 @@ pub struct ProjectFile {
     /// Next `mqtt_N` number to issue (never reuse within a project).
     #[serde(default = "default_next_point_seq")]
     pub next_point_seq: u64,
+    /// Custom point labels (`id` → display name). Win over labels filled in from
+    /// register names / topics; clearing one returns to the automatic label.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub labels: std::collections::BTreeMap<String, String>,
     #[serde(default)]
     pub mqtt: MqttProject,
     /// OPC UA clients + embedded UA server. Absent on older files → defaults.
@@ -146,6 +150,7 @@ impl Default for ProjectFile {
             version: PROJECT_VERSION,
             points: Vec::new(),
             next_point_seq: 1,
+            labels: Default::default(),
             mqtt: MqttProject::default(),
             opcua: OpcUaProject::default(),
             http: HttpProject::default(),
@@ -1652,6 +1657,7 @@ mod tests {
                 source: "mqtt/local/pb/in".into(),
             }],
             next_point_seq: 2,
+            labels: Default::default(),
             mqtt: MqttProject::from_panel(&panel),
             opcua: OpcUaProject::default(),
             http: HttpProject::default(),

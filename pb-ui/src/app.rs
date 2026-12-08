@@ -309,6 +309,7 @@ impl ProtocolBenchApp {
         let mut ext_saved = crate::ext_proto::ExtSections::default();
         let mut project_settings = ProjectSettings::default();
         let mut logging_cfg = pb_historian::LoggingConfig::default();
+        let mut custom_labels = std::collections::BTreeMap::new();
         // Quiet offline: chip shows disconnected; left status stays calm (PB-101).
         let mut status = "Ready".into();
         let mut service_connected = false;
@@ -365,6 +366,7 @@ impl ProtocolBenchApp {
                         file.ext.apply_to_panels(&mut ext);
                         project_settings = file.settings.clone();
                         logging_cfg = file.logging.clone();
+                        custom_labels = file.labels.clone();
                         // PB-58: legacy project auto-run → app setting (ui.toml).
                         if file.settings.auto_run_embedded_broker && !ui_state.auto_run_embedded_hubs
                         {
@@ -465,7 +467,7 @@ impl ProtocolBenchApp {
             modbus,
             files,
             ext,
-            points: PointsPanelState::default(),
+            points: PointsPanelState { labels: custom_labels, ..Default::default() },
             traffic: TrafficPanelState::default(),
             project_settings,
             settings_saved,
@@ -706,6 +708,7 @@ impl ProtocolBenchApp {
             version: project::PROJECT_VERSION,
             points,
             next_point_seq,
+            labels: self.points.labels.clone(),
             mqtt: mqtt.clone(),
             opcua: project::OpcUaProject::from_panel(&self.opcua),
             http: http.clone(),
@@ -886,6 +889,7 @@ impl ProtocolBenchApp {
         file.files.apply_to_panel(&mut self.files);
         file.ext.apply_to_panels(&mut self.ext);
         self.logging = crate::logging_panel::LoggingPanelState::new(file.logging.clone());
+        self.points.labels = file.labels.clone();
         self.project_settings = file.settings.clone();
         if file.settings.auto_run_embedded_broker && !self.ui_state.auto_run_embedded_hubs {
             self.ui_state.auto_run_embedded_hubs = true;
@@ -1311,6 +1315,7 @@ impl ProtocolBenchApp {
         // Hubs the service runs on its own (auto-run, headless start) must show as running even
         // when their panels are not open.
         let host = self.engine.snapshot();
+        crate::point_rows::publish_labels(root.ctx(), &host.points);
         crate::mqtt_panel::sync_broker_running_from_host(&host, &mut self.mqtt);
         self.opcua.sync_from_host(&host);
         self.clock_mqtt.observe(self.mqtt.broker_running);
@@ -2304,6 +2309,9 @@ impl ProtocolBenchApp {
                 &mut protocols,
                 &mut self.logging,
             );
+            if std::mem::take(&mut self.points.labels_changed) {
+                self.mark_dirty();
+            }
             if protocols.selected != self.ui_state.protocols_selected {
                 self.ui_state.protocols_selected = protocols.selected;
             }

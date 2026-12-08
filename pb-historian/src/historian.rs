@@ -57,6 +57,8 @@ struct Inner {
     status: Mutex<HistorianStatus>,
     backup_running: AtomicBool,
     written: AtomicU64,
+    /// Display label per point id, written into CSV exports and backups.
+    labels: Mutex<HashMap<String, String>>,
 }
 
 /// Cheap to clone; every clone is the same logger.
@@ -82,6 +84,7 @@ impl Historian {
                 status: Mutex::new(HistorianStatus::default()),
                 backup_running: AtomicBool::new(false),
                 written: AtomicU64::new(0),
+                labels: Mutex::new(HashMap::new()),
             }),
         }
     }
@@ -126,6 +129,17 @@ impl Historian {
                 let _ = j.join();
             }
         }
+    }
+
+    /// Point display labels (custom or automatic) for exports. Points without one are left out.
+    pub fn set_labels<I: IntoIterator<Item = (String, String)>>(&self, labels: I) {
+        if let Ok(mut l) = self.inner.labels.lock() {
+            *l = labels.into_iter().filter(|(_, v)| !v.trim().is_empty()).collect();
+        }
+    }
+
+    fn labels(&self) -> HashMap<String, String> {
+        self.inner.labels.lock().map(|l| l.clone()).unwrap_or_default()
     }
 
     /// New settings plus the points dashboards chart. Manual settings win over dashboard ones.
@@ -241,9 +255,10 @@ impl Historian {
         Value::Object(out)
     }
 
-    /// Full-resolution samples as CSV (`time_utc,epoch_ms,point,value`), at most `cap` rows.
+    /// Full-resolution samples as CSV (`time_utc,epoch_ms,point,label,value`), at most `cap` rows.
     pub fn csv(&self, points: &[String], from: i64, to: i64, cap: usize) -> String {
-        let mut s = String::from("time_utc,epoch_ms,point,value\n");
+        let mut s = String::from("time_utc,epoch_ms,point,label,value\n");
+        let labels = self.labels();
         let mut left = cap;
         if let Ok(o) = self.inner.open.lock() {
             if let Some(Ok(mut r)) = o.as_ref().map(|o| o.reader.lock()) {
@@ -251,10 +266,11 @@ impl Historian {
                     let Some(tag) = r.tag(p) else { continue };
                     let rows = r.samples_tag(tag, from, to, left).unwrap_or_default();
                     left -= rows.len();
-                    let name = if p.contains([',', '"', '\n']) { format!("\"{}\"", p.replace('"', "\"\"")) } else { p.clone() };
+                    let name = crate::backup::csv_field(p);
+                    let label = crate::backup::csv_field(labels.get(p).map(String::as_str).unwrap_or(""));
                     for (t, v) in rows {
                         let iso = chrono::DateTime::from_timestamp_millis(t).map(|d| d.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()).unwrap_or_default();
-                        s.push_str(&format!("{iso},{t},{name},{v}\n"));
+                        s.push_str(&format!("{iso},{t},{name},{label},{v}\n"));
                     }
                 }
             }
@@ -299,7 +315,7 @@ impl Historian {
         std::thread::Builder::new()
             .name("pb-historian-backup".into())
             .spawn(move || {
-                let r = export_month(&db, &month, &formats, &dir, &stem);
+                let r = export_month(&db, &month, &formats, &dir, &stem, &me.labels());
                 me.set_backup_state(match &r {
                     Ok((files, _)) if files.is_empty() => format!("{month}: no data to back up"),
                     Ok((files, n)) => format!("{month}: {n} samples → {} file{}", files.len(), if files.len() == 1 { "" } else { "s" }),

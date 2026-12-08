@@ -690,6 +690,15 @@ You do not type point ids. Binding a field on an Input assigns the next id for t
 | Aggregator | `agg_N` |
 
 Sequence numbers are stored in the project (`next_point_seq`), so ids stay stable across saves.
+
+## Labels
+
+Every point can also have a **label**, a readable name shown next to its id. Ids never change; labels are only for display.
+
+- **Automatic labels** come from Modbus register names (with the connection's optional **Label prefix**, e.g. `Tank 1 Level`) and, on MQTT Input / Output nodes with **Label points from topic** turned on, from the last part of the topic or JSON path (or the full topic).
+- **Custom labels**: click the LABEL cell on the Points panel and type. A custom label always wins and is never replaced when register names or topics change. Clear it to go back to the automatic label.
+- Automatic labels show muted, custom ones in normal text, and a label used by more than one point shows in the warning colour.
+- Labels appear in point pickers (`Label · id`), on dashboard tiles and chart legends (a tile title still wins), in the Logging panel, and as a `label` column in history CSV files and log backups.
 "#,
         related: &["points-overview", "input-nodes"],
     },

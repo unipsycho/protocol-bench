@@ -56,7 +56,7 @@ fn assert_sections_eq(name: &str, a: &ProjectFile, b: &ProjectFile) {
     let jb = serde_json::to_value(b).unwrap();
     let keys = [
         "mqtt", "opcua", "http", "streams", "las", "snmp", "modbus", "files", "wits", "websocket",
-        "sparkplug", "dnp3", "can", "gen", "hubs", "points", "settings", "layout", "next_point_seq",
+        "sparkplug", "dnp3", "can", "gen", "hubs", "points", "settings", "layout", "next_point_seq", "labels",
     ];
     for key in keys {
         assert_eq!(ja.get(key), jb.get(key), "{name}: section `{key}` changed on load/save");

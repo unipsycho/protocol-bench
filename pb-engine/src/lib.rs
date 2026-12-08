@@ -316,6 +316,9 @@ pub struct PointSnapshot {
     pub quality: String,
     pub source: String,
     pub updated_ms: u64,
+    /// Display name (custom, from a register map tag or an MQTT topic); empty = none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
 }
 
 /// What the UI is allowed to know about the host.
@@ -722,19 +725,20 @@ fn snapshot_of(
 ) -> HostSnapshot {
     let slots: Vec<SlotSnapshot> = engines.iter().map(|engine| engine.snapshot()).collect();
     let ticks = slots.iter().map(|slot| slot.ticks).max().unwrap_or(0);
-    let point_rows = points
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .snapshot()
-        .into_iter()
-        .map(|p| PointSnapshot {
-            name: p.name,
-            value: p.value.as_display(),
-            quality: p.quality.label().into(),
-            source: p.source,
-            updated_ms: p.updated_ms,
-        })
-        .collect::<Vec<_>>();
+    let point_rows = {
+        let store = points.lock().unwrap_or_else(|e| e.into_inner());
+        store
+            .iter()
+            .map(|p| PointSnapshot {
+                name: p.name.clone(),
+                value: p.value.as_display(),
+                quality: p.quality.label().into(),
+                source: p.source.clone(),
+                updated_ms: p.updated_ms,
+                label: store.label(&p.name).to_string(),
+            })
+            .collect::<Vec<_>>()
+    };
     let point_count = point_rows.len();
     HostSnapshot {
         thread_name: thread_name.to_string(),

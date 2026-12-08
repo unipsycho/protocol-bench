@@ -222,8 +222,10 @@ pub fn point_combo(ui: &mut Ui, id: &str, value: &mut String, names: &[String]) 
         if names.is_empty() {
             ui.label(RichText::new("No points yet — wire some into the Dashboard node.").weak());
         }
-        for n in names.iter().filter(|n| f.is_empty() || n.to_lowercase().contains(&f)) {
-            let pretty = crate::widgets::pretty_name(n);
+        for n in names.iter().filter(|n| {
+            f.is_empty() || n.to_lowercase().contains(&f) || crate::widgets::point_label(n).is_some_and(|l| l.to_lowercase().contains(&f))
+        }) {
+            let pretty = crate::widgets::display_name(n);
             let label = if pretty == *n { n.clone() } else { format!("{pretty}   ({n})") };
             ui.selectable_value(value, n.clone(), label);
         }

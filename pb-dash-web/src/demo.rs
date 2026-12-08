@@ -187,7 +187,7 @@ impl Demo {
             let ts = wall_ms();
             let mut points = BTreeMap::new();
             for p in POINTS {
-                points.insert(p.to_string(), PointState { v: value(p, t), q: 0, ts, u: String::new() });
+                points.insert(p.to_string(), PointState { v: value(p, t), q: 0, ts, u: String::new(), l: String::new() });
             }
             let msg = if sh.points.is_empty() { ServerMsg::Snap { title: "Demo plant".into(), points } } else { ServerMsg::Chg { points } };
             sh.apply(&serde_json::to_string(&msg).unwrap_or_default());

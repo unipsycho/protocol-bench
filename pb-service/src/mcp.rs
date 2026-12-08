@@ -245,9 +245,9 @@ pub fn call_tool(name: &str, args: &Value, rt: &Arc<Mutex<Runtime>>) -> Result<V
             let rows: Vec<Value> = snap
                 .points
                 .iter()
-                .filter(|p| filter.is_empty() || p.name.to_ascii_lowercase().contains(&filter) || p.source.to_ascii_lowercase().contains(&filter))
+                .filter(|p| filter.is_empty() || p.name.to_ascii_lowercase().contains(&filter) || p.label.to_ascii_lowercase().contains(&filter) || p.source.to_ascii_lowercase().contains(&filter))
                 .take(limit)
-                .map(|p| json!({"id": p.name, "value": p.value, "quality": p.quality, "source": p.source, "updated_ms": p.updated_ms}))
+                .map(|p| json!({"id": p.name, "label": p.label, "value": p.value, "quality": p.quality, "source": p.source, "updated_ms": p.updated_ms}))
                 .collect();
             Ok(json!({"count": rows.len(), "points": rows}))
         }
@@ -257,7 +257,7 @@ pub fn call_tool(name: &str, args: &Value, rt: &Arc<Mutex<Runtime>>) -> Result<V
             snap.points
                 .iter()
                 .find(|p| p.name == n)
-                .map(|p| json!({"id": p.name, "value": p.value, "quality": p.quality, "source": p.source, "updated_ms": p.updated_ms}))
+                .map(|p| json!({"id": p.name, "label": p.label, "value": p.value, "quality": p.quality, "source": p.source, "updated_ms": p.updated_ms}))
                 .ok_or_else(|| format!("no point \"{n}\""))
         }
         "write_point" => {

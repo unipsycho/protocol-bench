@@ -109,6 +109,7 @@ impl Shared {
                     h.drain(..h.len() - HISTORY_CAP);
                 }
             }
+            crate::widgets::note_label(&name, &st.l);
             self.points.insert(name, st);
         }
     }

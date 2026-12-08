@@ -195,6 +195,7 @@ impl Runtime {
             .get("next_point_seq")
             .and_then(|v| v.as_u64())
             .unwrap_or(1);
+        let mut point_labels = std::collections::BTreeMap::new();
         if let Ok(mut store) = self.engine.points().lock() {
             if let Some(points) = value.get("points").and_then(|v| v.as_array()) {
                 let mut bindings = Vec::new();
@@ -217,7 +218,10 @@ impl Runtime {
             }
             materialize_hub_binds_json(&value, &mut store);
             store.set_next_seq_at_least(next.max(1));
+            point_labels = derive_labels(&value, &store);
+            store.set_labels(point_labels.clone());
         }
+        self.historian.set_labels(point_labels.clone());
         // MQTT pack configure — merge Hub Input/Output binds into parse_rules
         // (same as UI apply_mqtt_session) so subscribed topics upsert points.
         if let Some(mqtt) = value.get("mqtt") {
@@ -296,7 +300,10 @@ impl Runtime {
             if spec.id == "dashboard" {
                 add_dashboard_dirs(&mut section, &self.project_path);
             }
-            let json = build_ext_configure(spec, &section, value.get("hubs"));
+            let mut json = build_ext_configure(spec, &section, value.get("hubs"));
+            if spec.id == "dashboard" {
+                json = add_bind_labels(&json, &point_labels);
+            }
             self.engine.submit(id, pb_engine::EngineCommand::Configure { json });
         }
         self.open_history();
@@ -369,6 +376,99 @@ impl Runtime {
 
 /// Derive point-bus rows from hub Input / OPC UA / aggregator JSON when
 /// `points[]` was wiped by an empty UI mirror (PB-108).
+/// Last non-empty segment of a `/`- or `.`-separated path.
+fn last_segment<'a>(path: &'a str, seps: &[char]) -> &'a str {
+    path.split(|c| seps.contains(&c)).filter(|s| !s.is_empty()).last().unwrap_or(path)
+}
+
+/// Display labels per point id. Lowest priority first, so later sources win:
+/// MQTT output topics, MQTT input topics (nodes with `label_from_topic`),
+/// Modbus register names (with the connection's optional `label_prefix`),
+/// then the project's custom `labels` map, which always wins.
+fn derive_labels(value: &serde_json::Value, store: &PointStore) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    let s = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let prefixes: std::collections::BTreeMap<String, String> = value
+        .get("modbus")
+        .and_then(|m| m.get("connections"))
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .map(|c| (s(c, "id"), s(c, "label_prefix").trim().to_string()))
+        .collect();
+    let topic_label = |topic: &str, path: &str, full: bool| -> String {
+        if full {
+            if path.is_empty() { topic.to_string() } else { format!("{topic} {path}") }
+        } else if !path.is_empty() {
+            last_segment(path, &['.', '/']).to_string()
+        } else {
+            last_segment(topic, &['/']).to_string()
+        }
+    };
+    let ports: Vec<(&str, &serde_json::Value)> = value
+        .get("hubs")
+        .and_then(|h| h.get("hubs"))
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .flat_map(|hub| {
+            ["outputs", "sources"].into_iter().flat_map(move |key| {
+                hub.get(key).and_then(|v| v.as_array()).into_iter().flatten().map(move |p| (key, p))
+            })
+        })
+        .collect();
+    let set = |out: &mut std::collections::BTreeMap<String, String>, id: &str, label: String| {
+        let label = label.trim().to_string();
+        if !id.is_empty() && !label.is_empty() {
+            out.insert(id.to_string(), label);
+        }
+    };
+    // Outputs before sources: ports were ordered that way above.
+    for (_, port) in &ports {
+        let on = port.get("label_from_topic").and_then(|v| v.as_bool()).unwrap_or(false);
+        let full = port.get("label_full_topic").and_then(|v| v.as_bool()).unwrap_or(false);
+        if on {
+            for b in port.get("mqtt_outputs").and_then(|v| v.as_array()).into_iter().flatten() {
+                set(&mut out, &s(b, "point"), topic_label(&s(b, "topic"), "", full));
+            }
+            let conn = s(port, "mqtt_connection");
+            for b in port.get("mqtt_inputs").and_then(|v| v.as_array()).into_iter().flatten() {
+                let (topic, path) = (s(b, "topic"), s(b, "path"));
+                if topic.is_empty() {
+                    continue;
+                }
+                let mut id = s(b, "point");
+                if id.is_empty() {
+                    id = store.id_for_source(&mqtt_bind_source(&conn, &topic, &path)).unwrap_or("").to_string();
+                }
+                set(&mut out, &id, topic_label(&topic, &path, full));
+            }
+        }
+    }
+    for (_, port) in &ports {
+        let conn = s(port, "modbus_connection");
+        let prefix = prefixes.get(&conn).cloned().unwrap_or_default();
+        for b in port.get("modbus_inputs").and_then(|v| v.as_array()).into_iter().flatten() {
+            let name = s(b, "name");
+            if name.trim().is_empty() {
+                continue;
+            }
+            let mut id = s(b, "point");
+            if id.is_empty() {
+                id = store.id_for_source(&modbus_bind_source(&conn, b)).unwrap_or("").to_string();
+            }
+            let label = if prefix.is_empty() { name } else { format!("{prefix} {}", name.trim()) };
+            set(&mut out, &id, label);
+        }
+    }
+    if let Some(custom) = value.get("labels").and_then(|v| v.as_object()) {
+        for (id, l) in custom {
+            set(&mut out, id, l.as_str().unwrap_or("").to_string());
+        }
+    }
+    out
+}
+
 fn materialize_hub_binds_json(value: &serde_json::Value, store: &mut PointStore) {
     let Some(hubs) = value
         .get("hubs")
@@ -1283,6 +1383,20 @@ fn json_field_text(v: &serde_json::Value, k: &str) -> String {
 /// Connections are passed through (unset `enabled` = on); hub ports of this protocol become
 /// inputs (Input nodes, each bind gets its wire `source`) and outputs (Output nodes, binds
 /// without a point are dropped).
+/// Give every Output bind in an ext configure JSON its point's display label (`"label"`).
+fn add_bind_labels(json: &str, labels: &std::collections::BTreeMap<String, String>) -> String {
+    let Ok(mut v) = serde_json::from_str::<serde_json::Value>(json) else { return json.to_string() };
+    for entry in v.get_mut("outputs").and_then(|o| o.as_array_mut()).into_iter().flatten() {
+        for b in entry.get_mut("binds").and_then(|b| b.as_array_mut()).into_iter().flatten() {
+            let point = str_of(b, "point").to_string();
+            if let Some(l) = labels.get(&point) {
+                b["label"] = serde_json::json!(l);
+            }
+        }
+    }
+    v.to_string()
+}
+
 fn build_ext_configure(spec: &pb_points::addr::ExtSpec, section: &serde_json::Value, hubs: Option<&serde_json::Value>) -> String {
     let connections: Vec<serde_json::Value> = section
         .get("connections")
@@ -1401,6 +1515,34 @@ mod ext_tests {
         assert_eq!(ins[1]["binds"][0]["source"], "gen/plant::parts");
         assert_eq!(ins[1]["binds"][0]["burst_count"], 6);
         assert!(out["outputs"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
+    fn labels_come_from_tags_topics_and_custom_map() {
+        let mut store = PointStore::new();
+        let value = serde_json::json!({
+            "modbus":{"connections":[{"id":"plc","label_prefix":"Tank 1"},{"id":"m"}]},
+            "labels":{"modbus_2":"My pump"},
+            "hubs":{"hubs":[{"sources":[
+                {"protocol":"Modbus","modbus_connection":"plc","modbus_inputs":[
+                    {"name":"Level","area":"holding","address":0,"point":""},
+                    {"name":"Pump","area":"coil","address":1,"point":""}]},
+                {"protocol":"Modbus","modbus_connection":"m","modbus_inputs":[{"name":"Volts","address":5,"point":"volts"}]},
+                {"protocol":"Mqtt","mqtt_connection":"local","label_from_topic":true,"mqtt_inputs":[
+                    {"topic":"plant/line1/temp","path":"","point":""},
+                    {"topic":"plant/meter","path":"data.kw","point":"kw"}]},
+                {"protocol":"Mqtt","mqtt_connection":"local","mqtt_inputs":[{"topic":"other/x","path":"","point":"x"}]}],
+            "outputs":[{"protocol":"Mqtt","label_from_topic":true,"label_full_topic":true,"mqtt_outputs":[{"point":"out1","topic":"site/out/one"}]}]}]}});
+        materialize_hub_binds_json(&value, &mut store);
+        let l = derive_labels(&value, &store);
+        assert_eq!(l.get("modbus_1").map(String::as_str), Some("Tank 1 Level"));
+        assert_eq!(l.get("modbus_2").map(String::as_str), Some("My pump"));
+        assert_eq!(l.get("volts").map(String::as_str), Some("Volts"));
+        let tid = store.id_for_source(&mqtt_bind_source("local", "plant/line1/temp", "")).unwrap().to_string();
+        assert_eq!(l.get(&tid).map(String::as_str), Some("temp"));
+        assert_eq!(l.get("kw").map(String::as_str), Some("kw"));
+        assert_eq!(l.get("out1").map(String::as_str), Some("site/out/one"));
+        assert!(!l.contains_key("x"));
     }
 
     #[test]
