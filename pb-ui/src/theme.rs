@@ -465,6 +465,13 @@ pub fn apply_theme(ctx: &egui::Context, theme: AppTheme) {
     visuals.widgets.inactive.bg_fill = p.control;
     visuals.widgets.hovered.bg_fill = p.header_top;
     visuals.widgets.active.bg_fill = p.header_bot;
+    // Buttons, combo boxes and drag values paint with weak_bg_fill; left alone it stays egui's gray.
+    visuals.widgets.noninteractive.weak_bg_fill = p.pane;
+    visuals.widgets.inactive.weak_bg_fill = p.control;
+    visuals.widgets.hovered.weak_bg_fill = p.header_top;
+    visuals.widgets.active.weak_bg_fill = p.header_bot;
+    visuals.widgets.open.weak_bg_fill = p.header_top;
+    visuals.widgets.open.bg_fill = p.header_top;
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.line);
     visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, p.line);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, p.muted);
