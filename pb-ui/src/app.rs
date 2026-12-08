@@ -1142,6 +1142,10 @@ impl ProtocolBenchApp {
                     self.theme = next;
                     self.ui_state.theme_id = next.id().into();
                     self.mark_dirty();
+                    // Switched mid-frame: apply now and repaint so widgets don't wait for the next timer frame.
+                    theme::apply_theme(ctx, next);
+                    self.theme_applied = Some(next);
+                    ctx.request_repaint();
                 }
             }
         }
