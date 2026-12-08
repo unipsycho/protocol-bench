@@ -286,7 +286,8 @@ pub fn paint_points_table_ex(
         let action = if can_drag {
             let point_id = row.id.clone();
             let drag_id = ui.scope_id().with(("pb_pt_drag", point_id.as_str()));
-            let inner = ui.dnd_drag_source(
+            let inner = drag_source_keep_grab(
+                ui,
                 drag_id,
                 PointEmitDrag::FromPoints(point_id),
                 |ui| {
@@ -324,6 +325,31 @@ pub fn paint_points_table_ex(
         }
     }
     out
+}
+
+/// Like `Ui::dnd_drag_source`, but the dragged row keeps the spot you grabbed under the
+/// pointer instead of snapping its center to it.
+fn drag_source_keep_grab<Payload: std::any::Any + Send + Sync, R>(
+    ui: &mut egui::Ui,
+    id: Id,
+    payload: Payload,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::InnerResponse<R> {
+    if ui.ctx().is_being_dragged(id) {
+        egui::DragAndDrop::set_payload(ui.ctx(), payload);
+        let layer_id = egui::LayerId::new(egui::Order::Tooltip, id);
+        let inner = ui.scope_builder(egui::UiBuilder::new().layer_id(layer_id), add_contents);
+        let (origin, pos) = ui.ctx().input(|i| (i.pointer.press_origin(), i.pointer.interact_pos()));
+        if let (Some(origin), Some(pos)) = (origin, pos) {
+            ui.ctx()
+                .transform_layer_shapes(layer_id, egui::emath::TSTransform::from_translation(pos - origin));
+        }
+        inner
+    } else {
+        let egui::InnerResponse { inner, response } = ui.scope(add_contents);
+        let dnd = ui.interact(response.rect, id, egui::Sense::drag());
+        egui::InnerResponse::new(inner, dnd | response)
+    }
 }
 
 /// Load/store sort state in egui memory (Hub Input inspector).
