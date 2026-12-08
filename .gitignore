@@ -1,6 +1,6 @@
 /target
 **/*.rs.bk
-
+/.claude/
 
 # built protocol packs (copy with scripts/mqtt-smoke.sh)
 modules/*.so
