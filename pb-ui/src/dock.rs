@@ -44,6 +44,8 @@ pub enum DockPane {
     Dashboard,
     /// One pane that hosts every protocol's config behind a dropdown.
     Protocols,
+    /// Built-in data logger settings and status.
+    Logging,
     /// In-app user guide.
     Help,
 }
@@ -51,12 +53,13 @@ pub enum DockPane {
 impl DockPane {
     /// Rail order. Protocol panes are not on the rail: they live inside [`DockPane::Protocols`]
     /// and only enter the layout when popped out.
-    pub const ALL: [DockPane; 7] = [
+    pub const ALL: [DockPane; 8] = [
         DockPane::Project,
         DockPane::Hubs,
         DockPane::Points,
         DockPane::Mappings,
         DockPane::Traffic,
+        DockPane::Logging,
         DockPane::Protocols,
         DockPane::Help,
     ];
@@ -147,6 +150,7 @@ impl DockPane {
             Self::Snmp => "SNMP",
             Self::Wits | Self::WebSocket | Self::Sparkplug | Self::Dnp3 | Self::Can | Self::Gen | Self::Dashboard => self.ext().map(|e| e.title()).unwrap_or(""),
             Self::Protocols => "Protocols",
+            Self::Logging => "Logging",
             Self::Help => "Help",
         }
     }
@@ -169,6 +173,7 @@ impl DockPane {
             Self::Snmp => "snmp",
             Self::Wits | Self::WebSocket | Self::Sparkplug | Self::Dnp3 | Self::Can | Self::Gen | Self::Dashboard => self.ext().map(|e| e.id()).unwrap_or(""),
             Self::Protocols => "protocols",
+            Self::Logging => "logging",
             Self::Help => "help",
         }
     }
@@ -208,6 +213,7 @@ impl DockPane {
             Self::Snmp => Proto::SNMP,
             Self::Wits | Self::WebSocket | Self::Sparkplug | Self::Dnp3 | Self::Can | Self::Gen | Self::Dashboard => self.ext().map(|e| e.ink_core()).unwrap_or(Proto::TEAL),
             Self::Protocols => Proto::COPPER,
+            Self::Logging => Proto::SAGE,
             Self::Help => Proto::TEAL,
         }
     }
@@ -234,6 +240,7 @@ impl DockPane {
             Self::Snmp => Proto::SNMP_DEEP,
             Self::Wits | Self::WebSocket | Self::Sparkplug | Self::Dnp3 | Self::Can | Self::Gen | Self::Dashboard => self.ext().map(|e| e.ink_deep()).unwrap_or(Proto::TEAL_DEEP),
             Self::Protocols => Proto::COPPER_DEEP,
+            Self::Logging => Proto::SAGE_DEEP,
             Self::Help => Proto::TEAL_DEEP,
         }
     }

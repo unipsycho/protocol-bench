@@ -676,6 +676,7 @@ impl eframe::App for DashApp {
             self.shown_hash = sh.current.clone();
             crate::net::set_hash(&sh.current);
         }
+        sh.take_chart_requests();
         (self.backend)(sh, now);
     }
 }

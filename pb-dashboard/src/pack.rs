@@ -64,6 +64,24 @@ pub struct Shared {
     pub allow_edit: bool,
     pub store: Mutex<Store>,
     pub history: Mutex<History>,
+    /// Host callbacks (data logger queries); `None` in tests without a host.
+    pub host: Option<pb_abi::HostRef>,
+    /// Points a browser may see: the connection's Output binds.
+    pub allowed: Vec<String>,
+    /// Span a history request without `from` covers (the in-memory history length).
+    pub default_span_ms: i64,
+}
+
+/// `points`, `from`, `to` of a history request. Only Output-bound points are answered.
+/// `since` (older pages) is the same as `from`; `to` defaults to now.
+fn history_args(req: &Request, sh: &Shared) -> (Vec<String>, i64, i64) {
+    let points: Vec<String> = req
+        .query_param("points")
+        .map(|p| p.split(',').filter(|p| !p.is_empty() && sh.allowed.iter().any(|a| a == p)).take(32).map(str::to_string).collect())
+        .unwrap_or_default();
+    let to = req.query_param("to").and_then(|v| v.parse().ok()).filter(|t: &i64| *t > 0).unwrap_or(now_ms() as i64 + 1);
+    let from = req.query_param("from").or_else(|| req.query_param("since")).and_then(|v| v.parse().ok()).filter(|f: &i64| *f > 0).unwrap_or(to - sh.default_span_ms).min(to);
+    (points, from, to)
 }
 
 fn route(req: &Request, sh: &Shared) -> Response {
@@ -107,16 +125,51 @@ fn route(req: &Request, sh: &Shared) -> Response {
             json(serde_json::json!({"names": names, "title": sh.title, "can_edit": sh.allow_edit}))
         }
         "/api/history" => {
-            let since = req.query_param("since").and_then(|v| v.parse().ok()).unwrap_or(0u64);
+            let (points, from, to) = history_args(req, sh);
             let max = req.query_param("max").and_then(|v| v.parse().ok()).unwrap_or(600usize).clamp(4, 5000);
+            // The service's data logger first; points it does not log (or a host without one)
+            // fall back to the rolling in-memory history.
+            let logged: Value = sh
+                .host
+                .and_then(|h| h.history_query(&serde_json::json!({"op": "query", "points": points, "from": from, "to": to, "max": max}).to_string()))
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or(Value::Null);
             let mut out = serde_json::Map::new();
-            if let (Some(points), Ok(h)) = (req.query_param("points"), sh.history.lock()) {
-                for p in points.split(',').filter(|p| !p.is_empty()).take(32) {
-                    let rows: Vec<Value> = h.query(p, since, max).into_iter().map(|(t, v)| serde_json::json!([t, v])).collect();
-                    out.insert(p.to_string(), Value::Array(rows));
+            if let Ok(h) = sh.history.lock() {
+                for p in &points {
+                    match logged.get(p).and_then(|v| v.as_array()).filter(|a| !a.is_empty()) {
+                        Some(rows) => out.insert(p.clone(), Value::Array(rows.clone())),
+                        None => {
+                            let rows = h.query(p, from.max(0) as u64, max).into_iter().filter(|(t, _)| (*t as i64) < to).map(|(t, v)| serde_json::json!([t, v])).collect();
+                            out.insert(p.clone(), Value::Array(rows))
+                        }
+                    };
                 }
             }
             json(Value::Object(out))
+        }
+        "/api/history.csv" => {
+            let (points, from, to) = history_args(req, sh);
+            let csv = sh.host.and_then(|h| h.history_query(&serde_json::json!({"op": "csv", "points": points, "from": from, "to": to}).to_string()));
+            let csv = match csv.filter(|c| c.lines().count() > 1) {
+                Some(c) => c,
+                None => {
+                    // No logger data: export what the in-memory history holds.
+                    let mut s = String::from("time_utc,epoch_ms,point,value\n");
+                    if let Ok(h) = sh.history.lock() {
+                        for p in &points {
+                            for (t, v) in h.query(p, from.max(0) as u64, usize::MAX) {
+                                if (t as i64) < to {
+                                    s.push_str(&format!(",{t},{p},{v}\n"));
+                                }
+                            }
+                        }
+                    }
+                    s
+                }
+            };
+            let name: String = sh.title.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
+            Response::new(200, "text/csv; charset=utf-8", csv).with_header("Content-Disposition", &format!("attachment; filename=\"{name}-history.csv\""))
         }
         p => pb_webserve::serve_asset(ASSETS, p),
     }
@@ -133,6 +186,9 @@ pub fn run(mut ctx: LinkCtx) {
         allow_edit: !matches!(ctx.conn.get("allow_edit"), Some(Value::Bool(false))),
         store: Mutex::new(Store::new(dir)),
         history: Mutex::new(History::new(ctx.conn.n("history_minutes", 60.0) as u32, 1000)),
+        host: Some(ctx.host),
+        allowed: ctx.outputs.iter().map(|b| b.point.clone()).collect(),
+        default_span_ms: ctx.conn.n("history_minutes", 60.0).max(1.0) as i64 * 60_000,
     });
     while !ctx.stopped() {
         let listener = match TcpListener::bind((host.as_str(), port)) {
@@ -337,10 +393,24 @@ mod tests {
         assert_eq!(psi.last().unwrap()[1], 3040.0);
         assert!(psi.windows(2).all(|w| w[0][0].as_u64() <= w[1][0].as_u64()));
         assert!(h["mode"].as_array().unwrap().is_empty(), "text points have no history");
-        assert!(h["nope"].as_array().unwrap().is_empty());
+        assert!(h.get("nope").is_none(), "points that are not Output binds are never answered");
         let since = psi[2][0].as_u64().unwrap();
         let h2: Value = serde_json::from_str(&http(port, "GET", &format!("/api/history?points=psi&since={since}"), "").1).unwrap();
         assert_eq!(h2["psi"].as_array().unwrap().len(), psi.len() - 2);
+    }
+
+    #[test]
+    fn history_csv_exports_bound_points() {
+        let (port, mut p) = started(r#"[{"point":"psi"}]"#);
+        p.write_point("psi", "12.5");
+        p.write_point("secret", "1");
+        std::thread::sleep(Duration::from_millis(300));
+        let (status, body) = http(port, "GET", "/api/history.csv?points=psi,secret", "");
+        assert_eq!(status, 200);
+        let lines: Vec<&str> = body.lines().collect();
+        assert_eq!(lines[0], "time_utc,epoch_ms,point,value");
+        assert!(lines[1..].iter().all(|l| l.ends_with(",psi,12.5")), "{body}");
+        assert!(!body.contains("secret"));
     }
 
     #[test]

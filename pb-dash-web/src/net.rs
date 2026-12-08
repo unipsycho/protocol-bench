@@ -105,10 +105,6 @@ mod web {
         Ok((resp.status(), text.as_string().unwrap_or_default()))
     }
 
-    fn enc(s: &str) -> String {
-        js_sys::encode_uri_component(s).into()
-    }
-
     /// Run queued commands (one async task each).
     pub fn pump(shared: &Rc<RefCell<Shared>>, ctx: &egui::Context, cmds: Vec<Cmd>) {
         for cmd in cmds {
@@ -147,6 +143,23 @@ mod web {
             },
             Cmd::Delete(name) => {
                 let _ = fetch("DELETE", &format!("/api/dashboards/{}", enc(&name)), None).await;
+            }
+            Cmd::Range(points, window, from, to) => {
+                let q = points.iter().map(|p| enc(p)).collect::<Vec<_>>().join(",");
+                if let Ok((200, text)) = fetch("GET", &format!("/api/history?points={q}&from={from}&to={to}&max=1000"), None).await {
+                    if let Ok(serde_json::Value::Object(m)) = serde_json::from_str::<serde_json::Value>(&text) {
+                        let mut s = shared.borrow_mut();
+                        for (p, rows) in m {
+                            let rows: Vec<(u64, f64)> = rows.as_array().map(|a| a.iter().filter_map(|r| Some((r[0].as_u64()?, r[1].as_f64()?))).collect()).unwrap_or_default();
+                            s.on_range(&p, window, rows);
+                        }
+                    }
+                }
+            }
+            Cmd::OpenUrl(url) => {
+                if let Some(w) = web_sys::window() {
+                    let _ = w.open_with_url_and_target(&url, "_blank");
+                }
             }
             Cmd::History(points, since) => {
                 let q = points.iter().map(|p| enc(p)).collect::<Vec<_>>().join(",");
@@ -217,4 +230,17 @@ pub fn clock_hm() -> String {
         let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         format!("{:02}:{:02}", (s / 3600) % 24, (s / 60) % 60)
     }
+}
+
+/// Percent-encode a URL component (everything but unreserved characters).
+pub fn enc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }

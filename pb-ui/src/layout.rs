@@ -114,7 +114,7 @@ impl LayoutNode {
                     SplitDir::Row,
                     0.76,
                     leaf(DockPane::Protocols),
-                    leaf(DockPane::Traffic),
+                    tabs(&[DockPane::Traffic, DockPane::Logging]),
                 ),
             ),
         )

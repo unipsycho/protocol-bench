@@ -15,6 +15,25 @@ pub enum Cmd {
     Delete(String),
     /// History for these points since this server time (ms).
     History(Vec<String>, u64),
+    /// Logged history for a chart time range: points, window (ms, the cache key), from, to.
+    Range(Vec<String>, u64, u64, u64),
+    /// Open a URL in a new tab (CSV download).
+    OpenUrl(String),
+}
+
+/// Logged history fetched for one chart window.
+#[derive(Default, Clone)]
+pub struct Ranged {
+    pub rows: Vec<(u64, f64)>,
+    /// Server time the request was made (0 = in flight, never answered yet).
+    pub asked: u64,
+    pub answered: bool,
+}
+
+/// What a chart asked for while painting (charts only see `&Shared`).
+pub enum ChartReq {
+    Range { point: String, window: u64 },
+    Csv { points: Vec<String>, window: u64 },
 }
 
 #[derive(Default)]
@@ -43,7 +62,14 @@ pub struct Shared {
     pub redo: Vec<Layout>,
     /// Points whose server history was already requested (asked once per page load).
     pub history_asked: std::collections::BTreeSet<String>,
+    /// Logged history per (point, chart window ms), for windows longer than the browser keeps.
+    pub ranged: BTreeMap<(String, u64), Ranged>,
+    /// Filled by charts during painting; turned into commands by [`Shared::take_chart_requests`].
+    pub chart_requests: std::cell::RefCell<Vec<ChartReq>>,
 }
+
+/// Chart windows longer than this (ms) draw logged history fetched from the server.
+pub const RANGE_FETCH_OVER: u64 = 10 * 60_000;
 
 /// History kept per point in the browser.
 const HISTORY_CAP: usize = 7200;
@@ -97,6 +123,75 @@ impl Shared {
             self.server_now = self.server_now.max(t);
         }
         self.history.insert(point.to_string(), merged);
+    }
+
+    /// Logged history for one chart window arrived.
+    pub fn on_range(&mut self, point: &str, window: u64, rows: Vec<(u64, f64)>) {
+        let r = self.ranged.entry((point.to_string(), window)).or_default();
+        r.rows = rows;
+        r.answered = true;
+    }
+
+    /// Rows a chart with this window draws for `point`: logged history for the range, then the
+    /// live samples newer than it. Short windows use the live history alone.
+    pub fn chart_rows(&self, point: &str, window: u64) -> std::borrow::Cow<'_, [(u64, f64)]> {
+        let live: &[(u64, f64)] = self.history.get(point).map(|v| v.as_slice()).unwrap_or(&[]);
+        if window <= RANGE_FETCH_OVER {
+            return std::borrow::Cow::Borrowed(live);
+        }
+        let need_refresh = match self.ranged.get(&(point.to_string(), window)) {
+            None => true,
+            Some(r) => r.asked > 0 && self.server_now.saturating_sub(r.asked) > (window / 120).max(15_000),
+        };
+        if need_refresh {
+            self.chart_requests.borrow_mut().push(ChartReq::Range { point: point.to_string(), window });
+        }
+        match self.ranged.get(&(point.to_string(), window)).filter(|r| !r.rows.is_empty()) {
+            Some(r) => {
+                let last = r.rows.last().map(|x| x.0).unwrap_or(0);
+                let mut v = r.rows.clone();
+                v.extend(live.iter().filter(|x| x.0 > last));
+                std::borrow::Cow::Owned(v)
+            }
+            None => std::borrow::Cow::Borrowed(live),
+        }
+    }
+
+    /// Turn what charts asked for while painting into commands (one range request per window,
+    /// never two in flight for the same point and window).
+    pub fn take_chart_requests(&mut self) {
+        let reqs = std::mem::take(&mut *self.chart_requests.borrow_mut());
+        let now = self.server_now;
+        let mut by_window: BTreeMap<u64, Vec<String>> = BTreeMap::new();
+        for r in reqs {
+            match r {
+                ChartReq::Range { point, window } => {
+                    let e = self.ranged.entry((point.clone(), window)).or_default();
+                    // In flight (asked, not answered, under 30 s ago): wait for it.
+                    if e.asked > 0 && !e.answered && now.saturating_sub(e.asked) < 30_000 {
+                        continue;
+                    }
+                    if e.asked > 0 && now.saturating_sub(e.asked) <= (window / 120).max(15_000) {
+                        continue;
+                    }
+                    e.asked = now.max(1);
+                    e.answered = false;
+                    let v = by_window.entry(window).or_default();
+                    if !v.contains(&point) {
+                        v.push(point);
+                    }
+                }
+                ChartReq::Csv { points, window } => {
+                    let q = points.iter().map(|p| crate::net::enc(p)).collect::<Vec<_>>().join(",");
+                    let to = now + 1;
+                    self.outbox.push(Cmd::OpenUrl(format!("/api/history.csv?points={q}&from={}&to={to}", to.saturating_sub(window))));
+                }
+            }
+        }
+        for (window, points) in by_window {
+            let to = now + 1;
+            self.outbox.push(Cmd::Range(points, window, to.saturating_sub(window), to));
+        }
     }
 
     pub fn on_list(&mut self, names: Vec<String>, title: String, can_edit: bool) {
@@ -380,5 +475,42 @@ mod tests {
         s.layout.tile_mut(n).unwrap().point = "b".into();
         s.queue_history();
         assert_eq!(s.outbox, vec![Cmd::History(vec!["b".into()], 0)], "numeric trend lines too; 'a' is not asked twice");
+    }
+
+    #[test]
+    fn long_chart_windows_fetch_logged_history_once_and_merge_live_data() {
+        let mut s = Shared::new();
+        s.server_now = 100_000_000;
+        s.history.insert("p".into(), vec![(99_990_000, 5.0), (100_000_000, 6.0)]);
+        // Short windows draw live data only and ask for nothing.
+        assert_eq!(s.chart_rows("p", 300_000).len(), 2);
+        s.take_chart_requests();
+        assert!(s.outbox.is_empty());
+        // A day: one range request, not repeated while in flight.
+        let day = 86_400_000;
+        let _ = s.chart_rows("p", day);
+        let _ = s.chart_rows("p", day);
+        s.take_chart_requests();
+        assert_eq!(s.outbox, vec![Cmd::Range(vec!["p".into()], day, 100_000_001 - day, 100_000_001)]);
+        s.outbox.clear();
+        let _ = s.chart_rows("p", day);
+        s.take_chart_requests();
+        assert!(s.outbox.is_empty(), "in flight");
+        // The answer goes in front of the live samples newer than it.
+        s.on_range("p", day, vec![(20_000_000, 1.0), (99_990_000, 4.0)]);
+        assert_eq!(s.chart_rows("p", day).to_vec(), vec![(20_000_000, 1.0), (99_990_000, 4.0), (100_000_000, 6.0)]);
+        s.take_chart_requests();
+        assert!(s.outbox.is_empty(), "fresh enough");
+        // Refreshed once the window's refresh period has passed.
+        s.server_now += day / 120 + 1;
+        let _ = s.chart_rows("p", day);
+        s.take_chart_requests();
+        assert!(matches!(s.outbox.as_slice(), [Cmd::Range(..)]));
+        // CSV opens the export URL for the visible range.
+        s.outbox.clear();
+        s.chart_requests.borrow_mut().push(ChartReq::Csv { points: vec!["p".into(), "a b".into()], window: 1000 });
+        s.take_chart_requests();
+        let Cmd::OpenUrl(u) = &s.outbox[0] else { panic!() };
+        assert!(u.starts_with("/api/history.csv?points=p,a%20b&from="), "{u}");
     }
 }

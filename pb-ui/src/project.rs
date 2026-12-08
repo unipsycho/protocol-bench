@@ -79,6 +79,9 @@ pub struct ProjectFile {
     /// Dock visibility, tab order, splitters. Absent → seed once from current ui.toml (PB-95).
     #[serde(default)]
     pub layout: Option<DockLayout>,
+    /// Built-in data logger: logged points, retention, monthly backup (the service logs).
+    #[serde(default)]
+    pub logging: pb_historian::LoggingConfig,
 }
 
 /// Project-scoped dock layout (not theme / auto-run — those stay in `ui.toml`).
@@ -155,6 +158,7 @@ impl Default for ProjectFile {
             hubs: None,
             settings: ProjectSettings::default(),
             layout: None,
+            logging: pb_historian::LoggingConfig::default(),
         }
     }
 }
@@ -1664,6 +1668,7 @@ mod tests {
                 auto_run_embedded_broker: false,
             },
             layout: None,
+            logging: pb_historian::LoggingConfig::default(),
         };
         let text = serde_json::to_string_pretty(&project).unwrap();
         let back: ProjectFile = serde_json::from_str(&text).unwrap();

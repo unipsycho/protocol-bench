@@ -194,6 +194,23 @@ fn dispatch(
                 Err(e) => Response::err(id, e),
             }
         }
+        pb_ipc::METHOD_HISTORY_STATUS => match serde_json::to_value(rt.historian.status()) {
+            Ok(v) => Response::ok(id, v),
+            Err(e) => Response::err(id, e.to_string()),
+        },
+        pb_ipc::METHOD_HISTORY_BACKUP => {
+            let month = req.params.get("month").and_then(|v| v.as_str()).unwrap_or_default();
+            match rt.historian.backup_now(month) {
+                Ok(()) => Response::ok(id, serde_json::json!({ "ok": true })),
+                Err(e) => Response::err(id, e),
+            }
+        }
+        pb_ipc::METHOD_HISTORY_QUERY => {
+            let mut q = req.params.clone();
+            q["op"] = serde_json::json!("query");
+            let text = rt.historian.handle_request(&q.to_string());
+            Response::ok(id, serde_json::from_str(&text).unwrap_or(serde_json::Value::Null))
+        }
         other => Response::err(id, format!("unknown method: {other}")),
     }
 }

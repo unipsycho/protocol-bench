@@ -760,7 +760,7 @@ mod tests {
     }
 
     fn host(log: &'static Log) -> HostRef {
-        HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: log as *const Log as *mut c_void, upsert_point: Some(cap), log_message: None })
+        HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: log as *const Log as *mut c_void, upsert_point: Some(cap), log_message: None, history_query: None })
     }
 
     fn wait(what: &str, f: impl Fn() -> bool) {

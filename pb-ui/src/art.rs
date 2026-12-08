@@ -111,6 +111,7 @@ pub fn pane_glyph(pane: DockPane) -> &'static str {
         DockPane::Gen => "\u{EA9A}",                             // wave-sine
         DockPane::Dashboard => "\u{E628}",                       // gauge
         DockPane::Protocols => "\u{EB56}",                       // plugs
+        DockPane::Logging => "\u{E1DE}",                         // database
         DockPane::Help => "\u{E3E8}",                            // question
     }
 }
@@ -161,6 +162,7 @@ fn paint_pane_icon_drawn(painter: &Painter, rect: Rect, pane: DockPane, ink: Col
             }
         }
         DockPane::Protocols => icon_protocols(painter, rect, stroke, ink),
+        DockPane::Logging => icon_traffic(painter, rect, stroke),
         DockPane::Help => icon_help(painter, rect, stroke, ink),
     }
 }
@@ -191,6 +193,7 @@ pub fn paint_hero(painter: &Painter, pane: DockPane, rect: Rect) {
             }
         }
         DockPane::Protocols => hero_hubs(painter, rect),
+        DockPane::Logging => hero_traffic(painter, rect),
         DockPane::Help => hero_points(painter, rect),
     }
 }

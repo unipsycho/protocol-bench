@@ -1008,7 +1008,7 @@ mod tests {
 
     /// Host with no callbacks: upserts and logs are dropped.
     fn quiet_host() -> HostRef {
-        HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: std::ptr::null_mut(), upsert_point: None, log_message: None })
+        HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: std::ptr::null_mut(), upsert_point: None, log_message: None, history_query: None })
     }
 
     #[test]

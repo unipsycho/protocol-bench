@@ -464,6 +464,7 @@ mod tests {
             ctx: std::ptr::null_mut(),
             upsert_point: None,
             log_message: None,
+            history_query: None,
         })
     }
 

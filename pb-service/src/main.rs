@@ -82,6 +82,15 @@ pub(crate) fn run_foreground() -> Result<(), String> {
         }
     });
 
+    // Dashboards are edited in the browser: pick up new chart points for the data logger.
+    let rt_logging = Arc::clone(&runtime);
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_secs(5));
+        if let Ok(mut rt) = rt_logging.lock() {
+            rt.refresh_logging(false);
+        }
+    });
+
     tray::spawn(Arc::clone(&runtime));
     mcp::spawn(Arc::clone(&runtime));
     server::serve(runtime, port)

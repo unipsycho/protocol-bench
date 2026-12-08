@@ -76,6 +76,9 @@ pub struct ProtocolBenchApp {
     project_settings: ProjectSettings,
     /// Last settings snapshot written to the project file.
     settings_saved: ProjectSettings,
+    /// Data logger settings (project `logging` section) and the Logging pane state.
+    logging: crate::logging_panel::LoggingPanelState,
+    logging_saved: pb_historian::LoggingConfig,
     /// Current JSON project path (MQTT + hubs + points).
     project_path: PathBuf,
     /// Last MQTT snapshot written to the project file.
@@ -305,6 +308,7 @@ impl ProtocolBenchApp {
         let mut files_saved = FilesProject::default();
         let mut ext_saved = crate::ext_proto::ExtSections::default();
         let mut project_settings = ProjectSettings::default();
+        let mut logging_cfg = pb_historian::LoggingConfig::default();
         // Quiet offline: chip shows disconnected; left status stays calm (PB-101).
         let mut status = "Ready".into();
         let mut service_connected = false;
@@ -360,6 +364,7 @@ impl ProtocolBenchApp {
                         file.files.apply_to_panel(&mut files);
                         file.ext.apply_to_panels(&mut ext);
                         project_settings = file.settings.clone();
+                        logging_cfg = file.logging.clone();
                         // PB-58: legacy project auto-run → app setting (ui.toml).
                         if file.settings.auto_run_embedded_broker && !ui_state.auto_run_embedded_hubs
                         {
@@ -431,6 +436,7 @@ impl ProtocolBenchApp {
         }
         let hubs_saved = ui_state.hubs.clone();
         let settings_saved = project_settings.clone();
+        let logging_saved = logging_cfg.clone();
         let layout_saved = DockLayout::from_ui(&ui_state);
         let live_host = engine.snapshot();
         let live_points_fp = Self::points_fingerprint(&live_host);
@@ -463,6 +469,8 @@ impl ProtocolBenchApp {
             traffic: TrafficPanelState::default(),
             project_settings,
             settings_saved,
+            logging: crate::logging_panel::LoggingPanelState::new(logging_cfg),
+            logging_saved,
             project_path,
             mqtt_saved,
             http_saved,
@@ -618,6 +626,7 @@ impl ProtocolBenchApp {
         let ext_dirty = crate::ext_proto::ExtSections::from_panels(&self.ext) != self.ext_saved;
         let hubs_dirty = self.ui_state.hubs != self.hubs_saved;
         let settings_dirty = self.project_settings != self.settings_saved;
+        let logging_dirty = self.logging.cfg != self.logging_saved;
         let layout_dirty = DockLayout::from_ui(&self.ui_state) != self.layout_saved;
         // Save only when something actually changed — no timer flush when clean.
         if !(mqtt_dirty
@@ -630,6 +639,7 @@ impl ProtocolBenchApp {
             || ext_dirty
             || hubs_dirty
             || settings_dirty
+            || logging_dirty
             || layout_dirty)
         {
             return;
@@ -708,6 +718,7 @@ impl ProtocolBenchApp {
             hubs: Some(self.ui_state.hubs.clone()),
             settings: self.project_settings.clone(),
             layout: Some(layout.clone()),
+            logging: self.logging.cfg.clone(),
         };
         // Service owns project.json — persist only via IPC (pass path so Save as retargets).
         let value = serde_json::to_value(&file).map_err(|e| e.to_string())?;
@@ -728,6 +739,7 @@ impl ProtocolBenchApp {
         self.hubs_saved = self.ui_state.hubs.clone();
         self.settings_saved = self.project_settings.clone();
         self.layout_saved = layout;
+        self.logging_saved = self.logging.cfg.clone();
         self.last_project_save = Instant::now();
         if persist::note_recent_project(&mut self.ui_state, &self.project_path) {
             self.mark_dirty();
@@ -873,6 +885,7 @@ impl ProtocolBenchApp {
         file.modbus.apply_to_panel(&mut self.modbus);
         file.files.apply_to_panel(&mut self.files);
         file.ext.apply_to_panels(&mut self.ext);
+        self.logging = crate::logging_panel::LoggingPanelState::new(file.logging.clone());
         self.project_settings = file.settings.clone();
         if file.settings.auto_run_embedded_broker && !self.ui_state.auto_run_embedded_hubs {
             self.ui_state.auto_run_embedded_hubs = true;
@@ -900,6 +913,7 @@ impl ProtocolBenchApp {
         self.hubs_saved = self.ui_state.hubs.clone();
         self.settings_saved = self.project_settings.clone();
         self.layout_saved = DockLayout::from_ui(&self.ui_state);
+        self.logging_saved = self.logging.cfg.clone();
         self.project_path = path;
         opcua_panel::apply_opcua_session(&self.engine, &mut self.opcua, &self.ui_state.hubs);
         opcua_panel::maybe_auto_start_embedded(
@@ -2288,6 +2302,7 @@ impl ProtocolBenchApp {
                 &mut self.project_settings,
                 &self.project_path,
                 &mut protocols,
+                &mut self.logging,
             );
             if protocols.selected != self.ui_state.protocols_selected {
                 self.ui_state.protocols_selected = protocols.selected;

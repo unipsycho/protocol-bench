@@ -35,6 +35,8 @@ pub fn rel_label(secs_ago: f64) -> String {
     let s = secs_ago.round() as i64;
     if s <= 0 {
         "now".into()
+    } else if s >= 86_400 && s % 86_400 == 0 {
+        format!("-{}d", s / 86_400)
     } else if s % 3600 == 0 {
         format!("-{}h", s / 3600)
     } else if s % 60 == 0 {
@@ -53,7 +55,7 @@ pub fn value_at(rows: &[(u64, f64)], t: u64) -> Option<f64> {
 }
 
 struct Line<'a> {
-    rows: &'a [(u64, f64)],
+    rows: std::borrow::Cow<'a, [(u64, f64)]>,
     color: Color32,
     axis: usize,
     style: &'a str,
@@ -63,17 +65,18 @@ struct Line<'a> {
 pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok: bool) {
     let painter = ui.painter_at(rect.expand(28.0));
     let inner = card(&painter, rect, t, pal, false);
-    let window = if t.window_secs == 0 { 300 } else { t.window_secs } as u64 * 1000;
+    let win_id = Id::unique(("pb_chart_window", t.id));
+    let tile_window = if t.window_secs == 0 { 300 } else { t.window_secs } as u64 * 1000;
+    let window: u64 = ui.data(|d| d.get_temp(win_id)).unwrap_or(tile_window);
     let now = sh.server_now.max(1);
     let t0 = now.saturating_sub(window);
-    let empty: Vec<(u64, f64)> = Vec::new();
     let lines: Vec<Line> = t
         .series
         .iter()
         .enumerate()
         .filter(|(_, s)| !s.point.is_empty())
         .map(|(i, s)| Line {
-            rows: sh.history.get(&s.point).unwrap_or(&empty),
+            rows: sh.chart_rows(&s.point, window),
             color: series_color(s, i),
             axis: (s.axis.min(1)) as usize,
             style: s.style.as_str(),
@@ -121,6 +124,37 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
     let legend_h = y + chip_h - inner.min.y;
     ui.data_mut(|d| d.insert_temp(hid_id, hidden.clone()));
 
+    // Time range chips + CSV, top right of the card while the pointer is over it. The choice is
+    // this viewer's only (the saved window is set in the tile editor).
+    if hover_ok && ui.input(|i| i.pointer.hover_pos()).is_some_and(|p| rect.contains(p)) {
+        const RANGES: [(&str, u64); 7] = [("5m", 300), ("1h", 3600), ("8h", 28_800), ("24h", 86_400), ("7d", 604_800), ("30d", 2_592_000), ("CSV", 0)];
+        let h = 20.0;
+        let mut x = rect.max.x - 10.0;
+        let y = rect.min.y + 6.0;
+        for (k, (label, secs)) in RANGES.iter().enumerate().rev() {
+            let g = painter.layout_no_wrap(label.to_string(), FontId::proportional(11.0), pal.text);
+            let w = g.size().x + 12.0;
+            let r = Rect::from_min_size(Pos2::new(x - w, y), Vec2::new(w, h));
+            x -= w + 3.0;
+            let resp = ui.interact(r, Id::unique(("pb_chart_range", t.id, k)), Sense::click());
+            let on = *secs * 1000 == window;
+            let tip = if *secs == 0 { "Download this chart's data for the time shown as CSV".to_string() } else { format!("Show the last {label}") };
+            let resp = resp.on_hover_text(tip);
+            painter.rect_filled(r, h / 2.0, if on { pal.line } else if resp.hovered() { pal.panel2.gamma_multiply(1.4) } else { pal.panel2 });
+            painter.galley(Pos2::new(r.min.x + 6.0, r.center().y - g.size().y / 2.0), g, if on { pal.text } else { pal.muted });
+            if resp.clicked() {
+                if *secs == 0 {
+                    let points = lines.iter().zip(t.series.iter().filter(|s| !s.point.is_empty())).map(|(_, s)| s.point.clone()).collect();
+                    sh.chart_requests.borrow_mut().push(crate::state::ChartReq::Csv { points, window });
+                } else if *secs * 1000 == tile_window {
+                    ui.data_mut(|d| d.remove::<u64>(win_id));
+                } else {
+                    ui.data_mut(|d| d.insert_temp(win_id, *secs * 1000));
+                }
+            }
+        }
+    }
+
     let right_axis = lines.iter().any(|l| l.axis == 1);
     let plot = Rect::from_min_max(
         Pos2::new(inner.min.x + 42.0, inner.min.y + legend_h + 10.0),
@@ -139,7 +173,7 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
             yr[l.axis].1 = yr[l.axis].1.max(v);
         }
         // The value held from before the window start is on screen too.
-        if let Some(v) = value_at(l.rows, t0) {
+        if let Some(v) = value_at(&l.rows, t0) {
             yr[l.axis].0 = yr[l.axis].0.min(v);
             yr[l.axis].1 = yr[l.axis].1.max(v);
         }
@@ -199,7 +233,7 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
     for (i, l) in lines.iter().enumerate().filter(|(i, _)| !hidden[*i]) {
         let _ = i;
         let mut pts: Vec<Pos2> = Vec::new();
-        let hold = value_at(l.rows, t0);
+        let hold = value_at(&l.rows, t0);
         if let Some(v) = hold {
             pts.push(Pos2::new(plot.min.x, to_y(l.axis, v)));
         }
@@ -236,7 +270,7 @@ pub fn paint(ui: &mut Ui, rect: Rect, t: &Tile, sh: &Shared, pal: &Pal, hover_ok
         if let Some(pos) = ui.input(|i| i.pointer.hover_pos()).filter(|p| plot.contains(*p)) {
             let ts = t0 + (window as f64 * ((pos.x - plot.min.x) / plot.width()) as f64) as u64;
             painter.line_segment([Pos2::new(pos.x, plot.min.y), Pos2::new(pos.x, plot.max.y)], Stroke::new(1.0, pal.muted));
-            let rows: Vec<(String, Color32, Option<f64>)> = lines.iter().enumerate().filter(|(i, _)| !hidden[*i]).map(|(_, l)| (l.label.clone(), l.color, value_at(l.rows, ts))).collect();
+            let rows: Vec<(String, Color32, Option<f64>)> = lines.iter().enumerate().filter(|(i, _)| !hidden[*i]).map(|(_, l)| (l.label.clone(), l.color, value_at(&l.rows, ts))).collect();
             let text_h = 14.0;
             let w = rows.iter().map(|(n, _, v)| painter.layout_no_wrap(format!("{n}  {}", v.map(fmt_auto).unwrap_or_else(|| "—".into())), FontId::proportional(11.0), pal.text).size().x).fold(60.0f32, f32::max) + 22.0;
             let h = rows.len() as f32 * text_h + 14.0;

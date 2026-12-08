@@ -167,6 +167,12 @@ pub const METHOD_IMPORT_BINDINGS: &str = "import_bindings";
 pub const METHOD_PING: &str = "ping";
 /// Stop every embedded hub and disconnect every client (project file is left as is).
 pub const METHOD_STOP_ALL: &str = "stop_all";
+/// Data logger status (`pb_historian::HistorianStatus` as JSON).
+pub const METHOD_HISTORY_STATUS: &str = "history_status";
+/// Back up one month now: params `{"month": "YYYY-MM"}`.
+pub const METHOD_HISTORY_BACKUP: &str = "history_backup";
+/// History of points: params `{"points": [...], "from": ms, "to": ms, "max": n}`.
+pub const METHOD_HISTORY_QUERY: &str = "history_query";
 
 /// Rebuild a wire snapshot for clients (engine HostSnapshot is authoritative).
 pub fn status_from_host(host: &HostSnapshot, project_path: &str, last_error: &str) -> ServiceStatus {

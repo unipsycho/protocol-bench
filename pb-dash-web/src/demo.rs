@@ -162,6 +162,23 @@ impl Demo {
                         sh.on_history(&p, rows);
                     }
                 }
+                Cmd::Range(points, window, from, to) => {
+                    // Synthetic "logged" history: 500 samples across the window.
+                    let now_t = self.t();
+                    let now_ms = wall_ms();
+                    for p in points {
+                        let step = ((to - from) / 500).max(1);
+                        let rows: Vec<(u64, f64)> = (0..500u64)
+                            .filter_map(|i| {
+                                let ts = from + i * step;
+                                let ago = now_ms.saturating_sub(ts) as f64 / 1000.0;
+                                Some((ts, crate::state::as_f64(&value(&p, now_t - ago))?))
+                            })
+                            .collect();
+                        sh.on_range(&p, window, rows);
+                    }
+                }
+                Cmd::OpenUrl(_) => {}
             }
         }
         let t = self.t();

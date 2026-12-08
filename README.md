@@ -73,6 +73,7 @@ The smokes need python3 and use a private config dir, so a running UI never atta
 | `pb-wits`, `pb-websocket`, `pb-sparkplug`, `pb-dnp3`, `pb-can` | Ext protocol packs (`cdylib`) — WITS level 0 in / out (TCP / serial), WebSocket JSON client + server, Sparkplug B host + edge node, DNP3 TCP master (polls + controls), CAN / SocketCAN signals (J1939 PGNs) |
 | `pb-gen` | Generator pack (`cdylib`) — synthetic signals (waveforms, random walks, process shapes, counters, formulas) on interval / random-timer / burst triggers; a source only. Models live in the plain rlib `pb-signal`, the expression language in `pb-expr` (also behind Calculation-node formulas) |
 | `pb-dashboard` | Dashboard output pack (`cdylib`) — hosts a live browser dashboard on its own port, fed by hub Output binds (the egui/wasm app in `pb-dash-web` is built by `scripts/build-dashboard.sh` and embedded; shared layout / wire types in `pb-dash-model`, HTTP helper in `pb-webserve`). Snapping-grid page with Numeric / Text / Gauge / Bar / Indicator / Chart / Label widgets, in-page editing, several saved dashboards per node (`docs/dashboard-plan.md`) |
+| `pb-historian` | Built-in data logger the service runs: one SQLite file per project in three tiers (raw samples 48 h, compressed hour blocks 90 days, 1-minute / 1-hour rollups 2 years), size cap, monthly backup to CSV / Parquet / SQLite. Feeds dashboard chart history; settings in the app's Logging panel. Without the default `store` feature only its config types build (used by `pb-ui`) |
 | `pb-extkit` | Shared runtime for the ext packs: workers per connection, config diffing, output routing, status / "seen on the wire" |
 | `pb-proto` | Pure codecs shared by packs and the simulator: WITS, Sparkplug B protobuf, DNP3 (link / transport / application + demo outstation), CAN signals + SocketCAN |
 | `pb-sim` | Demo field devices (frac spread, bottling line, lift station) and `watch` / `check` point tools |
@@ -83,7 +84,7 @@ All protocol packs in the table are live. The service also hosts an MCP server f
 
 ## Key dependencies
 
-`eframe` / `egui` 0.29 (UI), `rumqttc` + `rumqttd` (MQTT client / broker), `async-opcua` (OPC UA), `serialport` (serial), `ureq` (HTTP), `tokio`, `serde` / `serde_json`, `libloading` (pack loading), `rfd` (native file dialogs). Versions are pinned in [Cargo.toml](Cargo.toml).
+`eframe` / `egui` 0.29 (UI), `rumqttc` + `rumqttd` (MQTT client / broker), `async-opcua` (OPC UA), `serialport` (serial), `ureq` (HTTP), `tokio`, `serde` / `serde_json`, `libloading` (pack loading), `rfd` (native file dialogs), `rusqlite` (bundled SQLite) and `parquet` (data logger). Versions are pinned in [Cargo.toml](Cargo.toml).
 
 ## Try the Modbus Plant demo
 

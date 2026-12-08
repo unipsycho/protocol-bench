@@ -182,6 +182,7 @@ fn load_one(path: &Path, points: Arc<Mutex<PointStore>>) -> Result<LoadedPack, P
         ctx: bridge.as_ref() as *const HostBridge as *mut _,
         upsert_point: Some(crate::pack_engine::host_upsert_point),
         log_message: Some(crate::pack_engine::host_log_message),
+        history_query: Some(crate::pack_engine::host_history_query),
     });
 
     Ok(LoadedPack {

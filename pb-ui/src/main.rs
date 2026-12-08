@@ -17,6 +17,7 @@ mod ext_proto;
 mod hub_status;
 mod help_catalog;
 mod help_panel;
+mod logging_panel;
 mod hubs;
 mod http_panel;
 mod las_panel;

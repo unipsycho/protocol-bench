@@ -399,3 +399,29 @@ fn _keep_write_cstr_linked() {
         let _ = write_cstr(buf.as_mut_ptr(), buf.len(), "x");
     }
 }
+
+/// Answers packs' history requests (the service installs its data logger here).
+type HistoryHandler = Box<dyn Fn(&str) -> String + Send + Sync>;
+static HISTORY: std::sync::OnceLock<HistoryHandler> = std::sync::OnceLock::new();
+
+/// Install the process's history handler (first call wins). Packs reach it through
+/// `PbHostApi::history_query`.
+pub fn set_history_handler(f: impl Fn(&str) -> String + Send + Sync + 'static) {
+    let _ = HISTORY.set(Box::new(f));
+}
+
+pub unsafe extern "C" fn host_history_query(
+    _ctx: *mut c_void,
+    request: *const c_char,
+    reply: pb_abi::PbReplyFn,
+    user: *mut c_void,
+) -> c_int {
+    let Some(h) = HISTORY.get() else { return -1 };
+    if request.is_null() {
+        return -1;
+    }
+    let req = CStr::from_ptr(request).to_string_lossy();
+    let out = h(&req);
+    reply(user, out.as_ptr(), out.len());
+    0
+}

@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 use pb_engine::{EngineHandle, EngineId, EngineOptions, HostSnapshot};
 use pb_ipc::{status_from_host, PointBindingWire, ServiceStatus};
 use pb_points::addr::{file_bind_source, http_bind_source, las_bind_source, mqtt_bind_source, snmp_bind_source, stream_bind_source};
-use pb_points::{PointBinding, PointStore};
+use pb_historian::{Historian, LoggingConfig};
+use pb_points::{PointBinding, PointObserver, PointStore, PointValue, Quality};
 
 pub struct Runtime {
     pub engine: EngineHandle,
@@ -14,12 +15,25 @@ pub struct Runtime {
     pub project_json: serde_json::Value,
     pub last_error: String,
     pub auto_run_hubs: bool,
+    /// Built-in data logger (one database per project).
+    pub historian: Historian,
+    /// Chart points the logger was last configured with (to spot dashboard edits).
+    logged_chart_points: Vec<String>,
 }
 
 impl Runtime {
     /// Spawn the engine (loading packs from `modules`) and, when `project_path` exists, apply it.
     pub fn start(modules: Option<PathBuf>, project_path: PathBuf) -> Self {
         let points = Arc::new(Mutex::new(PointStore::new()));
+        let historian = Historian::new();
+        {
+            let h = historian.clone();
+            if let Ok(mut store) = points.lock() {
+                store.set_observer(Some(PointObserver(Arc::new(move |id, v, q, ts| h.offer(id, ts as i64, numeric(v, q))))));
+            }
+            let h = historian.clone();
+            pb_engine::set_history_handler(move |req| h.handle_request(req));
+        }
         let engine = EngineHandle::spawn_with(EngineOptions {
             modules_dir: modules,
             points: Some(Arc::clone(&points)),
@@ -30,6 +44,8 @@ impl Runtime {
             project_json: serde_json::json!({ "version": 7 }),
             last_error: String::new(),
             auto_run_hubs: false,
+            historian,
+            logged_chart_points: Vec::new(),
         };
         // Headless / demo hosts: start embedded brokers and servers without a UI attaching.
         let auto_run = std::env::var("PB_AUTO_RUN_HUBS").is_ok_and(|v| matches!(v.trim(), "1" | "true" | "yes" | "on"));
@@ -283,8 +299,51 @@ impl Runtime {
             let json = build_ext_configure(spec, &section, value.get("hubs"));
             self.engine.submit(id, pb_engine::EngineCommand::Configure { json });
         }
+        self.open_history();
+        self.refresh_logging(true);
         self.last_error.clear();
         Ok(())
+    }
+
+    /// Open this project's history database (`<config dir>/history/<project>.db`); backups go
+    /// to `<config dir>/log-backups/<project>/` unless the project names a folder.
+    fn open_history(&mut self) {
+        // Unit tests never write into the real config folder.
+        #[cfg(test)]
+        let root = Some(std::env::temp_dir().join(format!("pb-service-test-{}", std::process::id())));
+        #[cfg(not(test))]
+        let root = pb_ipc::config_dir();
+        let Some(root) = root else { return };
+        let stem = project_stem(&self.project_path);
+        let db = root.join("history").join(format!("{stem}.db"));
+        if let Err(e) = self.historian.open(&db, &stem, &root.join("log-backups").join(&stem)) {
+            self.last_error = format!("data logger: {e}");
+        }
+    }
+
+    /// Re-read the project's logging settings and the points dashboard charts show, and hand
+    /// them to the logger. Without `force` it only acts when the chart points changed (called
+    /// every few seconds to pick up dashboard edits made in the browser).
+    pub fn refresh_logging(&mut self, force: bool) {
+        let mut charts: Vec<String> = Vec::new();
+        for dir in dashboard_dirs(&self.project_json, &self.project_path) {
+            for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+                if e.path().extension().is_some_and(|x| x == "json") {
+                    if let Ok(v) = std::fs::read_to_string(e.path()).map(|t| serde_json::from_str::<serde_json::Value>(&t)) {
+                        if let Ok(v) = v {
+                            charts.extend(pb_historian::chart_points(&v));
+                        }
+                    }
+                }
+            }
+        }
+        charts.sort();
+        charts.dedup();
+        if !force && charts == self.logged_chart_points {
+            return;
+        }
+        self.historian.configure(LoggingConfig::from_project(&self.project_json), &charts);
+        self.logged_chart_points = charts;
     }
 
     /// Seed the point store with saved short ids before packs start publishing.
@@ -1108,13 +1167,50 @@ fn build_modbus_configure(modbus: &serde_json::Value, hubs: Option<&serde_json::
     serde_json::json!({ "connections": connections, "inputs": inputs, "outputs": outputs }).to_string()
 }
 
+/// A point value as the logger records it: numbers as they are, booleans as 0 / 1, numeric
+/// text parsed; anything else, or a bad-quality update, is `None`.
+fn numeric(v: &PointValue, q: Quality) -> Option<f64> {
+    if q == Quality::Bad {
+        return None;
+    }
+    match v {
+        PointValue::F64(f) => Some(*f),
+        PointValue::I64(i) => Some(*i as f64),
+        PointValue::Bool(b) => Some(*b as u8 as f64),
+        PointValue::String(s) => match s.trim().to_ascii_lowercase().as_str() {
+            "true" | "on" => Some(1.0),
+            "false" | "off" => Some(0.0),
+            t => t.parse().ok(),
+        },
+        PointValue::Bytes(_) => None,
+    }
+}
+
+/// File-safe project name: the file stem with odd characters replaced.
+fn project_stem(project: &std::path::Path) -> String {
+    let stem = project.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "project".into());
+    stem.chars().map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_' | ' ') { c } else { '_' }).collect()
+}
+
+/// The layout folders of every dashboard connection in the project.
+fn dashboard_dirs(project: &serde_json::Value, path: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut section = project.get("dashboard").cloned().unwrap_or_else(|| serde_json::json!({}));
+    add_dashboard_dirs(&mut section, path);
+    section
+        .get("connections")
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c.get("data_dir").and_then(|d| d.as_str()).map(std::path::PathBuf::from))
+        .collect()
+}
+
 /// Saved dashboards live next to the service's other state, in
 /// `<config dir>/dashboards/<project name>/<connection id>/`, so two projects (or two dashboard
 /// nodes) never share layouts. Each dashboard connection is handed its folder as `data_dir`.
 fn add_dashboard_dirs(section: &mut serde_json::Value, project: &std::path::Path) {
     let Some(root) = pb_ipc::config_dir().map(|d| d.join("dashboards")) else { return };
-    let stem = project.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "project".into());
-    let stem: String = stem.chars().map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_' | ' ') { c } else { '_' }).collect();
+    let stem = project_stem(project);
     for c in section.get_mut("connections").and_then(|v| v.as_array_mut()).into_iter().flatten() {
         let id = c.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
         if id.is_empty() || id.contains(['/', '\\']) {
@@ -1568,6 +1664,44 @@ mod modbus_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logger_values_from_points() {
+        assert_eq!(numeric(&PointValue::F64(2.5), Quality::Good), Some(2.5));
+        assert_eq!(numeric(&PointValue::I64(-3), Quality::Uncertain), Some(-3.0));
+        assert_eq!(numeric(&PointValue::Bool(true), Quality::Good), Some(1.0));
+        assert_eq!(numeric(&PointValue::String(" 12.5 ".into()), Quality::Good), Some(12.5));
+        assert_eq!(numeric(&PointValue::String("OFF".into()), Quality::Good), Some(0.0));
+        assert_eq!(numeric(&PointValue::String("auto".into()), Quality::Good), None);
+        assert_eq!(numeric(&PointValue::F64(1.0), Quality::Bad), None, "bad quality is a gap, not a value");
+        assert_eq!(numeric(&PointValue::Bytes(vec![1]), Quality::Good), None);
+    }
+
+    #[test]
+    fn project_logging_section_reaches_the_logger_and_points_get_logged() {
+        let path = std::env::temp_dir().join(format!("pb-logtest-{}.json", std::process::id()));
+        let mut rt = Runtime::start(None, path.clone());
+        rt.put_project(serde_json::json!({"version": 11, "logging": {"points": {"calc_1": {"deadband": 0.5, "interval_secs": 30}}}}), false, None).unwrap();
+        let logged = rt.historian.logged();
+        assert_eq!(logged.len(), 1);
+        assert_eq!((logged[0].id.as_str(), logged[0].cfg.deadband), ("calc_1", 0.5));
+        // A point update flows store -> observer -> logger -> database.
+        if let Ok(mut s) = rt.engine.points().lock() {
+            s.upsert("calc_1", PointValue::F64(42.0), Quality::Good, "");
+        }
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let q = rt.historian.query(&["calc_1".to_string()], 0, i64::MAX, 10);
+            if q["calc_1"].as_array().is_some_and(|a| a.len() == 1) {
+                assert_eq!(q["calc_1"][0][1], 42.0);
+                break;
+            }
+            assert!(std::time::Instant::now() < end, "sample never stored: {q}");
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        rt.historian.close();
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn stop_all_hubs_on_empty_engine_is_safe() {

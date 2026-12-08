@@ -29,6 +29,7 @@ members = [
     "pb-dnp3",
     "pb-can",
     "pb-gen",
+    "pb-historian",
     "pb-sim",
     "pb-service",
     "pb-ui",
@@ -62,6 +63,7 @@ pb-dash-model = { path = "pb-dash-model" }
 pb-expr = { path = "pb-expr" }
 pb-signal = { path = "pb-signal" }
 pb-proto = { path = "pb-proto" }
+pb-historian = { path = "pb-historian", default-features = false }
 serialport = { version = "4", default-features = false }
 regex = "1"
 ureq = { version = "2.12", features = ["json"] }

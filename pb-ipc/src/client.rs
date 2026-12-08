@@ -222,6 +222,21 @@ impl RemoteHandle {
         Arc::clone(&self.agg_rt)
     }
 
+    /// Data logger status as JSON (`pb_historian::HistorianStatus`).
+    pub fn history_status(&self) -> Result<serde_json::Value, String> {
+        self.call(crate::proto::METHOD_HISTORY_STATUS, serde_json::Value::Null)
+    }
+
+    /// Start a backup of one month (`YYYY-MM`) of logged data.
+    pub fn history_backup(&self, month: &str) -> Result<(), String> {
+        self.call(crate::proto::METHOD_HISTORY_BACKUP, serde_json::json!({ "month": month })).map(|_| ())
+    }
+
+    /// Logged history of `points` over `[from, to)` ms, about `max` rows each.
+    pub fn history_query(&self, points: &[String], from: i64, to: i64, max: usize) -> Result<serde_json::Value, String> {
+        self.call(crate::proto::METHOD_HISTORY_QUERY, serde_json::json!({ "points": points, "from": from, "to": to, "max": max }))
+    }
+
     /// The service's current project document.
     pub fn get_project_json(&self) -> Result<serde_json::Value, String> {
         self.call(METHOD_GET_PROJECT, serde_json::Value::Null)

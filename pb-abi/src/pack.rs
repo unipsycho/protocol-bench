@@ -85,6 +85,26 @@ impl HostRef {
     pub fn upsert_text(&self, name: &str, source: &str, v: &str, quality: i32) {
         self.upsert(name, source, PB_VALUE_STRING, v.as_bytes(), quality);
     }
+
+    /// Ask the host's data logger (JSON request in, answer text out). `None` when the host has
+    /// no logger.
+    pub fn history_query(&self, request: &str) -> Option<String> {
+        let q = self.0.history_query?;
+        unsafe extern "C" fn reply(user: *mut c_void, data: *const u8, len: usize) {
+            let out = &mut *(user as *mut Option<String>);
+            let bytes = if data.is_null() { &[][..] } else { std::slice::from_raw_parts(data, len) };
+            *out = Some(String::from_utf8_lossy(bytes).into_owned());
+        }
+        let mut out: Option<String> = None;
+        let c = cstring(request);
+        // SAFETY: see `log`; `out` outlives the call and the host replies before returning.
+        let rc = unsafe { q(self.0.ctx, c.as_ptr(), reply, &mut out as *mut Option<String> as *mut c_void) };
+        if rc == 0 {
+            out
+        } else {
+            None
+        }
+    }
 }
 
 /// What a protocol pack implements. Defaults cover packs that are read-only / need no polling.
@@ -358,7 +378,7 @@ mod tests {
     }
 
     fn host() -> PbHostApi {
-        PbHostApi { abi_version: PB_ABI_VERSION, ctx: std::ptr::null_mut(), upsert_point: None, log_message: Some(log_cb) }
+        PbHostApi { abi_version: PB_ABI_VERSION, ctx: std::ptr::null_mut(), upsert_point: None, log_message: Some(log_cb), history_query: None }
     }
 
     fn read(f: unsafe extern "C" fn(*mut c_void, *mut c_char, usize) -> c_int, h: *mut c_void) -> String {

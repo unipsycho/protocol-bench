@@ -321,6 +321,7 @@ pub fn paint(
     settings: &mut ProjectSettings,
     project_path: &std::path::Path,
     protocols: &mut ProtocolsView,
+    logging: &mut crate::logging_panel::LoggingPanelState,
 ) -> crate::hubs::HubChange {
     match pane {
         DockPane::Protocols => {
@@ -333,7 +334,7 @@ pub fn paint(
             };
             let body = paint(
                 ui, chosen, host, p, hubs, engine, mqtt, opcua, http, streams, las, snmp,
-                modbus, files, ext, points, traffic, settings, project_path, protocols,
+                modbus, files, ext, points, traffic, settings, project_path, protocols, logging,
             );
             header.change.join(body)
         }
@@ -419,6 +420,11 @@ pub fn paint(
             if let Some(e) = pane.ext() {
                 change.dirty = crate::ext_proto::paint_panel(ui, p, ext.get_mut(e), host);
             }
+            change
+        }
+        DockPane::Logging => {
+            let mut change = crate::hubs::HubChange::quiet();
+            change.ui_dirty = crate::logging_panel::paint(ui, p, logging, engine, host);
             change
         }
         DockPane::Help => {
@@ -756,7 +762,7 @@ fn columns(pane: DockPane) -> &'static [(&'static str, f32)] {
         DockPane::Las => &[("NAME", 0.28), ("PATH", 0.48), ("ROLE", 0.24)],
         DockPane::Snmp => &[("NAME", 0.28), ("HOST", 0.44), ("VER", 0.28)],
         DockPane::Wits | DockPane::WebSocket | DockPane::Sparkplug | DockPane::Dnp3 | DockPane::Can | DockPane::Gen | DockPane::Dashboard => &[("NAME", 0.30), ("ENDPOINT", 0.50), ("STATE", 0.20)],
-        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols => &[("NAME", 1.0)],
+        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols | DockPane::Logging => &[("NAME", 1.0)],
     }
 }
 
@@ -774,7 +780,7 @@ fn empty_message(pane: DockPane) -> &'static str {
         DockPane::Las => "No endpoints yet",
         DockPane::Snmp => "No targets yet",
         DockPane::Wits | DockPane::WebSocket | DockPane::Sparkplug | DockPane::Dnp3 | DockPane::Can | DockPane::Gen | DockPane::Dashboard => "No connections yet",
-        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols => "",
+        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols | DockPane::Logging => "",
     }
 }
 

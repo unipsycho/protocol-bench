@@ -99,6 +99,19 @@ pub struct PointStore {
     sources_by_id: BTreeMap<String, String>,
     /// Next sequential number to issue (starts at 1; never decreases).
     next_seq: u64,
+    /// Told about every value update (the data logger listens here).
+    observer: Option<PointObserver>,
+}
+
+/// Callback for value updates: `(short id, value, quality, updated ms)`. Runs with the store
+/// locked, so it must be quick and must not touch the store.
+#[derive(Clone)]
+pub struct PointObserver(pub std::sync::Arc<dyn Fn(&str, &PointValue, Quality, u64) + Send + Sync>);
+
+impl std::fmt::Debug for PointObserver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PointObserver")
+    }
 }
 
 impl Default for PointStore {
@@ -108,6 +121,7 @@ impl Default for PointStore {
             ids_by_source: BTreeMap::new(),
             sources_by_id: BTreeMap::new(),
             next_seq: 1,
+            observer: None,
         }
     }
 }
@@ -118,9 +132,24 @@ impl PointStore {
         Self::default()
     }
 
+    /// Install (or remove) the value-update callback. Survives [`PointStore::clear`].
+    pub fn set_observer(&mut self, observer: Option<PointObserver>) {
+        self.observer = observer;
+    }
+
+    /// Store a point and tell the observer.
+    fn put(&mut self, p: Point) {
+        if let Some(o) = &self.observer {
+            (o.0)(&p.name, &p.value, p.quality, p.updated_ms);
+        }
+        self.points.insert(p.name.clone(), p);
+    }
+
     /// Drop every point and binding and restart numbering (switching projects).
     pub fn clear(&mut self) {
+        let observer = self.observer.take();
         *self = Self::default();
+        self.observer = observer;
     }
 
     /// Upsert by short id (name) with source metadata.
@@ -136,16 +165,13 @@ impl PointStore {
         if is_short_point_id(&name) && is_address_path(&source) {
             self.bind(&name, &source);
         }
-        self.points.insert(
-            name.clone(),
-            Point {
-                name,
-                value,
-                quality,
-                source,
-                updated_ms: now_ms(),
-            },
-        );
+        self.put(Point {
+            name,
+            value,
+            quality,
+            source,
+            updated_ms: now_ms(),
+        });
     }
 
     /// Pack-facing upsert: `name` may be a long address or a short id.
@@ -163,16 +189,13 @@ impl PointStore {
             // Packs still pass the long path as the name; host owns short ids.
             let proto = protocol_code(source).unwrap_or_else(|| protocol_from_address(name));
             let id = self.ensure_id(proto, name);
-            self.points.insert(
-                id.clone(),
-                Point {
-                    name: id.clone(),
-                    value,
-                    quality,
-                    source: name.to_string(),
-                    updated_ms: now_ms(),
-                },
-            );
+            self.put(Point {
+                name: id.clone(),
+                value,
+                quality,
+                source: name.to_string(),
+                updated_ms: now_ms(),
+            });
             return id;
         }
         let meta = if is_address_path(source) {
@@ -186,16 +209,13 @@ impl PointStore {
         if is_short_point_id(name) && is_address_path(&meta) {
             self.bind(name, &meta);
         }
-        self.points.insert(
-            name.to_string(),
-            Point {
-                name: name.to_string(),
-                value,
-                quality,
-                source: meta,
-                updated_ms: now_ms(),
-            },
-        );
+        self.put(Point {
+            name: name.to_string(),
+            value,
+            quality,
+            source: meta,
+            updated_ms: now_ms(),
+        });
         name.to_string()
     }
 
@@ -413,6 +433,22 @@ pub fn now_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn observer_sees_value_updates_and_survives_clear() {
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, PointValue, Quality)>::new()));
+        let s2 = seen.clone();
+        let mut store = PointStore::new();
+        store.set_observer(Some(PointObserver(std::sync::Arc::new(move |id, v, q, _| s2.lock().unwrap().push((id.to_string(), v.clone(), q))))));
+        store.upsert("calc_1", PointValue::F64(1.5), Quality::Good, "");
+        let id = store.upsert_from_pack("modbus/plc/hr/40001", PointValue::I64(7), Quality::Bad, "modbus/plc");
+        store.clear();
+        store.upsert("calc_1", PointValue::Bool(true), Quality::Good, "");
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 3, "the observer outlives clear()");
+        assert_eq!(seen[0], ("calc_1".into(), PointValue::F64(1.5), Quality::Good));
+        assert_eq!(seen[1], (id, PointValue::I64(7), Quality::Bad), "long addresses are reported by short id");
+    }
 
     #[test]
     fn upsert_replaces_value() {

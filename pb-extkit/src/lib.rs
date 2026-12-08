@@ -776,7 +776,7 @@ pub mod testhost {
     /// A new log and a host that writes into it.
     pub fn host() -> (&'static Log, HostRef) {
         let log: &'static Log = Box::leak(Box::new(Mutex::new(Vec::new())));
-        let h = HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: log as *const Log as *mut c_void, upsert_point: Some(cap), log_message: None });
+        let h = HostRef::new(PbHostApi { abi_version: PB_ABI_VERSION, ctx: log as *const Log as *mut c_void, upsert_point: Some(cap), log_message: None, history_query: None });
         (log, h)
     }
 

@@ -1027,6 +1027,52 @@ Both sit **on a wire**, not as free-floating nodes.
     },
     // ───────────────────────────── Monitoring ─────────────────────────────
     Article {
+        id: "data-logging",
+        title: "Data logging and history",
+        category: Category::Monitoring,
+        accent: None,
+        tags: &["logging", "history", "historian", "trend", "backup", "csv", "parquet", "sqlite", "retention"],
+        summary: "The service records point values so dashboard charts show history, and backs each month up to files.",
+        body: r#"
+The service has a built-in data logger. It keeps one database per project and logs while the service runs, whether or not the app or a dashboard is open.
+
+## What gets logged
+
+- Points you choose in the **Logging** panel (**Log this point**).
+- Every point a **dashboard chart** shows, automatically. These are tagged *dashboard*. Take the point off every chart and logging stops; its stored history stays until retention removes it.
+- Numbers are logged as they are, on / off values as 1 / 0. Text is not logged.
+
+A sample is stored when the value moves by more than the **deadband** (0 = any change), and at least once per **interval** while it holds still. Changing the settings of a dashboard point makes it a chosen point.
+
+## How long data is kept
+
+| Tier | Default | What it is |
+|---|---|---|
+| Every sample | 48 hours | One row per sample, fastest for zoomed-in charts |
+| Compressed samples | 90 days | Full detail, about 1–3 bytes a sample |
+| Hourly summaries | 2 years | Min / max / average per hour for long trends |
+
+1-minute summaries are kept for a month. When the database reaches the **size cap** (2 GB by default) the oldest compressed data goes first.
+
+## Charts
+
+Hover a dashboard chart for the time range buttons (**5m** to **30d**) and **CSV**. Long ranges read the summaries, so a month of data draws instantly; spikes stay visible because each bucket keeps its minimum and maximum.
+
+## Monthly backup
+
+Turn on **Back up each month automatically** and pick formats:
+
+- **CSV**: `time_utc, epoch_ms, point, value`. Opens in Excel.
+- **Parquet**: compact columns for Python, Power BI, DuckDB and data lakes.
+- **SQLite**: a standalone database with a `samples` table and a `samples_utc` view.
+
+Files are named `<project>-YYYY-MM.<ext>`. **Back up now** writes any month on demand.
+
+i> The database is in the service's settings folder under `history/`; backups go to `log-backups/<project>/` unless you pick a folder.
+"#,
+        related: &["points-overview", "point-quality"],
+    },
+    Article {
         id: "mappings",
         title: "Mappings",
         category: Category::Monitoring,

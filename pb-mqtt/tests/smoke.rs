@@ -81,6 +81,7 @@ fn open_pack(captured: &Arc<Mutex<Captured>>) -> (*mut c_void, PbPackApi) {
         ctx: Arc::as_ptr(captured) as *mut c_void,
         upsert_point: Some(upsert),
         log_message: Some(log_message),
+        history_query: None,
     };
     let mut api = unsafe { std::mem::zeroed::<PbPackApi>() };
     assert_eq!(unsafe { pb_pack_register(&mut api) }, 0);

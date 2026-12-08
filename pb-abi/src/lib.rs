@@ -11,7 +11,7 @@ pub use pack::{value_text, HostRef, Pack};
 use std::os::raw::{c_char, c_int, c_void};
 
 /// Host / pack ABI major. Bump when the C layout or semantics break.
-pub const PB_ABI_VERSION: u32 = 1;
+pub const PB_ABI_VERSION: u32 = 2;
 
 /// Value kind for [`PbHostApi::upsert_point`].
 pub const PB_VALUE_BOOL: i32 = 0;
@@ -52,7 +52,21 @@ pub struct PbHostApi {
     /// Host log line (UTF-8).
     pub log_message:
         Option<unsafe extern "C" fn(ctx: *mut c_void, level: i32, message: *const c_char)>,
+    /// ABI 2: ask the host's data logger for history. `request` is a UTF-8 JSON request; the
+    /// host calls `reply(user, data, len)` once with the answer before returning. Returns 0 when
+    /// answered, -1 when the host has no logger.
+    pub history_query: Option<
+        unsafe extern "C" fn(
+            ctx: *mut c_void,
+            request: *const c_char,
+            reply: PbReplyFn,
+            user: *mut c_void,
+        ) -> c_int,
+    >,
 }
+
+/// Receives a host answer (bytes valid only during the call).
+pub type PbReplyFn = unsafe extern "C" fn(user: *mut c_void, data: *const u8, len: usize);
 
 /// Pack entry points the host calls after a successful register.
 #[repr(C)]
@@ -157,6 +171,6 @@ mod tests {
     fn pack_api_is_c_layout() {
         let _ = MaybeUninit::<PbPackApi>::uninit();
         let _ = MaybeUninit::<PbHostApi>::uninit();
-        assert_eq!(PB_ABI_VERSION, 1);
+        assert_eq!(PB_ABI_VERSION, 2);
     }
 }

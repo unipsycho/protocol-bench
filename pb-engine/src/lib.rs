@@ -9,7 +9,7 @@ mod loader;
 mod pack_engine;
 
 pub use loader::{default_modules_dir, load_packs, verify_pack_stub, LoadedPack, PackLoadError};
-pub use pack_engine::PackEngine;
+pub use pack_engine::{set_history_handler, PackEngine};
 
 use pb_points::PointStore;
 use serde::{Deserialize, Serialize};
