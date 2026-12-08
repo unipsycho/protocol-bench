@@ -118,6 +118,11 @@ impl PointStore {
         Self::default()
     }
 
+    /// Drop every point and binding and restart numbering (switching projects).
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
     /// Upsert by short id (name) with source metadata.
     pub fn upsert(
         &mut self,

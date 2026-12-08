@@ -123,6 +123,9 @@ impl Runtime {
             self.project_path = path.to_path_buf();
             self.auto_run_hubs = auto_run_hubs;
             self.project_json = serde_json::json!({ "version": 7 });
+            if let Ok(mut store) = self.engine.points().lock() {
+                store.clear();
+            }
             return Ok(());
         }
         let text = std::fs::read_to_string(path)
@@ -134,6 +137,10 @@ impl Runtime {
         }
         self.project_path = path.to_path_buf();
         self.auto_run_hubs = auto_run_hubs;
+        // A different project: points from the previous one must not carry over.
+        if let Ok(mut store) = self.engine.points().lock() {
+            store.clear();
+        }
         self.apply_project_value(value, auto_run_hubs)
     }
 

@@ -176,12 +176,15 @@ struct Anchor {
 
 /// Write an empty project to `path` (File → New). The name comes from the file name.
 /// The dialog already asked before overwriting, so an existing file is replaced.
-fn write_blank_project(path: &Path) -> Result<(), String> {
-    let name = path
-        .file_stem()
+fn blank_project_name(path: &Path) -> String {
+    path.file_stem()
         .and_then(|s| s.to_str())
         .map(|s| s.replace(['-', '_'], " "))
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+fn write_blank_project(path: &Path) -> Result<(), String> {
+    let name = blank_project_name(path);
     let file = ProjectFile::blank(&name);
     let text = serde_json::to_string_pretty(&file).map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
@@ -849,6 +852,18 @@ impl ProtocolBenchApp {
         self.project_synced = true;
         let value = self.engine.get_project_json()?;
         let file: ProjectFile = serde_json::from_value(value).map_err(|e| e.to_string())?;
+        self.adopt_file(file, path, open);
+        Ok(())
+    }
+
+    /// Put `file` into every panel, the hub diagram and the point mirror. `fresh` (a project
+    /// switch) drops the previous project's points first.
+    fn adopt_file(&mut self, file: ProjectFile, path: PathBuf, fresh: bool) {
+        if fresh {
+            if let Ok(mut store) = self.engine.points().lock() {
+                store.clear();
+            }
+        }
         file.mqtt.apply_to_panel(&mut self.mqtt);
         file.opcua.apply_to_panel(&mut self.opcua);
         file.http.apply_to_panel(&mut self.http);
@@ -909,7 +924,6 @@ impl ProtocolBenchApp {
         if seed_layout {
             let _ = self.save_project_now();
         }
-        Ok(())
     }
 
     /// Append `.json` when the save dialog left the extension off.
@@ -993,7 +1007,20 @@ impl ProtocolBenchApp {
                     FilePickKind::New => {
                         let path = Self::ensure_project_ext(path);
                         match write_blank_project(&path) {
-                            Ok(()) => self.request_project_open(path),
+                            Ok(()) if !self.running_hubs().is_empty() => {
+                                self.request_project_open(path)
+                            }
+                            Ok(()) => {
+                                if let Err(err) = self.load_project_from_path(path.clone()) {
+                                    // Service unreachable: still start the new project here,
+                                    // empty, rather than leaving the old one on screen.
+                                    let name = blank_project_name(&path);
+                                    self.adopt_file(ProjectFile::blank(&name), path, true);
+                                    self.status = format!(
+                                        "New project created (service: {err})"
+                                    );
+                                }
+                            }
                             Err(err) => self.status = format!("New project failed: {err}"),
                         }
                     }

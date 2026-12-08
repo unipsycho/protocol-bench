@@ -108,3 +108,28 @@ fn status_and_snapshot_answer_on_an_idle_service() {
     svc.kill();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn switching_projects_drops_the_old_points() {
+    let root = scratch("switchpts");
+    let svc = Service::start(&root.join("xdg"), None);
+    let h = svc.connect();
+    let old = root.join("old.json");
+    let doc = serde_json::json!({
+        "version": 11,
+        "points": [{ "id": "mqtt_1", "source": "mqtt/local/a" }, { "id": "mqtt_2", "source": "mqtt/local/b" }],
+        "next_point_seq": 3,
+        "hubs": { "hubs": [] }
+    });
+    std::fs::write(&old, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
+    h.open_project(&old.display().to_string(), false).unwrap();
+    assert_eq!(h.status().unwrap().point_count, 2, "old project's points loaded");
+    let blank = root.join("blank.json");
+    write_project(&blank, "blank");
+    h.open_project(&blank.display().to_string(), false).unwrap();
+    assert_eq!(h.status().unwrap().point_count, 0, "new project starts with no points");
+    h.open_project(&root.join("missing.json").display().to_string(), false).unwrap();
+    assert_eq!(h.status().unwrap().point_count, 0);
+    svc.kill();
+    let _ = std::fs::remove_dir_all(&root);
+}
