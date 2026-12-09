@@ -56,7 +56,7 @@ impl Category {
             Self::Points => "Points",
             Self::Hubs => "Hubs & diagram",
             Self::Transforms => "Calc & Agg",
-            Self::Monitoring => "Mappings & traffic",
+            Self::Monitoring => "Monitoring",
             Self::Protocols => "Protocols",
             Self::Service => "Service & packs",
             Self::Reference => "Reference",
@@ -72,8 +72,8 @@ impl Category {
             Self::Points => "The shared values everything flows through: ids, quality and the Points panel.",
             Self::Hubs => "Hubs, the diagram, wiring, Input and Output nodes, starting and stopping hubs.",
             Self::Transforms => "Calculations on a wire (scale, deadband, averages…) and Aggregators.",
-            Self::Monitoring => "Check what leaves where in Mappings, and what is live in Traffic.",
-            Self::Protocols => "Set up and bind MQTT, Modbus, OPC UA, Streams, HTTP, files, LAS, SNMP, WITS, WebSocket, Sparkplug B, DNP3 and CAN.",
+            Self::Monitoring => "Web dashboards, data logging and history, what leaves where in Mappings, and what is live in Traffic.",
+            Self::Protocols => "Set up and bind MQTT, Modbus, OPC UA, Streams, HTTP, files, LAS, SNMP, WITS, WebSocket, Sparkplug B, DNP3, CAN and the Generator.",
             Self::Service => "Running the service, protocol packs, troubleshooting and security.",
             Self::Reference => "JSON paths, the glossary, and what is not built yet.",
         }
@@ -154,7 +154,11 @@ Moving a value between a serial instrument, a Modbus device, a log file, an MQTT
 | WebSocket | JSON client and server |
 | Sparkplug B | Host and edge node |
 | DNP3 | TCP master: polls and controls |
-| CAN | SocketCAN signals, including J1939 PGNs |
+| CAN | Signals and J1939 PGNs over SocketCAN, a virtual bus or a PCAN Ethernet gateway |
+| Generator | Synthetic data for demos and tests, no device needed |
+| Dashboard | A live web dashboard page, hosted by the service |
+
+The service also logs point history for charts and monthly backups (see **Data logging and history**).
 
 > New here? Read **Quick start** next, then **Core concepts**.
 "#,
@@ -416,7 +420,8 @@ To work on two protocols side by side, click **Pop out**: the current protocol g
 |---|---|
 | Project | Project summary tiles and hub inventory |
 | Hubs | The hub diagram and node properties |
-| Points | Every point with value, quality, source, update time |
+| Points | Every point with label, value, quality, source, update time |
+| Logging | Which points the data logger records, retention and monthly backups |
 | Mappings | Read-only list of every route |
 | Traffic | Listeners, connected clients and throughput |
 | Help | This guide |
@@ -620,7 +625,7 @@ scripts/dev.sh --project ../protocol-bench-projects/frac-spread.json
 | **frac-spread.json** | MQTT (broker :1885) | 4 frac pumps + blender (Modbus TCP 5021–5025), wellhead RTU (DNP3 :20000), pressure-pumping WITS feed (:5101), pump 1 engine (CAN J1939, vcan0, disabled until present) | WITS to the data van (:5100), WebSocket dashboard (:8765), `frac/#` topics, stage LAS log, ESD → RTU CROB, pump 1 rate / enable from `frac/cmd/#` |
 | **bottling-line.json** | MQTT (broker :1886) | Line PLC (5031), conveyor / filler VFDs (5032 / 5034), energy meter (5033), robot cell as a Sparkplug B edge node | ISA-95 UNS `plant/bottling/line2/#`, Sparkplug B gateway edge node, WebSocket dashboard (:8766), line run + conveyor speed from MQTT |
 | **water-lift-station.json** | OPC UA server (:4855) | Lift station RTU (DNP3 :20001), chlorine analyzer (Modbus TCP 5041) | OPC UA for SCADA, two-way web HMI on WebSocket :8767 (pump commands → DNP3 CROBs) |
-| **generator-plant.json** | MQTT (broker :1887) | None — six Generator nodes make the data (every signal type and trigger) | UNS topics `plant/gen/#` |
+| **generator-plant.json** | MQTT (broker :1887) | None — six Generator nodes make the data (every signal type and trigger) | UNS topics `plant/gen/#`, live web dashboard (:8780) |
 
 ## Things to try
 
@@ -641,7 +646,7 @@ Run the service without the UI: `PB_AUTO_RUN_HUBS=1 PB_MODULES=… PB_PROJECT=�
         title: "Points",
         category: Category::Points,
         accent: None,
-        tags: &["points", "values", "store", "ids", "tags"],
+        tags: &["points", "values", "store", "ids", "tags", "filter", "search", "live data", "no data", "label"],
         summary: "The shared, project-wide values every Input creates and every Output reads.",
         body: r#"
 A **point** is one shared value. All points live in one project-wide store, so the **Points** panel always shows everything.
@@ -650,22 +655,31 @@ A **point** is one shared value. All points live in one project-wide store, so t
 
 | Column | Meaning |
 |---|---|
-| **NAME** | The short point id, e.g. `mqtt_3` |
+| **NAME** | The short point id, e.g. `mqtt_3`. The dot before it is the point's quality |
+| **LABEL** | A readable name. Click the cell to type your own (see **Point ids**) |
 | **VALUE** | The latest value (number, bool or text) |
-| **QUALITY** | Good, Uncertain or Bad |
 | **SOURCE** | The wire address it came from |
 | **UPDATED** | How long ago it last changed |
 
+Click a column heading to sort by it; click again to reverse the order.
+
+## Finding points
+
+- **Search** matches the name, label or source as you type.
+- **All points / Live data / No data** shows every point, only points that have received a value, or only points still waiting for their first value. **No data** is a quick way to find a bind that never matched.
+- **Any time / Last 1 min / … / Last 24 h** shows only points updated within that time, so stalled feeds drop out of the list.
+
 ## Where points come from
 
-A point is created by an **Input bind**. The hub that owns that Input is the point's **origin hub**. Aggregators create derived points (`agg_N`).
+A point is created by an **Input bind**. The hub that owns that Input is the point's **origin hub**. Aggregators create derived points (`agg_N`) and Generators create points with no device behind them.
 
 ## Using points
 
-- Drag points from the Points panel onto an Output's emit list (Streams) or bind list.
-- Outputs pick points by id.
+- Drag a row from the Points panel onto a Streams Output's emit list or onto an Output's bind list. The row stays under the pointer where you grabbed it.
+- Outputs pick points by id. Point pickers show `Label · id` when a point has a label.
+- Choose points to record in the **Logging** panel, or show them on a **web dashboard**.
 "#,
-        related: &["point-ids", "point-quality", "output-nodes"],
+        related: &["point-ids", "point-quality", "output-nodes", "data-logging", "dashboard"],
     },
     Article {
         id: "point-ids",
@@ -892,8 +906,14 @@ The point picker lists the hub's own points, points wired in from other hubs, an
 | Streams | Emits a text line built from points |
 | HTTP | Pushes a JSON body (point → JSON field) |
 | LAS | Logs rows of curves to a LAS file |
+| WITS | Sends WITS level 0 records |
+| WebSocket | Serves JSON to browsers on a port, or sends to a remote server |
+| Sparkplug B | Publishes metrics as an edge node |
+| DNP3 | Sends controls (CROB / analog output) to an outstation |
+| CAN | Transmits signals packed into frames |
+| Dashboard | Serves a live web dashboard; every point wired in is available on the page |
 
-File follow and SNMP are Input only.
+File follow, SNMP and Generator are Input only.
 "#,
         related: &["wiring", "input-nodes", "mappings"],
     },
@@ -1047,11 +1067,13 @@ The service has a built-in data logger. It keeps one database per project and lo
 
 ## What gets logged
 
-- Points you choose in the **Logging** panel (**Log this point**).
+- Points you choose in the **Logging** panel: pick one in **Choose a point…** and click **Log this point**. Each is tagged *chosen* and has its own **Deadband** and **At least every** settings. **Remove** stops logging it; its stored history stays until retention removes it.
 - Every point a **dashboard chart** shows, automatically. These are tagged *dashboard*. Take the point off every chart and logging stops; its stored history stays until retention removes it.
 - Numbers are logged as they are, on / off values as 1 / 0. Text is not logged.
 
-A sample is stored when the value moves by more than the **deadband** (0 = any change), and at least once per **interval** while it holds still. Changing the settings of a dashboard point makes it a chosen point.
+A sample is stored when the value moves by more than the **deadband** (0 = any change), and at least once per **interval** while it holds still. Points on dashboard charts use the **Dashboard chart points** settings; changing one point's settings makes it a chosen point.
+
+**Log data** at the top of the panel turns recording off and on. Off keeps all stored history and backups.
 
 ## How long data is kept
 
@@ -1079,7 +1101,116 @@ Files are named `<project>-YYYY-MM.<ext>`. **Back up now** writes any month on d
 
 i> The database is in the service's settings folder under `history/`; backups go to `log-backups/<project>/` unless you pick a folder.
 "#,
-        related: &["points-overview", "point-quality"],
+        related: &["dashboard", "dashboard-editing", "points-overview", "point-quality"],
+    },
+    Article {
+        id: "dashboard",
+        title: "Web dashboards",
+        category: Category::Monitoring,
+        accent: None,
+        tags: &["dashboard", "web", "browser", "hmi", "gauge", "chart", "tiles", "wall screen", "kiosk", "8780", "live"],
+        summary: "A live dashboard page the service hosts. Anyone on the network can open it in a browser.",
+        body: r#"
+A **Dashboard** is a hub **Output** that serves a live web page instead of talking to a device. The service hosts the page on its own port, so it keeps running while the app is closed. Any browser that can reach the port can open it, including a phone or a wall screen.
+
+## Set one up
+
+1. On the hub diagram, add an **Output** node and pick **Dashboard** as its protocol.
+2. In the node's properties set a **Title** (shown at the top of the page), a **Port** (default `8780`) and **Update every (s)**, which sets how often values are pushed to browsers.
+3. **Draw arrows** from Inputs, Calculations or Aggregators into the node. Every point wired in is available to the page. There is no bind list: you choose what to show on the page itself.
+4. Start the hub, then click **Open dashboard in browser**. The address beside the button is the link to share, for example `http://<this machine>:8780/`.
+
+The node is the whole configuration. A Dashboard has no connection to set up in the Protocols panel.
+
+## The first visit
+
+An empty dashboard offers **Add all N points**, which builds a tile for every point with a widget that suits its data (numbers, on / off values and text each get their own). **Start from scratch** opens Edit mode instead. See **Building a dashboard page**.
+
+## What viewers see
+
+- The page header shows the dashboard name, a **Live** dot (red while it reconnects), the site title, a clock and the **Edit** button.
+- **Alarm pills**: any tile whose value is past its warning or alarm limit appears in the header with how long it has been in alarm. Hover a pill for the detail.
+- A tile whose point has **Bad** quality shows a **BAD** badge, and a tile shows **—** until its first value arrives.
+- Hover a chart for its time range buttons (**5m**, **1h**, **8h**, **24h**, **7d**, **30d**) and **CSV**, which downloads the data shown. History comes from the built-in data logger, so charts are full the moment the page opens.
+- On a screen narrower than about 640 px, tiles stack in one column, so phones need no separate layout.
+
+## Several dashboards
+
+**Dashboards** in the header switches between named dashboards and has **New dashboard…**, **Duplicate…**, **Rename…** and **Delete…**. The address bar link (`…/#/Name`) opens that dashboard directly, which is handy for bookmarks and wall screens.
+
+## Wall screens and kiosks
+
+Add `?kiosk` to the address (for example `http://host:8780/?kiosk#/Overview`) to hide the header, leaving only the tiles. **Label size → Wall screen** makes point names readable from across a room.
+
+## Where layouts are kept
+
+Layouts are saved on the service, not in the browser, so everyone viewing a dashboard sees the same thing and it survives a browser change. They live in the service's settings folder under `dashboards/<project>/<node>/`, one JSON file per dashboard. Edits save automatically.
+
+!> Anyone who can reach the port can view the dashboard and change its layout. Keep the port on a trusted network, or block it at the firewall for machines that should not see it.
+
+i> The page is drawn with WebGL. Very old browsers, and some virtual machines without graphics acceleration, show a "WebGL isn't supported" message instead.
+"#,
+        related: &["dashboard-editing", "data-logging", "output-nodes", "websocket"],
+    },
+    Article {
+        id: "dashboard-editing",
+        title: "Building a dashboard page",
+        category: Category::Monitoring,
+        accent: None,
+        tags: &["dashboard", "edit", "tile", "widget", "gauge", "numeric", "bar", "indicator", "chart", "alarm", "zones", "theme", "arrange", "undo"],
+        summary: "Add, move and resize tiles, choose widgets and alarm limits, and style the page.",
+        body: r#"
+Click **Edit** at the top right of the dashboard page. A sidebar opens with the tools, and tiles show grips, handles and a pencil. Click **Done** to go back to viewing. Changes save automatically.
+
+## Adding tiles
+
+- **+ Tile** asks which widget to add and drops it in the first free space.
+- **Add all points (N)** adds one tile for every wired point not shown yet, with a widget picked from its data type.
+- **Drag on empty grid space** to draw a tile exactly where you want it.
+- **Auto arrange** groups tiles by type and lines them up in tidy rows.
+
+## Moving and resizing
+
+| To | Do this |
+|---|---|
+| **Move** | Drag the tile by its header. A dashed outline shows where it will land |
+| **Swap** | Drop it on the middle of another tile. The two trade places |
+| **Share space** | Drop it on another tile's edge. That tile gives up half its space |
+| **Resize** | Drag any corner or edge. Sizes snap to the grid |
+| **Remove** | The tile's **×**, or select it and press **Delete** |
+
+Tiles never overlap. Dropping onto occupied space pushes the tiles below further down. **Ctrl+Z** undoes and **Ctrl+Y** redoes; the sidebar has **Undo** and **Redo** buttons too.
+
+## Editing a tile
+
+Click a tile (or its pencil) to open its settings in the sidebar: **Title**, **Point**, **Units**, **Decimals** and the settings for its widget. A tile with no title shows the point's label.
+
+| Widget | Shows | Settings |
+|---|---|---|
+| **Numeric** | A big number with units | Decimals, alarm zones, optional **Trend line** under the value |
+| **Gauge** | A dial | **Range** (min / max), alarm zones |
+| **Bar** | A level bar | Range, alarm zones |
+| **Indicator** | An on / off light | **On text** and **Off text** |
+| **Chart** | Up to 8 points over time | Series, **Time window**, **Left axis** fixed range |
+| **Text** | A text point | — |
+| **Label** | A fixed heading or note, no point | The text |
+
+## Alarm zones
+
+Numeric, Gauge and Bar tiles take four optional limits: **Alarm above**, **Warn above**, **Warn below** and **Alarm below**. Above the high limits the tile turns amber, then red. Below the low limits it turns blue, then purple. In between it uses the theme colour. A tile past a limit also appears as an alarm pill in the page header.
+
+## Charts
+
+Each chart holds up to eight **series**. **+ Add point** adds one. For each series pick the point, a label, a colour, a style (**line**, **step** or **area**) and whether it uses the **right axis**, so for example pressure and rate can share a chart with their own scales. Click a legend entry to hide or show that series.
+
+Every point on a chart is logged by the data logger automatically, which is where its history comes from. Its logging settings are under **Dashboard chart points** in the **Logging** panel.
+
+## Styling the page
+
+- **Theme** picks the dashboard's colours: Auto (follows the viewer's system), Midnight, Graphite, Aurora, Ocean, Ember, Daylight or Paper. The theme is saved with the dashboard, so every screen showing it looks the same.
+- **Label size** sets how big point names and titles are, from **Small** to **Wall screen**, with a slider to fine-tune.
+"#,
+        related: &["dashboard", "data-logging", "point-ids"],
     },
     Article {
         id: "mappings",
@@ -1796,20 +1927,36 @@ i> Serial DNP3, secure authentication and unsolicited-only outstations are not i
     },
     Article {
         id: "can-bus",
-        title: "CAN bus (SocketCAN, J1939)",
+        title: "CAN bus (SocketCAN, virtual bus, PCAN gateway, J1939)",
         category: Category::Protocols,
         accent: Some(Color32::from_rgb(0xff, 0xd1, 0x66)),
-        tags: &["can", "socketcan", "j1939", "pgn", "dbc", "signal", "vcan", "engine", "frame", "canbus"],
-        summary: "Decode signals from CAN frames and transmit points as frames (Linux).",
+        tags: &["can", "socketcan", "j1939", "pgn", "dbc", "signal", "vcan", "engine", "frame", "canbus", "pcan", "peak", "gateway", "virtual bus"],
+        summary: "Decode signals from CAN frames and transmit points as frames, over SocketCAN, a built-in virtual bus or a PCAN Ethernet gateway.",
         body: r#"
 ## Connection
 
-**Interface** — `can0`, `can1`, or a virtual `vcan0` for testing. **Stale after** — no matching frame this long turns the point Bad.
+Pick a **Transport**:
+
+| Transport | Use it for | Fields |
+|---|---|---|
+| **SocketCAN (Linux)** | A CAN adapter on this machine | **Interface**: `can0`, `can1`, or a virtual `vcan0` |
+| **Virtual bus (built-in)** | Testing on any OS with no hardware or setup | **Bus name**: connections with the same name share frames |
+| **PCAN Ethernet gateway** | A PEAK PCAN gateway on the network | **Gateway host**, **Protocol** (UDP or TCP), **Gateway port**, and for UDP the **Listen port** |
+
+**Stale after**: no matching frame for this long turns the point Bad.
+
+### Testing without hardware
+
+Pick **Virtual bus** on two connections and give them the same bus name. One sends and the other receives (a connection never hears its own frames). On Linux, a SocketCAN `vcan0` works too:
 
 ```
 sudo ip link add dev vcan0 type vcan
 sudo ip link set up vcan0
 ```
+
+### PCAN gateway
+
+On the gateway, set up a **CAN → LAN** route that sends to this PC's **Listen port** (UDP), and a **LAN → CAN** route on the **Gateway port**. Match the protocol (UDP or TCP) to the routes.
 
 ## Signals (DBC style)
 
@@ -1825,7 +1972,7 @@ sudo ip link set up vcan0
 
 Each frame id gets an 8-byte buffer; every Output bind writes its signal into it and the frames are sent every transmit interval once a value is known. Set **DLC** for shorter frames.
 
-!> SocketCAN is Linux-only. On other platforms the panel reports it.
+!> SocketCAN is Linux-only. On Windows and macOS use the virtual bus or a PCAN gateway.
 "#,
         related: &["ext-protocols", "industrial-demos"],
     },
@@ -1946,6 +2093,13 @@ Each protocol is a **pack** — a shared library the service loads at start:
 | File follow | `libpb_files.so` |
 | SNMP | `libpb_snmp.so` |
 | LAS | `libpb_las.so` |
+| WITS | `libpb_wits.so` |
+| WebSocket | `libpb_websocket.so` |
+| Sparkplug B | `libpb_sparkplug.so` |
+| DNP3 | `libpb_dnp3.so` |
+| CAN | `libpb_can.so` |
+| Generator | `libpb_gen.so` |
+| Dashboard | `libpb_dashboard.so` |
 
 On Windows the files are `pb_*.dll`.
 
@@ -2115,10 +2269,11 @@ Example payload:
 
 - Keyring storage for credentials.
 - License signing, Windows installer.
+- Dashboard controls (switches, setpoints, buttons that write back) and dashboard passwords.
 
 ## Later
 
-SQL, cloud connectors, Kafka, Influx line protocol, vendor PLC drivers (S7, EtherNet/IP, BACnet), historians, redundancy.
+SQL, cloud connectors, Kafka, Influx line protocol, vendor PLC drivers (S7, EtherNet/IP, BACnet), external historians (PI, InfluxDB), redundancy.
 "#,
         related: &["welcome"],
     },
@@ -2148,6 +2303,9 @@ SQL, cloud connectors, Kafka, Influx line protocol, vendor PLC drivers (S7, Ethe
 | **CROB** | DNP3 control relay output block — a binary control |
 | **PGN** | J1939 parameter group number; selects a CAN frame from any source |
 | **Catalog** | What an OPC UA server hub publishes |
+| **Dashboard** | A live web page served by a Dashboard Output node |
+| **Tile** | One widget on a dashboard: a number, gauge, bar, light, chart, text or label |
+| **Deadband** | How far a value must move before a new sample is logged (0 = any change) |
 | **Wide subscribe** | MQTT filters for traffic preview only |
 "#,
         related: &["concepts"],
