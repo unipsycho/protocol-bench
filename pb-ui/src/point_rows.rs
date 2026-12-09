@@ -125,7 +125,7 @@ impl PointsCols {
             if with_label {
                 label = label.max(measure(&row.label, &cell).min(LABEL_MAX));
             }
-            value = value.max(measure(&flat(&row.value), &cell));
+            value = value.max(measure(&display_value(&row.value), &cell));
             updated = updated.max(measure(&row.updated, &cell));
         }
         name += CELL_PAD;
@@ -732,7 +732,7 @@ pub fn paint_full_row(
     }
     if let Some(value) = row.value {
         // Columns are sized so the value is never cropped.
-        paint_cell_text(ui, value_r, &flat(value), font.clone(), p.text, false)
+        paint_cell_text(ui, value_r, &display_value(value), font.clone(), p.text, false)
             .on_hover_text(value);
     }
     if !cols.source_hidden() {
@@ -1240,6 +1240,21 @@ pub fn paint_cell_text(
     resp
 }
 
+/// Value as shown in the table: numbers with more than three decimals are rounded to three.
+fn display_value(value: &str) -> String {
+    let v = flat(value);
+    let t = v.trim();
+    if let Some((_, frac)) = t.split_once('.') {
+        if frac.len() > 3 && frac.bytes().all(|b| b.is_ascii_digit()) {
+            if let Ok(n) = t.parse::<f64>() {
+                let s = format!("{n:.3}");
+                return if s == "-0.000" { "0.000".into() } else { s };
+            }
+        }
+    }
+    v
+}
+
 fn flat(value: &str) -> String {
     value.replace('\n', " ")
 }
@@ -1384,6 +1399,16 @@ mod tests {
             row("blender_rate_bpm", "modbus/blender::hr:0:f32:cdab"),
             row("p1_discharge_psi", "modbus/pump1::hr:0:f32:cdab"),
         ]
+    }
+
+    #[test]
+    fn display_value_caps_three_decimals() {
+        assert_eq!(display_value("3.14159"), "3.142");
+        assert_eq!(display_value("12.5"), "12.5");
+        assert_eq!(display_value("42"), "42");
+        assert_eq!(display_value("-0.00001"), "0.000");
+        assert_eq!(display_value("1.5e-7"), "1.5e-7");
+        assert_eq!(display_value("RUNNING"), "RUNNING");
     }
 
     #[test]
