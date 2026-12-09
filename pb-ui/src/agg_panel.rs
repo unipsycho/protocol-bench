@@ -301,11 +301,11 @@ fn compute_agg_preview(
         .lock()
         .ok()
         .and_then(|rt| peek_agg(&cfg, &rt, &lookup));
-    if peeked.is_some() || fixed_window_ms(&cfg.window).is_none() {
+    if peeked.is_some() {
         return peeked;
     }
-    // Fixed windows hold their last result; a remote engine's runtime isn't
-    // visible here, so show the published output point instead.
+    // Fixed windows hold their last result, and a remote engine's runtime
+    // isn't visible here, so show the published output point instead.
     let name = agg_point_name(cfg.id);
     host_points.iter().find(|pt| pt.name == name).map(|pt| pb_engine::AggOutput {
         name: name.clone(),
@@ -376,6 +376,11 @@ fn live_preview(
     }
     if let Some(pt) = host_points.iter().find(|pt| pt.name == agg_point_name(step.id)) {
         key.push_str(&format!("|out:{}:{}", pt.updated_ms, pt.value));
+    }
+    // Windowed history changes without member updates: refresh each second.
+    if !step.agg_window.trim().is_empty() {
+        key.push_str(&format!("|t:{}", pb_points::now_ms() / 1000));
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }
     let cache_id = egui::Id::unique(("pb_agg_live", step.id));
     let out = if let Some((k, cached)) = ui

@@ -514,6 +514,16 @@ pub fn peek_one(
             .map(|h| h.iter().copied().collect())
             .unwrap_or_default()
     };
+    // No history inside the window yet (steady value, freshly added member,
+    // or a remote engine): the current readings are what's held, so use them.
+    let samples = if samples.is_empty() {
+        readings
+            .iter()
+            .filter_map(|m| parse_num(&m.value).map(|v| AggSample { t_ms: m.updated_ms, v, q: m.quality }))
+            .collect()
+    } else {
+        samples
+    };
     let (v, q) = combine(&cfg.mode, &samples, &readings)?;
     Some(AggOutput {
         name: agg_point_name(cfg.id),
