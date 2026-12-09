@@ -3777,11 +3777,11 @@ checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
 
 [[package]]
 name = "pb-abi"
-version = "0.1.0"
+version = "0.65.0"
 
 [[package]]
 name = "pb-can"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-extkit",
@@ -3792,7 +3792,7 @@ dependencies = [
 
 [[package]]
 name = "pb-dash-model"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3800,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "pb-dash-web"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "eframe",
  "egui",
@@ -3814,7 +3814,7 @@ dependencies = [
 
 [[package]]
 name = "pb-dashboard"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-dash-model",
@@ -3827,7 +3827,7 @@ dependencies = [
 
 [[package]]
 name = "pb-dnp3"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-extkit",
@@ -3838,7 +3838,7 @@ dependencies = [
 
 [[package]]
 name = "pb-engine"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "chrono",
  "libloading",
@@ -3851,11 +3851,11 @@ dependencies = [
 
 [[package]]
 name = "pb-expr"
-version = "0.1.0"
+version = "0.65.0"
 
 [[package]]
 name = "pb-extkit"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "serde",
@@ -3865,7 +3865,7 @@ dependencies = [
 
 [[package]]
 name = "pb-files"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-json",
@@ -3876,7 +3876,7 @@ dependencies = [
 
 [[package]]
 name = "pb-gen"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-expr",
@@ -3888,7 +3888,7 @@ dependencies = [
 
 [[package]]
 name = "pb-historian"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "chrono",
  "parquet",
@@ -3899,7 +3899,7 @@ dependencies = [
 
 [[package]]
 name = "pb-http"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "base64 0.22.1",
  "pb-abi",
@@ -3911,7 +3911,7 @@ dependencies = [
 
 [[package]]
 name = "pb-ipc"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "directories",
  "pb-engine",
@@ -3922,14 +3922,14 @@ dependencies = [
 
 [[package]]
 name = "pb-json"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "pb-las"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-tail",
@@ -3939,7 +3939,7 @@ dependencies = [
 
 [[package]]
 name = "pb-modbus"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "serde",
@@ -3949,7 +3949,7 @@ dependencies = [
 
 [[package]]
 name = "pb-mqtt"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-json",
@@ -3962,7 +3962,7 @@ dependencies = [
 
 [[package]]
 name = "pb-opcua"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "async-opcua",
  "directories",
@@ -3976,18 +3976,18 @@ dependencies = [
 
 [[package]]
 name = "pb-points"
-version = "0.1.0"
+version = "0.65.0"
 
 [[package]]
 name = "pb-proto"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
 name = "pb-service"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "ctrlc",
  "directories",
@@ -4002,7 +4002,7 @@ dependencies = [
 
 [[package]]
 name = "pb-signal"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-expr",
  "pb-extkit",
@@ -4011,7 +4011,7 @@ dependencies = [
 
 [[package]]
 name = "pb-sim"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "ctrlc",
  "pb-ipc",
@@ -4022,7 +4022,7 @@ dependencies = [
 
 [[package]]
 name = "pb-snmp"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "serde",
@@ -4031,7 +4031,7 @@ dependencies = [
 
 [[package]]
 name = "pb-sparkplug"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-extkit",
@@ -4045,7 +4045,7 @@ dependencies = [
 
 [[package]]
 name = "pb-streams"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "regex",
@@ -4056,7 +4056,7 @@ dependencies = [
 
 [[package]]
 name = "pb-tail"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4064,7 +4064,7 @@ dependencies = [
 
 [[package]]
 name = "pb-ui"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "chrono",
  "directories",
@@ -4089,11 +4089,11 @@ dependencies = [
 
 [[package]]
 name = "pb-webserve"
-version = "0.1.0"
+version = "0.65.0"
 
 [[package]]
 name = "pb-websocket"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-extkit",
@@ -4106,7 +4106,7 @@ dependencies = [
 
 [[package]]
 name = "pb-wits"
-version = "0.1.0"
+version = "0.65.0"
 dependencies = [
  "pb-abi",
  "pb-extkit",

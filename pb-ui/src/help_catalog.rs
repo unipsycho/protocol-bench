@@ -1025,10 +1025,12 @@ An **Aggregator** combines member points into one derived host point `agg_N`. Wi
 
 ## Window
 
-- **None (current)** — use the latest value of each member.
-- **Last N samples** — 5, 10, 20, 50.
-- **Last T** (sliding) — 5 s, 10 s, 30 s, 60 s, 5 min, 10 min, 15 min, 1 h. Recalculated every tick as the window moves.
-- **Every T** (fixed) — 1 min, 5 min, 10 min, 15 min, 1 h. Windows line up with your local clock (every 5 min runs 12:00–12:05, 12:05–12:10…; hourly starts on the hour). When a window ends, its result is written once and held until the next one ends. The first window after a start is usually partial and is reported anyway.
+Pick the **Function** first, then the **Window** type, then its **Time frame**.
+
+- **Current values** — use the latest value of each member; updates whenever one changes. Needs two or more members.
+- **Fixed interval** — every 5 s, 10 s, 15 s, 30 s, 1 min, 5 min, 10 min, 15 min, 1 h. Windows line up with your local clock (every 10 s runs :00–:10, :10–:20…; every 5 min runs 12:00–12:05…; hourly starts on the hour). When a window ends, its result is written once and held until the next one ends, so an Output publishes once per interval. The first window after a start is usually partial and is reported anyway.
+- **Sliding time window** — last 5 s, 10 s, 15 s, 30 s, 1 min, 5 min, 10 min, 15 min, 1 h. Recalculated whenever a new sample arrives, so the result (and any Output) can change many times per window.
+- **Last N samples** — 5, 10, 20, 50; recalculated on every new sample.
 
 **any-good** and **majority** compare current values, so they always need two members.
 
