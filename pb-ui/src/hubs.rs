@@ -814,7 +814,7 @@ pub struct HubStep {
     /// Aggregator window: `none` | `n:<count>` | `t:<secs>`.
     #[serde(default = "default_agg_window")]
     pub agg_window: String,
-    /// Aggregator member host points (N≥2). Ignored for calculations.
+    /// Aggregator member host points (2+, or 1 with a window). Ignored for calculations.
     #[serde(default)]
     pub members: Vec<String>,
 }

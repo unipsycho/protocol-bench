@@ -1,9 +1,12 @@
-//! Aggregator node properties — N≥2 member combine → host `agg_N`.
+//! Aggregator node properties — combine members (or one point over time) → host `agg_N`.
 
 use egui::{Align, Layout, RichText, Vec2};
 use crate::engine_api::EngineHandle;
 use crate::form;
-use pb_engine::{agg_point_name, peek_agg, AggConfig, PointSnapshot};
+use pb_engine::{
+    agg_point_name, fixed_window_ms, min_members, next_fixed_boundary_ms, peek_agg, AggConfig,
+    PointSnapshot,
+};
 use pb_points::{PointValue, Quality};
 
 use crate::hubs::HubStep;
@@ -18,6 +21,8 @@ const AGG_MODES: &[(&str, &str)] = &[
     ("median", "Median"),
     ("first", "First"),
     ("last", "Last"),
+    ("range", "Range (max − min)"),
+    ("delta", "Delta (last − first)"),
     ("any-good", "Any good"),
     ("majority", "Majority"),
 ];
@@ -32,6 +37,15 @@ const AGG_WINDOWS: &[(&str, &str)] = &[
     ("t:10", "Last 10 s"),
     ("t:30", "Last 30 s"),
     ("t:60", "Last 60 s"),
+    ("t:300", "Last 5 min"),
+    ("t:600", "Last 10 min"),
+    ("t:900", "Last 15 min"),
+    ("t:3600", "Last 1 h"),
+    ("b:60", "Every 1 min"),
+    ("b:300", "Every 5 min"),
+    ("b:600", "Every 10 min"),
+    ("b:900", "Every 15 min"),
+    ("b:3600", "Every 1 h"),
 ];
 
 /// Build engine aggregator configs from hub steps with ≥1 configured member.
@@ -111,7 +125,10 @@ pub fn paint_node_props(
         .collect();
 
     ui.label(
-        RichText::new("Combine N≥2 member points into one derived host point.")
+        RichText::new(
+            "Combine member points into one derived host point. With a window, one point is enough: \
+             its history is combined (e.g. max every minute).",
+        )
             .font(font_ui(12.0))
             .color(p.muted),
     );
@@ -161,8 +178,9 @@ pub fn paint_node_props(
     );
     ui.add_space(6.0);
 
-    // Ensure at least two picker rows.
-    while step.members.len() < 2 {
+    let need = min_members(&step.agg_mode, &step.agg_window);
+    // Keep a picker row for each member the mode needs.
+    while step.members.len() < need {
         step.members.push(String::new());
         dirty = true;
     }
@@ -199,7 +217,7 @@ pub fn paint_node_props(
                 step.members[i] = pick;
                 dirty = true;
             }
-            if step.members.len() > 2
+            if step.members.len() > need
                 && ui
                     .add(egui::Button::new(RichText::new("×").font(font_ui(14.0))).min_size(Vec2::new(28.0, 24.0)))
                     .clicked()
@@ -230,10 +248,17 @@ pub fn paint_node_props(
         .iter()
         .filter(|m| !m.trim().is_empty())
         .count();
-    if filled < 2 {
+    if filled < need {
         ui.add_space(6.0);
+        let msg = if need == 1 {
+            "Pick a member point to run this aggregator."
+        } else if fixed_window_ms(&step.agg_window).is_some() || step.agg_window.trim() != "none" {
+            "This mode compares current values: pick at least two member points."
+        } else {
+            "Pick at least two member points, or choose a window to use one point over time."
+        };
         ui.label(
-            RichText::new("Pick at least two member points to run this aggregator.")
+            RichText::new(msg)
                 .font(font_ui(12.0))
                 .color(p.muted),
         );
@@ -271,11 +296,26 @@ fn compute_agg_preview(
             }
         })
     };
-    if let Ok(rt) = engine.agg_runtime().lock() {
-        peek_agg(&cfg, &rt, &lookup)
-    } else {
-        None
+    let peeked = engine
+        .agg_runtime()
+        .lock()
+        .ok()
+        .and_then(|rt| peek_agg(&cfg, &rt, &lookup));
+    if peeked.is_some() || fixed_window_ms(&cfg.window).is_none() {
+        return peeked;
     }
+    // Fixed windows hold their last result; a remote engine's runtime isn't
+    // visible here, so show the published output point instead.
+    let name = agg_point_name(cfg.id);
+    host_points.iter().find(|pt| pt.name == name).map(|pt| pb_engine::AggOutput {
+        name: name.clone(),
+        value: pt.value.clone(),
+        quality: match pt.quality.as_str() {
+            "bad" => Quality::Bad,
+            "uncertain" => Quality::Uncertain,
+            _ => Quality::Good,
+        },
+    })
 }
 
 fn live_preview(
@@ -293,13 +333,31 @@ fn live_preview(
         .map(|m| m.trim())
         .filter(|m| !m.is_empty())
         .collect();
-    if filled.len() < 2 {
+    let need = min_members(&step.agg_mode, &step.agg_window);
+    if filled.len() < need {
         ui.label(
-            RichText::new("Preview needs two or more members.")
-                .font(font_ui(12.0))
-                .color(p.muted),
+            RichText::new(if need == 1 {
+                "Preview needs a member."
+            } else {
+                "Preview needs two or more members."
+            })
+            .font(font_ui(12.0))
+            .color(p.muted),
         );
         return;
+    }
+    if let Some(len_ms) = fixed_window_ms(&step.agg_window) {
+        let next = next_fixed_boundary_ms(pb_points::now_ms(), len_ms);
+        let at = chrono::DateTime::from_timestamp_millis(next as i64)
+            .map(|d| d.with_timezone(&chrono::Local).format("%H:%M").to_string())
+            .unwrap_or_default();
+        ui.label(
+            RichText::new(format!("Updates once per window · next at {at}"))
+                .font(font_ui(11.5))
+                .color(p.muted),
+        );
+        ui.add_space(4.0);
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }
 
     // PB-64: cache preview until member stamps/values or config change.
@@ -315,6 +373,9 @@ fn live_preview(
         } else {
             key.push_str(&format!("|{name}:missing"));
         }
+    }
+    if let Some(pt) = host_points.iter().find(|pt| pt.name == agg_point_name(step.id)) {
+        key.push_str(&format!("|out:{}:{}", pt.updated_ms, pt.value));
     }
     let cache_id = egui::Id::unique(("pb_agg_live", step.id));
     let out = if let Some((k, cached)) = ui
@@ -371,7 +432,11 @@ fn live_preview(
         }
         None => {
             ui.label(
-                RichText::new("Waiting for live member values…")
+                RichText::new(if fixed_window_ms(&step.agg_window).is_some() {
+                    "Collecting the first window…"
+                } else {
+                    "Waiting for live member values…"
+                })
                     .font(font_ui(12.0))
                     .color(p.muted),
             );

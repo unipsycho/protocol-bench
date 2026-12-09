@@ -1006,10 +1006,10 @@ Use `x` (or `A`) for the edge value. Operators `+ − × ÷ ( )`. Functions: `mi
         title: "Aggregators",
         category: Category::Transforms,
         accent: None,
-        tags: &["agg", "aggregator", "sum", "mean", "min", "max", "median", "count", "majority", "window", "combine"],
-        summary: "Combine two or more member points into one derived point agg_N.",
+        tags: &["agg", "aggregator", "sum", "mean", "min", "max", "median", "count", "majority", "range", "delta", "window", "every minute", "hourly", "combine"],
+        summary: "Combine member points, or one point over a time window, into one derived point agg_N.",
         body: r#"
-An **Aggregator** combines **N ≥ 2** member points into one derived host point `agg_N`.
+An **Aggregator** combines member points into one derived host point `agg_N`. With no window it needs **two or more** members. With a window, **one member is enough**: its history is combined, e.g. the max of `temp_1` every minute.
 
 ## Modes
 
@@ -1017,7 +1017,9 @@ An **Aggregator** combines **N ≥ 2** member points into one derived host point
 |---|---|
 | sum, mean, min, max, median | Arithmetic over members |
 | count | Number of members with values |
-| first, last | The first / last member's value |
+| first, last | The first / last value |
+| range | max − min |
+| delta | last − first (e.g. a counter's increase per window) |
 | any-good | True if any member is Good |
 | majority | The most common value |
 
@@ -1025,13 +1027,16 @@ An **Aggregator** combines **N ≥ 2** member points into one derived host point
 
 - **None (current)** — use the latest value of each member.
 - **Last N samples** — 5, 10, 20, 50.
-- **Last T seconds** — 5 s, 10 s, 30 s, 60 s.
+- **Last T** (sliding) — 5 s, 10 s, 30 s, 60 s, 5 min, 10 min, 15 min, 1 h. Recalculated every tick as the window moves.
+- **Every T** (fixed) — 1 min, 5 min, 10 min, 15 min, 1 h. Windows line up with your local clock (every 5 min runs 12:00–12:05, 12:05–12:10…; hourly starts on the hour). When a window ends, its result is written once and held until the next one ends. The first window after a start is usually partial and is reported anyway.
+
+**any-good** and **majority** compare current values, so they always need two members.
 
 ## Quality
 
 Member quality is **worst-wins**: one Bad member makes the aggregate Bad.
 
-> Use **Add member** to add points, and watch **LIVE PREVIEW** — it needs at least two members with live values.
+> Use **Add member** to add points, and watch **LIVE PREVIEW**. For fixed windows it shows when the next result is due.
 "#,
         related: &["calculations", "calc-vs-agg", "point-quality"],
     },
@@ -1045,9 +1050,9 @@ Member quality is **worst-wins**: one Bad member makes the aggregate Bad.
         body: r#"
 | | Calculation | Aggregator |
 |---|---|---|
-| Inputs | One stream | Two or more points |
+| Inputs | One stream | Two or more points, or one point over a time window |
 | Output | The transformed stream | A new point `agg_N` |
-| Typical use | Scale, filter, debounce, convert | Totals, averages, voting |
+| Typical use | Scale, filter, debounce, convert | Totals, averages, voting, max/min per minute |
 | Quality | Follows the source | Worst member wins |
 
 Both sit **on a wire**, not as free-floating nodes.

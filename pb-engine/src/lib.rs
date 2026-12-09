@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 pub mod agg;
 pub mod calc;
 pub use agg::{
-    agg_point_name, peek_one as peek_agg, AggConfig, AggOutput, AggRuntime, MemberReading,
+    agg_point_name, fixed_window_ms, min_members, next_fixed_boundary_ms, peek_one as peek_agg, AggConfig, AggOutput, AggRuntime, MemberReading,
 };
 pub use calc::{peek_for_point, CalcConfig, CalcRuntime};
 use pb_points::PointValue;
@@ -459,7 +459,7 @@ impl EngineHandle {
         Arc::clone(&self.agg_rt)
     }
 
-    /// Replace hub aggregator configs (N≥2 members → `agg_N` points).
+    /// Replace hub aggregator configs (members → `agg_N` points).
     pub fn set_aggs(&self, next: Vec<AggConfig>) {
         if let Ok(mut guard) = self.aggs.lock() {
             *guard = next;
