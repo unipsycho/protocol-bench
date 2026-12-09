@@ -21,6 +21,7 @@ mod logging_panel;
 mod hubs;
 mod http_panel;
 mod las_panel;
+mod license;
 mod layout;
 mod mqtt_panel;
 mod snmp_panel;

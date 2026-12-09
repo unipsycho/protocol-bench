@@ -33,6 +33,8 @@ base64 = { workspace = true }
 sha2 = "0.10"
 # Native open/save; spawned off the UI thread (Hyprland stalls if blocking).
 rfd = "0.15"
+# Machine-locked license check (shared with other AAI products).
+aai-license = { path = "../../aai-license" }
 
 [dev-dependencies]
 pb-extkit = { workspace = true }
