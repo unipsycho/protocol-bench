@@ -1,5 +1,6 @@
 //! LAS panel — file endpoints for follow (Input) and write (Output). Locked LAS plan.
 
+use crate::file_pick;
 use egui::{Layout, RichText, Sense, UiBuilder};
 
 use crate::connection_list::{self, text_btn, Dot, RowAction};
@@ -393,13 +394,13 @@ fn edit_endpoint(ui: &mut egui::Ui, state: &mut LasPanelState, p: &ThemePalette,
         }
     }
 
+    let pick_id = egui::Id::new("las_panel_browse");
     if browse {
         let start = state
             .selected()
             .map(|e| e.path.clone())
             .unwrap_or_default();
-        // Native dialog off UI thread (Hyprland).
-        let path = std::thread::spawn(move || {
+        file_pick::spawn(ui.ctx(), pick_id, move || {
             let mut d = rfd::FileDialog::new()
                 .add_filter("LAS", &["las", "LAS"])
                 .add_filter("All", &["*"]);
@@ -409,15 +410,12 @@ fn edit_endpoint(ui: &mut egui::Ui, state: &mut LasPanelState, p: &ThemePalette,
                 }
             }
             d.pick_file()
-        })
-        .join()
-        .ok()
-        .flatten();
-        if let Some(path) = path {
-            if let Some(e) = state.selected_mut() {
-                e.path = path.display().to_string();
-                dirty = true;
-            }
+        });
+    }
+    if let Some(path) = file_pick::take(ui.ctx(), pick_id) {
+        if let Some(e) = state.selected_mut() {
+            e.path = path.display().to_string();
+            dirty = true;
         }
     }
 

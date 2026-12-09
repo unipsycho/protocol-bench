@@ -270,23 +270,20 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, st: &mut LoggingPanelState, en
             dirty |= ui.add(egui::TextEdit::singleline(&mut st.cfg.backup.dir).hint_text(hint).desired_width(320.0)).changed();
             browse = ui.button("Browse…").clicked();
         });
+        let pick_id = egui::Id::new("logging_backup_dir_browse");
         if browse {
             let start = st.cfg.backup.dir.clone();
-            // Native dialog off the UI thread (Hyprland).
-            let picked = std::thread::spawn(move || {
+            crate::file_pick::spawn(ui.ctx(), pick_id, move || {
                 let mut d = rfd::FileDialog::new();
                 if !start.is_empty() {
                     d = d.set_directory(start);
                 }
                 d.pick_folder()
-            })
-            .join()
-            .ok()
-            .flatten();
-            if let Some(dir) = picked {
-                st.cfg.backup.dir = dir.display().to_string();
-                dirty = true;
-            }
+            });
+        }
+        if let Some(dir) = crate::file_pick::take(ui.ctx(), pick_id) {
+            st.cfg.backup.dir = dir.display().to_string();
+            dirty = true;
         }
         if let Some(s) = &st.status {
             let last = if s.last_backup.is_empty() { "none yet".to_string() } else { s.last_backup.clone() };
