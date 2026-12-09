@@ -703,10 +703,26 @@ fn build_mqtt_configure(
             }
             merge_hub_mqtt_binds(obj, hubs, emb_id);
         }
+        // Synthetic hub client (same shape as the UI's apply_mqtt_session): it carries the
+        // hub Output binds. Leaving it out made every project save drop it from the pack,
+        // so outputs stopped until the broker was restarted.
+        clients.push(hub_follower_client(&emb, emb_id));
         clients.push(emb);
     }
+    let emb_id = mqtt
+        .get("embedded")
+        .and_then(|e| e.get("id"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("hub")
+        .to_string();
+    let has_embedded = mqtt.get("embedded").is_some();
     if let Some(arr) = mqtt.get("clients").and_then(|v| v.as_array()) {
         for c in arr {
+            if has_embedded && c.get("id").and_then(|v| v.as_str()) == Some(emb_id.as_str()) {
+                continue;
+            }
             let mut client = c.clone();
             if let Some(obj) = client.as_object_mut() {
                 let id = obj
@@ -720,6 +736,43 @@ fn build_mqtt_configure(
         }
     }
     serde_json::json!({ "clients": clients }).to_string()
+}
+
+/// The pack client that connects to the embedded broker and publishes hub Output binds.
+/// Mirrors the UI's `embedded_configure_json` field for field, so a save from either side
+/// reconfigures it in place instead of reconnecting it.
+fn hub_follower_client(emb: &serde_json::Value, emb_id: &str) -> serde_json::Value {
+    let id = if emb_id.trim().is_empty() { "hub" } else { emb_id.trim() };
+    let s = |k: &str| emb.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let bind = s("bind");
+    let host = match bind.trim() {
+        "" | "0.0.0.0" | "::" | "[::]" => "127.0.0.1".to_string(),
+        b => b.to_string(),
+    };
+    let anonymous = emb.get("anonymous").and_then(|v| v.as_bool()).unwrap_or(true);
+    let (username, password) = if anonymous {
+        (String::new(), String::new())
+    } else {
+        (s("username"), s("password"))
+    };
+    let name = s("name");
+    serde_json::json!({
+        "id": id,
+        "label": if name.trim().is_empty() { "Hub broker".to_string() } else { name },
+        "host": host,
+        "port": emb.get("port").and_then(|v| v.as_u64()).unwrap_or(1885),
+        "client_id": format!("pb-embed-{id}"),
+        "unique_client_id": false,
+        "username": username,
+        "password": password,
+        "transport": "tcp",
+        "keep_alive_secs": 30,
+        "subscriptions": emb.get("subscriptions").cloned().unwrap_or(serde_json::json!([])),
+        "parse_rules": emb.get("parse_rules").cloned().unwrap_or(serde_json::json!([])),
+        "outputs": emb.get("outputs").cloned().unwrap_or(serde_json::json!([])),
+        "auto_connect": false,
+        "follow_embedded": true,
+    })
 }
 
 /// Fold Hub MQTT Input/Output binds for `conn_id` into a client configure object.
@@ -1850,5 +1903,36 @@ mod tests {
         let mut rt = Runtime::start(None, std::env::temp_dir().join("pb-none.json"));
         rt.stop_all_hubs();
         assert!(rt.status().running_hubs().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod hub_follower_tests {
+    use super::build_mqtt_configure;
+
+    #[test]
+    fn save_keeps_hub_client_with_output_binds() {
+        let mqtt = serde_json::json!({
+            "embedded": {"id": "hub", "enabled": true, "bind": "0.0.0.0", "port": 1885, "anonymous": true},
+            "clients": [{"id": "hub", "host": "x"}, {"id": "plant", "host": "10.0.0.5"}]
+        });
+        let hubs = serde_json::json!({"hubs": [{"outputs": [{
+            "mqtt_connection": "hub",
+            "mqtt_outputs": [{"point": "agg_1", "topic": "t/agg"}]
+        }]}]});
+        let cfg: serde_json::Value =
+            serde_json::from_str(&build_mqtt_configure(&mqtt, Some(&hubs), false)).unwrap();
+        let clients = cfg["clients"].as_array().unwrap();
+        let hub: Vec<_> = clients
+            .iter()
+            .filter(|c| c["id"] == "hub" && c.get("role").is_none())
+            .collect();
+        assert_eq!(hub.len(), 1, "one hub follower client: {clients:?}");
+        assert_eq!(hub[0]["follow_embedded"], true);
+        assert_eq!(hub[0]["host"], "127.0.0.1");
+        assert_eq!(hub[0]["client_id"], "pb-embed-hub");
+        assert_eq!(hub[0]["outputs"][0]["point"], "agg_1");
+        assert!(clients.iter().any(|c| c["id"] == "plant"));
+        assert!(clients.iter().any(|c| c["role"] == "broker"));
     }
 }
