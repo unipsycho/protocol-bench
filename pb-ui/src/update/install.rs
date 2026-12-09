@@ -1,0 +1,246 @@
+//! Download the Protocol Bench asset, verify SHA-256 and swap it in for the running binary.
+//! Relaunch happens from the UI thread after a normal shutdown (see `ProtocolBenchApp::on_exit`),
+//! so the workspace is saved and live servers are stopped first.
+
+use super::clients::{self, LatestInfo, ASSET_NAME, SHA256SUMS_NAME};
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// Download + verify + replace the running `protocolbench` binary. Returns the replaced exe path.
+pub fn apply_update(info: &LatestInfo) -> Result<PathBuf, String> {
+    let mut files = clients::download_all(&[&info.asset_url, &info.sha256sums_url])?;
+    let sums = files.pop().unwrap_or_default();
+    let bytes = files.pop().unwrap_or_default();
+    let sums_text =
+        String::from_utf8(sums).map_err(|e| format!("{SHA256SUMS_NAME} not UTF-8: {e}"))?;
+    let expected = parse_sha256_for_asset(&sums_text, ASSET_NAME)
+        .ok_or_else(|| format!("no SHA-256 line for `{ASSET_NAME}` in {SHA256SUMS_NAME}"))?;
+    let actual = hex_sha256(&bytes);
+    if !actual.eq_ignore_ascii_case(&expected) {
+        return Err(format!("SHA-256 mismatch (got {actual}, expected {expected})"));
+    }
+
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let exe = fs::canonicalize(&exe).unwrap_or(exe);
+    replace_exe(&exe, &bytes)?;
+    Ok(exe)
+}
+
+/// Start the (new) binary with the same arguments as this process.
+pub fn spawn_relaunch(exe: &Path) -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    Command::new(exe)
+        .args(&args)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("relaunch {}: {e}", exe.display()))
+}
+
+fn hex_sha256(data: &[u8]) -> String {
+    Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Parse `SHA256SUMS` / `sha256sum` style lines for `asset_name`.
+pub fn parse_sha256_for_asset(text: &str, asset_name: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            return None;
+        }
+        let mut parts = line.split_whitespace();
+        let hash = parts.next()?;
+        let name = parts.next()?.trim_start_matches('*');
+        let base = Path::new(name)
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(name);
+        (base == asset_name && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()))
+            .then(|| hash.to_string())
+    })
+}
+
+/// Stage next to the exe, then rename dance: current → `.bak`, staging → current.
+/// Renaming a running binary is allowed on both Linux and Windows.
+fn replace_direct(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
+    let mut staging = exe.as_os_str().to_os_string();
+    staging.push(".new");
+    let staging = PathBuf::from(staging);
+    let backup = backup_path(exe);
+    write_bytes(&staging, new_bytes)?;
+    #[cfg(unix)]
+    set_executable(&staging)?;
+
+    if backup.exists() {
+        let _ = fs::remove_file(&backup);
+    }
+    if let Err(e) = fs::rename(exe, &backup) {
+        let _ = fs::remove_file(&staging);
+        return Err(format!("rename current→backup: {e}"));
+    }
+    if let Err(e) = fs::rename(&staging, exe) {
+        let _ = fs::rename(&backup, exe);
+        return Err(format!("rename staging→current: {e}"));
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn replace_exe(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
+    // The Windows installers are per-user (no admin), so the install dir is writable.
+    replace_direct(exe, new_bytes).map_err(|e| {
+        if looks_like_permission_denied(&e) {
+            format!("{e} — install folder is not writable; run the latest installer instead")
+        } else {
+            e
+        }
+    })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn replace_exe(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
+    let dir = exe.parent().unwrap_or_else(|| Path::new("."));
+    if !dir_is_writable(dir) {
+        // `install.sh --system` puts the binary in /usr/local/bin (root-owned).
+        return replace_elevated(exe, new_bytes);
+    }
+    match replace_direct(exe, new_bytes) {
+        Err(e) if looks_like_permission_denied(&e) => replace_elevated(exe, new_bytes),
+        other => other,
+    }
+}
+
+/// True when `dir` allows creating a new file (probe + remove).
+#[cfg(not(target_os = "windows"))]
+fn dir_is_writable(dir: &Path) -> bool {
+    let probe = dir.join(format!(".protocolbench-write-test-{}", std::process::id()));
+    match fs::OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(_) => {
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Stage in `$TMPDIR`, then `pkexec` / `sudo -n` to swap into a root-owned path.
+#[cfg(not(target_os = "windows"))]
+fn replace_elevated(exe: &Path, new_bytes: &[u8]) -> Result<(), String> {
+    let tmp = std::env::temp_dir().join(format!("protocolbench-update-{}", std::process::id()));
+    write_bytes(&tmp, new_bytes)?;
+    set_executable(&tmp)?;
+    // Preserve owner/mode across the swap; keep a `.bak` for rollback.
+    let script = r#"
+set -e
+SRC="$1"
+DST="$2"
+OWNER=$(stat -c '%u:%g' "$DST")
+MODE=$(stat -c '%a' "$DST")
+cp -f "$SRC" "$DST.new"
+chmod "$MODE" "$DST.new"
+chown "$OWNER" "$DST.new"
+mv -f "$DST" "$DST.bak"
+mv -f "$DST.new" "$DST"
+"#;
+    let result = run_elevated(script, &tmp.to_string_lossy(), &exe.to_string_lossy());
+    let _ = fs::remove_file(&tmp);
+    result
+}
+
+/// Match os/fs permission failures (and our `create …: Permission denied` strings).
+fn looks_like_permission_denied(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    lower.contains("permission denied")
+        || lower.contains("access is denied")
+        || lower.contains("os error 13")
+        || lower.contains("os error 5)")
+        || lower.contains("read-only file system")
+}
+
+/// Run `script` as root with `$1=src`, `$2=dst`. Prefer pkexec (polkit GUI prompt).
+#[cfg(not(target_os = "windows"))]
+fn run_elevated(script: &str, src: &str, dst: &str) -> Result<(), String> {
+    let run = |cmd: &str, pre: &[&str]| {
+        Command::new(cmd)
+            .args(pre)
+            .args(["/bin/sh", "-c", script, "protocolbench-elevate", src, dst])
+            .output()
+    };
+    if command_exists("pkexec") {
+        let out = run("pkexec", &[]).map_err(|e| format!("pkexec: {e}"))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        let code = out.status.code().unwrap_or(-1);
+        // 126 = dialog dismissed, 127 = not authorized.
+        if code == 126 || code == 127 {
+            return Err("administrator authorization was cancelled or refused".into());
+        }
+    }
+    if command_exists("sudo") {
+        let out = run("sudo", &["-n"]).map_err(|e| format!("sudo: {e}"))?;
+        if out.status.success() {
+            return Ok(());
+        }
+    }
+    Err("install folder needs administrator rights — re-run install.sh --system with the new release"
+        .into())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn command_exists(name: &str) -> bool {
+    std::env::var_os("PATH")
+        .map(|paths| std::env::split_paths(&paths).any(|d| d.join(name).is_file()))
+        .unwrap_or(false)
+}
+
+#[cfg(unix)]
+fn set_executable(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+        .map_err(|e| format!("chmod {}: {e}", path.display()))
+}
+
+fn backup_path(exe: &Path) -> PathBuf {
+    let mut p = exe.as_os_str().to_os_string();
+    p.push(".bak");
+    PathBuf::from(p)
+}
+
+fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut f = fs::File::create(path).map_err(|e| format!("create {}: {e}", path.display()))?;
+    f.write_all(bytes)
+        .and_then(|_| f.sync_all())
+        .map_err(|e| format!("write {}: {e}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_sha_sums() {
+        let a = "a".repeat(64);
+        let b = "b".repeat(64);
+        let text = format!(
+            "# Protocol Bench\n{a}  protocolbench-linux-x64\n{b} *dist/protocolbench-windows-x64.exe\n"
+        );
+        assert_eq!(parse_sha256_for_asset(&text, "protocolbench-linux-x64"), Some(a));
+        assert_eq!(parse_sha256_for_asset(&text, "protocolbench-windows-x64.exe"), Some(b));
+        assert_eq!(parse_sha256_for_asset(&text, "missing"), None);
+    }
+
+    #[test]
+    fn direct_replace_swaps_and_keeps_backup() {
+        let dir = std::env::temp_dir().join(format!("pb-update-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("protocolbench");
+        fs::write(&exe, b"old").unwrap();
+        replace_direct(&exe, b"new").unwrap();
+        assert_eq!(fs::read(&exe).unwrap(), b"new");
+        assert_eq!(fs::read(backup_path(&exe)).unwrap(), b"old");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

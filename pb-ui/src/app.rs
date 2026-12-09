@@ -51,6 +51,10 @@ pub struct ProtocolBenchApp {
     pane_hits: Vec<PaneHit>,
     pending: Option<DropCommit>,
     about_open: bool,
+    /// About → Check for Updates (clients.agileautomation.ca).
+    update: crate::update::UpdateService,
+    /// Set after an install so on_exit starts the new binary once state is saved.
+    relaunch_exe: Option<std::path::PathBuf>,
     settings_open: bool,
     menu: Option<BarMenu>,
     status: String,
@@ -457,6 +461,17 @@ impl ProtocolBenchApp {
             pane_hits: Vec::new(),
             pending: None,
             about_open: false,
+            update: {
+                let mut u = crate::update::UpdateService::new();
+                // Quiet launch check, at most once a day; PB_NO_UPDATE_CHECK disables it.
+                if std::env::var_os("PB_NO_UPDATE_CHECK").is_none()
+                    && crate::update::auto_check_due()
+                {
+                    u.start_check(true);
+                }
+                u
+            },
+            relaunch_exe: None,
             settings_open: std::env::var_os("PB_OPEN_SETTINGS").is_some(),
             menu: None,
             status,
@@ -1272,6 +1287,7 @@ impl eframe::App for ProtocolBenchApp {
         self.status_bar(root, &p);
         self.pane_rail(root, &p);
         self.settings_drawer(root, &p, &host_for_panes);
+        self.poll_update(ctx);
         self.about_window(ctx, &p);
         self.poll_file_pick(ctx);
         // Window X / Alt+F4 / compositor close: hold it until the user has been told what keeps running.
@@ -1333,6 +1349,12 @@ impl eframe::App for ProtocolBenchApp {
         let _ = persist::save(&self.ui_state);
         let _ = self.save_project_now();
         self.engine.shutdown();
+        // Self-update: start the new binary only after state is saved and the engine is down.
+        if let Some(exe) = self.relaunch_exe.take() {
+            if let Err(e) = crate::update::spawn_relaunch(&exe) {
+                eprintln!("protocolbench: {e}");
+            }
+        }
     }
 }
 
@@ -1933,6 +1955,97 @@ impl ProtocolBenchApp {
             });
     }
 
+    /// Drain background update work; a finished install closes the window to relaunch.
+    fn poll_update(&mut self, ctx: &egui::Context) {
+        use crate::update::UpdatePoll;
+        match self.update.poll() {
+            UpdatePoll::Nothing => {}
+            UpdatePoll::Changed(msg) => {
+                if let Some(msg) = msg {
+                    self.status = msg;
+                }
+                ctx.request_repaint();
+            }
+            UpdatePoll::Relaunch(exe) => {
+                self.status = "Update installed — restarting Protocol Bench…".into();
+                self.relaunch_exe = Some(exe);
+                self.quit_confirmed = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+        if self.update.status.busy() {
+            ctx.request_repaint_after(Duration::from_millis(200));
+        }
+    }
+
+    /// About → Check for Updates button, result line and Install button.
+    fn about_update_section(&mut self, ui: &mut egui::Ui, p: &ThemePalette) {
+        use crate::update::UpdateStatus;
+        let ok = Color32::from_rgb(110, 190, 130);
+        let warn = Color32::from_rgb(230, 170, 80);
+        let bad = Color32::from_rgb(220, 110, 110);
+        let status = self.update.status.clone();
+        let busy = status.busy();
+        let label = match status {
+            UpdateStatus::Checking => "Checking…",
+            UpdateStatus::Installing => "Installing…",
+            UpdateStatus::Restarting => "Restarting…",
+            _ => "Check for Updates",
+        };
+        if ui
+            .add_enabled(
+                !busy,
+                egui::Button::new(egui::RichText::new(label).size(13.0))
+                    .min_size(Vec2::new(200.0, 30.0)),
+            )
+            .clicked()
+        {
+            self.update.start_check(false);
+        }
+        ui.add_space(6.0);
+        let line = |ui: &mut egui::Ui, text: String, color: Color32| {
+            ui.label(egui::RichText::new(text).size(12.0).color(color));
+        };
+        match status {
+            UpdateStatus::Idle | UpdateStatus::Checking => {}
+            UpdateStatus::UpToDate { latest } => {
+                if latest == env!("CARGO_PKG_VERSION") {
+                    line(ui, "You're up to date.".into(), ok);
+                } else {
+                    line(ui, format!("You're up to date (latest release {latest})."), ok);
+                }
+            }
+            UpdateStatus::Available { latest, notes } => {
+                line(ui, format!("Version {latest} is available."), warn);
+                if !notes.trim().is_empty() {
+                    ui.add_space(4.0);
+                    egui::ScrollArea::vertical()
+                        .max_height(120.0)
+                        .show(ui, |ui| line(ui, notes.trim().to_string(), p.muted));
+                }
+                ui.add_space(6.0);
+                if ui
+                    .add(
+                        egui::Button::new(
+                            egui::RichText::new(format!("Install {latest} and restart")).size(13.0),
+                        )
+                        .min_size(Vec2::new(200.0, 30.0)),
+                    )
+                    .on_hover_text("Downloads, verifies and replaces Protocol Bench, then restarts it. Your project is saved first.")
+                    .clicked()
+                {
+                    self.update.start_install();
+                }
+            }
+            UpdateStatus::Installing => {
+                line(ui, "Downloading and verifying the update…".into(), p.muted)
+            }
+            UpdateStatus::Restarting => line(ui, "Update installed — restarting…".into(), ok),
+            UpdateStatus::CheckFailed(e) => line(ui, format!("Couldn't check for updates: {e}"), bad),
+            UpdateStatus::InstallFailed(e) => line(ui, format!("Update failed: {e}"), bad),
+        }
+    }
+
     fn about_window(&mut self, ctx: &egui::Context, p: &ThemePalette) {
         if !self.about_open {
             return;
@@ -2006,6 +2119,8 @@ impl ProtocolBenchApp {
                             .font(font_ui(13.0))
                             .color(p.muted),
                     );
+                    ui.add_space(8.0);
+                    self.about_update_section(ui, p);
                 });
                 ui.add_space(14.0);
                 ui.horizontal_wrapped(|ui| {

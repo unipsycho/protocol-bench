@@ -42,6 +42,7 @@ mod streams_panel;
 mod theme;
 mod topic_tree;
 mod traffic_panel;
+mod update;
 
 use eframe::egui;
 
