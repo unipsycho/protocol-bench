@@ -1152,9 +1152,31 @@ impl ProtocolBenchApp {
     }
 }
 
+/// Logs one frame's duration when dropped; see `PB_FRAME_LOG`.
+struct FrameLog(Instant);
+
+impl FrameLog {
+    fn start(theme: AppTheme) -> Self {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        eprintln!("frame start {ms} theme={}", theme.id());
+        Self(Instant::now())
+    }
+}
+
+impl Drop for FrameLog {
+    fn drop(&mut self) {
+        eprintln!("frame took {:?}", self.0.elapsed());
+    }
+}
+
 impl eframe::App for ProtocolBenchApp {
     fn ui(&mut self, root: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = &root.ctx().clone();
+        // `PB_FRAME_LOG=1`: print each frame's start time, theme and duration to stderr.
+        let _frame_log = std::env::var_os("PB_FRAME_LOG").map(|_| FrameLog::start(self.theme));
         // Screenshot hook: `PB_SHOT_OUT=<file.png>` saves this window's own pixels after a
         // few seconds (no screen capture, so other windows never appear) and exits.
         if let Some(out) = std::env::var_os("PB_SHOT_OUT") {

@@ -87,3 +87,8 @@ log = "0.4"
 tokio-util = { version = "0.7", features = ["rt"] }
 ctrlc = "3"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+# Optimize dependencies (egui's font rasterizer, etc.) in debug builds; our own crates stay
+# unoptimized for fast rebuilds. Without this a light/dark theme switch stalls ~0.5 s in debug.
+[profile.dev.package."*"]
+opt-level = 2
