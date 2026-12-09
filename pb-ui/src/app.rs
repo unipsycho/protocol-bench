@@ -1292,7 +1292,11 @@ impl eframe::App for ProtocolBenchApp {
         self.settings_drawer(root, &p, &host_for_panes);
         self.poll_update(ctx);
         self.about_window(ctx, &p);
-        self.license.show(ctx, &p);
+        self.license.block_input(ctx);
+        if self.license.show(ctx, &p) {
+            self.quit_confirmed = true;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         self.poll_file_pick(ctx);
         // Window X / Alt+F4 / compositor close: hold it until the user has been told what keeps running.
         if ctx.input(|i| i.viewport().close_requested()) && !self.quit_confirmed {

@@ -1,7 +1,7 @@
 //! Startup license check (shared `aai-license` crate, product `protocol-bench`).
 //!
-//! Unlicensed copies keep working; the user is warned once per launch with the
-//! machine ID to send in and an Install license… button. About shows the status.
+//! Unlicensed, the app does nothing else: a blocking panel shows the reason, the
+//! machine ID to send in, Install license… and Quit. About shows the status.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
@@ -29,8 +29,7 @@ impl LicenseGate {
             e.customer_reason().to_string()
         });
         let machine_id = machine_id::current_neutral().unwrap_or_else(|e| format!("unavailable ({e})"));
-        // PB_NO_LICENSE_WARNING hides the popup (tests, screenshots); status still shows in About.
-        let warning_open = state.is_err() && std::env::var_os("PB_NO_LICENSE_WARNING").is_none();
+        let warning_open = state.is_err();
         Self { state, machine_id, warning_open, note: None, pick: None }
     }
 
@@ -81,7 +80,7 @@ impl LicenseGate {
                 self.pick = None;
                 match license::install(&PROTOCOL_BENCH, &path) {
                     Ok(found) => {
-                        self.note = Some((format!("License installed to {}", found.path.display()), true));
+                        self.note = Some((format!("License installed to {}. Quit and start Protocol Bench again so the service starts.", found.path.display()), true));
                         self.state = Ok(found);
                     }
                     Err(e) => self.note = Some((format!("Not installed: {}", e.customer_reason()), false)),
@@ -114,12 +113,14 @@ impl LicenseGate {
         }
     }
 
-    /// Per-frame: finish a pending install and draw the startup warning.
-    pub fn show(&mut self, ctx: &egui::Context, p: &ThemePalette) {
+    /// Per-frame: finish a pending install and draw the license panel.
+    /// Returns true when the user chose Quit.
+    pub fn show(&mut self, ctx: &egui::Context, p: &ThemePalette) -> bool {
         self.poll_pick(ctx);
         if !self.warning_open {
-            return;
+            return false;
         }
+        let mut quit = false;
         let frame = egui::Frame::NONE
             .fill(p.pane)
             .stroke(Stroke::new(1.0, p.line))
@@ -159,13 +160,33 @@ impl LicenseGate {
                 ui.add_space(10.0);
                 self.controls(ui, p);
                 ui.add_space(12.0);
-                let label = if self.licensed() { "Close" } else { "Continue unlicensed" };
-                if ui.button(label).clicked() {
-                    close = true;
+                if self.licensed() {
+                    if ui.button("Close").clicked() {
+                        close = true;
+                    }
+                } else if ui.button("Quit").clicked() {
+                    quit = true;
                 }
             });
         if close {
             self.warning_open = false;
         }
+        quit
+    }
+
+    /// Full-window scrim that swallows input while unlicensed.
+    pub fn block_input(&self, ctx: &egui::Context) {
+        if self.licensed() {
+            return;
+        }
+        let screen = ctx.content_rect();
+        egui::Area::new(egui::Id::unique("pb_license_scrim"))
+            .order(egui::Order::Middle)
+            .fixed_pos(screen.min)
+            .interactable(true)
+            .show(ctx, |ui| {
+                let (rect, _) = ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
+                ui.painter().rect_filled(rect, CornerRadius::ZERO, Color32::from_black_alpha(160));
+            });
     }
 }

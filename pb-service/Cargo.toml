@@ -12,6 +12,8 @@ name = "pb-service"
 path = "src/main.rs"
 
 [dependencies]
+# Machine-locked license check (shared with other AAI products).
+aai-license = { path = "../../aai-license" }
 pb-engine = { workspace = true }
 pb-points = { workspace = true }
 pb-ipc = { workspace = true }

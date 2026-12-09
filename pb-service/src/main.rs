@@ -46,6 +46,17 @@ fn main() {
 }
 
 pub(crate) fn run_foreground() -> Result<(), String> {
+    // Nothing runs without a valid license: no project, packs or listeners.
+    match aai_license::check(&aai_license::products::PROTOCOL_BENCH) {
+        Ok(found) => eprintln!("pb-service: licensed ({})", found.path.display()),
+        Err(e) => {
+            let id = aai_license::machine_id::current_neutral().unwrap_or_else(|e| e);
+            return Err(format!(
+                "not licensed: {} ({e}). Machine ID {id}; install the license from the Protocol Bench window or with `aai-license-request install license.json`.",
+                e.customer_reason()
+            ));
+        }
+    }
     let modules = std::env::var_os("PB_MODULES").map(PathBuf::from);
     // PB_PROJECT, else the project open when the service last ran, else the default.
     let marker = pb_ipc::last_project_marker();
