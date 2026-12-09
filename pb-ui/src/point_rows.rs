@@ -1241,7 +1241,7 @@ pub fn paint_cell_text(
 }
 
 /// Value as shown in the table: numbers with more than three decimals are rounded to three.
-fn display_value(value: &str) -> String {
+pub(crate) fn display_value(value: &str) -> String {
     let v = flat(value);
     let t = v.trim();
     if let Some((_, frac)) = t.split_once('.') {

@@ -8091,6 +8091,9 @@ fn edit_mqtt_port_binds(
         let show_all = model.choices.show_all_points;
         let mut model_show_all = show_all;
         let point_names: Vec<String> = model.output_pick_points(hub_id, port_id, &host.points);
+        let conn_for_status = port_field(model, hub_id, port_id).mqtt_connection.clone();
+        let published = mqtt_output_published(host, &conn_for_status);
+        let now = now_unix_ms();
         {
             let port = port_field(model, hub_id, port_id);
             // Fixed-width slots so every row lines up and nothing overflows:
@@ -8165,6 +8168,21 @@ fn edit_mqtt_port_binds(
                             change.dirty = true;
                         }
                     });
+                });
+                // Live check: current point value and what the broker last got for this topic.
+                let live = host
+                    .points
+                    .iter()
+                    .find(|pt| pt.name == bind.point.trim())
+                    .map(|pt| crate::point_rows::display_value(&pt.value));
+                let (line, ok) = output_status_line(live.as_deref(), published.get(bind.topic.trim()), now);
+                ui.horizontal(|ui| {
+                    ui.add_space(if any_auto { 34.0 } else { 0.0 });
+                    ui.label(
+                        egui::RichText::new(line)
+                            .font(font_ui(10.5))
+                            .color(if ok { p.live } else { p.muted }),
+                    );
                 });
                 ui.add_space(2.0);
             }
@@ -9960,5 +9978,81 @@ mod tests {
         let sample = resolve_stream_scan_line("tcp_in", &[], "csv", "sample,only", &quiet);
         assert_eq!(sample.source, StreamScanSource::Sample);
         assert_eq!(sample.line, "sample,only");
+    }
+}
+
+/// Last publish per Output topic for one MQTT connection, from the pack snapshot:
+/// topic → (payload preview, unix ms).
+fn mqtt_output_published(host: &HostSnapshot, conn: &str) -> std::collections::HashMap<String, (String, u64)> {
+    let mut out = std::collections::HashMap::new();
+    let Some(slot) = host.slot(EngineId::Mqtt) else {
+        return out;
+    };
+    let Ok(rows) = serde_json::from_str::<serde_json::Value>(&slot.detail_json) else {
+        return out;
+    };
+    let Some(rows) = rows.as_array() else {
+        return out;
+    };
+    // The hub broker row shares the id with its synthetic client — take the row with outputs.
+    for row in rows.iter().filter(|r| r.get("id").and_then(|v| v.as_str()) == Some(conn)) {
+        let Some(binds) = row.get("outputs").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        for b in binds {
+            let topic = b.get("topic").and_then(|v| v.as_str()).unwrap_or("");
+            let payload = b.get("published").and_then(|v| v.as_str());
+            let ms = b.get("published_ms").and_then(|v| v.as_u64());
+            if let (Some(payload), Some(ms)) = (payload, ms) {
+                out.insert(topic.trim().to_string(), (payload.to_string(), ms));
+            }
+        }
+    }
+    out
+}
+
+fn now_unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// One muted line under an Output bind: live value · last publish (and its age).
+/// Second value is true when the topic has been published.
+fn output_status_line(live: Option<&str>, published: Option<&(String, u64)>, now_ms: u64) -> (String, bool) {
+    let live = match live {
+        Some(v) if !v.trim().is_empty() => v.to_string(),
+        _ => "—".to_string(),
+    };
+    match published {
+        Some((payload, ms)) => {
+            let secs = now_ms.saturating_sub(*ms) / 1000;
+            let age = if secs < 60 {
+                format!("{secs}s ago")
+            } else if secs < 3600 {
+                format!("{}m ago", secs / 60)
+            } else {
+                format!("{}h ago", secs / 3600)
+            };
+            let sent = crate::point_rows::display_value(payload);
+            (format!("value {live}  ·  published {sent}  {age}"), true)
+        }
+        None => (format!("value {live}  ·  not published yet"), false),
+    }
+}
+
+#[cfg(test)]
+mod output_status_tests {
+    use super::output_status_line;
+
+    #[test]
+    fn status_line_shows_value_and_publish_age() {
+        let (line, ok) = output_status_line(Some("7.297"), Some(&("7.296772".into(), 10_000)), 13_500);
+        assert!(ok);
+        assert_eq!(line, "value 7.297  ·  published 7.297  3s ago");
+        let (line, ok) = output_status_line(None, None, 0);
+        assert!(!ok);
+        assert_eq!(line, "value —  ·  not published yet");
     }
 }

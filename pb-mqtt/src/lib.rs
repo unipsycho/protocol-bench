@@ -69,6 +69,10 @@ pub struct ClientConfig {
     /// Desired session state after reconcile.
     #[serde(default)]
     pub auto_connect: bool,
+    /// Synthetic hub client: connect whenever the embedded broker is listening
+    /// (the pack owns this so Outputs publish after a service restart / project load).
+    #[serde(default)]
+    pub follow_embedded: bool,
 }
 
 /// Bind a host point to an MQTT publish topic on this client.
@@ -115,6 +119,7 @@ impl Default for ClientConfig {
             parse_rules: Vec::new(),
             outputs: Vec::new(),
             auto_connect: false,
+            follow_embedded: false,
         }
     }
 }
@@ -168,6 +173,10 @@ struct ClientRuntime {
     quality_bad: bool,
     /// Subscribed traffic for UI topic tree (independent of point promotion).
     traffic: BTreeMap<String, TrafficLeaf>,
+    /// Latest host value per Output point (kept while offline; replayed on connect).
+    out_values: BTreeMap<String, Vec<u8>>,
+    /// Last successful publish per Output topic: (payload preview, unix ms).
+    out_published: BTreeMap<String, (String, u64)>,
 }
 
 impl ClientRuntime {
@@ -180,6 +189,35 @@ impl ClientRuntime {
             last_error: String::new(),
             quality_bad: false,
             traffic: BTreeMap::new(),
+            out_values: BTreeMap::new(),
+            out_published: BTreeMap::new(),
+        }
+    }
+
+    /// Publish one Output bind; records the publish for the UI on success.
+    fn publish_output(&mut self, topic: &str, payload: &[u8], qos: u8, retain: bool) -> Result<(), String> {
+        let Some(session) = self.session.as_ref() else {
+            return Err(format!("output: '{}' not connected", self.config.id));
+        };
+        if !self.connected {
+            return Err(format!("output: '{}' not connected", self.config.id));
+        }
+        session.publish(topic, payload, qos, retain)?;
+        let preview = match std::str::from_utf8(payload) {
+            Ok(t) => t.to_string(),
+            Err(_) => format!("<{} bytes>", payload.len()),
+        };
+        self.out_published.insert(topic.to_string(), (truncate_preview(&preview, 96), now_ms()));
+        Ok(())
+    }
+
+    /// After (re)connect: publish the latest cached value of every Output bind.
+    fn replay_outputs(&mut self) {
+        let outs = self.config.outputs.clone();
+        for out in outs {
+            if let Some(v) = self.out_values.get(out.point.trim()).cloned() {
+                let _ = self.publish_output(&out.topic, &v, out.qos, out.retain);
+            }
         }
     }
 
@@ -291,6 +329,7 @@ impl PackState {
         };
         match ev {
             SessionEvent::State { connected, detail } => {
+                let was = rt.connected;
                 rt.connected = connected;
                 rt.state = if connected {
                     "connected".into()
@@ -302,6 +341,10 @@ impl PackState {
                 if connected {
                     rt.quality_bad = false;
                     rt.last_error.clear();
+                    if !was {
+                        // Values that changed (or were sent once) while offline.
+                        rt.replay_outputs();
+                    }
                     if let Err(e) = Self::sync_subscriptions(rt) {
                         rt.last_error = e.clone();
                         rt.quality_bad = true;
@@ -482,8 +525,9 @@ impl PackState {
                 }
             }
         }
+        let broker_up = self.embedded.is_some();
         for (id, cfg) in wanted {
-            let auto = cfg.auto_connect;
+            let auto = cfg.auto_connect || (cfg.follow_embedded && broker_up);
             let endpoint_changed = self
                 .clients
                 .get(&id)
@@ -652,6 +696,7 @@ impl PackState {
                 self.embedded = Some(broker);
                 self.embedded_error.clear();
                 self.log(PB_LOG_INFO, &format!("embedded broker listening on {addr}"));
+                self.start_followers();
                 Ok(())
             }
             Err(e) => {
@@ -662,7 +707,28 @@ impl PackState {
         }
     }
 
+    /// Connect hub clients that follow the embedded broker (no-op if already up).
+    fn start_followers(&mut self) {
+        let mut errs = Vec::new();
+        for rt in self.clients.values_mut() {
+            if rt.config.follow_embedded && rt.session.is_none() {
+                if let Err(e) = Self::start_client(rt) {
+                    rt.last_error = e.clone();
+                    errs.push(format!("[{}] {e}", rt.config.id));
+                }
+            }
+        }
+        for e in errs {
+            self.log(PB_LOG_ERROR, &e);
+        }
+    }
+
     fn stop_embedded(&mut self) {
+        for rt in self.clients.values_mut() {
+            if rt.config.follow_embedded && !rt.config.auto_connect {
+                Self::stop_client(rt);
+            }
+        }
         if let Some(broker) = self.embedded.take() {
             let addr = broker.listen_addr();
             broker.stop();
@@ -755,6 +821,24 @@ impl PackState {
                 "host": rt.config.host,
                 "port": rt.config.port,
                 "traffic": traffic,
+                "outputs": rt.config.outputs.iter().map(|o| {
+                    let value = rt.out_values.get(o.point.trim()).map(|v| {
+                        truncate_preview(&String::from_utf8_lossy(v), 96)
+                    });
+                    let (pub_payload, pub_ms) = rt
+                        .out_published
+                        .get(&o.topic)
+                        .cloned()
+                        .map(|(p, t)| (Some(p), Some(t)))
+                        .unwrap_or((None, None));
+                    serde_json::json!({
+                        "point": o.point,
+                        "topic": o.topic,
+                        "value": value,
+                        "published": pub_payload,
+                        "published_ms": pub_ms,
+                    })
+                }).collect::<Vec<_>>(),
             }));
         }
         serde_json::to_string(&rows).unwrap_or_else(|_| "[]".into())
@@ -775,19 +859,24 @@ impl PackState {
         let mut last_err: Option<String> = None;
         let mut matched = false;
         let mut published = false;
-        for rt in self.clients.values() {
-            for out in rt
+        for rt in self.clients.values_mut() {
+            let outs: Vec<OutputBinding> = rt
                 .config
                 .outputs
                 .iter()
                 .filter(|o| migrate_point_id(&o.point, &known, &default) == point)
-            {
-                matched = true;
-                let Some(session) = rt.session.as_ref() else {
-                    last_err = Some(format!("output: '{}' not connected", rt.config.id));
-                    continue;
-                };
-                match session.publish(&out.topic, payload, out.qos, out.retain) {
+                .cloned()
+                .collect();
+            if outs.is_empty() {
+                continue;
+            }
+            matched = true;
+            // Cache even when offline so the value goes out on (re)connect.
+            for out in &outs {
+                rt.out_values.insert(out.point.trim().to_string(), payload.to_vec());
+            }
+            for out in outs {
+                match rt.publish_output(&out.topic, payload, out.qos, out.retain) {
                     Ok(()) => published = true,
                     Err(e) => last_err = Some(e),
                 }
@@ -1078,4 +1167,11 @@ mod tests {
         let mut state = PackState::new(quiet_host());
         assert!(state.reconcile_clients(Vec::new()).is_ok());
     }
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
