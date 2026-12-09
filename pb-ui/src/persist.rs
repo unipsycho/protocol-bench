@@ -279,16 +279,17 @@ impl UiState {
         true
     }
 
-    /// Ensure every pane exists in the tree; drop retired Calculations leaf.
+    /// Ensure every pane exists in the tree; drop retired Calculations / Mappings leaves.
     pub fn sanitize(&mut self) {
         if !self.tree.contains_pane(DockPane::Hubs) {
             self.tree.band_north(DockPane::Hubs, 0.34);
         }
         // Calculations moved into hub node properties — drop any leftover dock leaf.
         let _ = self.tree.remove_leaf(DockPane::Calculations);
+        let _ = self.tree.remove_leaf(DockPane::Mappings);
         self.hidden_panes
-            .retain(|pane| *pane != DockPane::Calculations);
-        if self.maximized == Some(DockPane::Calculations) {
+            .retain(|pane| !matches!(pane, DockPane::Calculations | DockPane::Mappings));
+        if matches!(self.maximized, Some(DockPane::Calculations | DockPane::Mappings)) {
             self.maximized = None;
         }
         self.migrate_protocol_panes();

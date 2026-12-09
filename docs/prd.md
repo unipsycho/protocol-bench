@@ -38,14 +38,14 @@ Moving a value between a serial instrument, a Modbus device, a growing CSV, an M
 - **Quit:** closing the UI leaves the service running. When hubs are live the UI asks first: **Quit, keep running**, **Stop all and quit** (stops hubs, disconnects clients) or **Stay**.
 - **Project panel:** the HUBS tile and the Hubs inventory rows have Start / Stop controls for the embedded MQTT broker and OPC UA server.
 - **Tray (Linux):** the service shows a tray icon (Protocol Bench mark, green dot when hubs are live) listing the project and running hubs, with Stop all hubs / Quit service.
-- Panels: Project, Hubs, Points, Mappings (read-only route list derived from hub Outputs), Traffic, Streams / TCP, Modbus, MQTT, OPC UA, File follow, HTTP / REST, LAS, SNMP, WITS, WebSocket, Sparkplug B, DNP3, CAN bus. Each protocol panel owns **connections / endpoints**; hub Input / Output nodes own the binds.
+- Panels: Project, Hubs, Points, Traffic, Streams / TCP, Modbus, MQTT, OPC UA, File follow, HTTP / REST, LAS, SNMP, WITS, WebSocket, Sparkplug B, DNP3, CAN bus. Each protocol panel owns **connections / endpoints**; hub Input / Output nodes own the binds.
 
 ## MCP server on the service
 
-**Settled lean (Mike):** the always-on Protocol Bench **service** exposes an **MCP server** so an agent can manage setup — add / connect / test channels, points, mappings, hubs, and the rest of product functionality through MCP tools.
+**Settled lean (Mike):** the always-on Protocol Bench **service** exposes an **MCP server** so an agent can manage setup — add / connect / test channels, points, binds, hubs, and the rest of product functionality through MCP tools.
 
 - Lives on the **service**, not in the UI process.
-- Scope is product-wide configuration and operation the service already owns (channels, points, mappings, hubs, project setup, and related actions) — agent-driven setup alongside the separate config/monitor UI.
+- Scope is product-wide configuration and operation the service already owns (channels, points, binds, hubs, project setup, and related actions) — agent-driven setup alongside the separate config/monitor UI.
 - **Built:** MCP Streamable HTTP (`POST /mcp`, JSON responses) on 127.0.0.1, bearer auth with the IPC token, URL in `mcp.json`. Tools: status, protocols, points (list / read / write), hubs, project (get / set section / add connection), open project, stop all hubs. See `pb-service/README.md`.
 
 ## Engines
@@ -176,7 +176,7 @@ All engines below are live. The first usable build covers:
 | OPC UA | **Client and server** |
 | File follow | Growing CSV / JSON lines → points; byte offset across restart and rotate |
 | Platforms | **Linux and Windows** |
-| Mappings | Type-preserving copy; Modbus binds add byte / word order and scale / offset; single-stream calculations and aggregators on hub edges |
+| Binds | Type-preserving copy; Modbus binds add byte / word order and scale / offset; single-stream calculations and aggregators on hub edges |
 
 Done when (status 2026-11-26):
 
@@ -218,14 +218,14 @@ Recorded 2026-11-13 from Mike’s answers (numbering matches the former Open dec
 4. **MQTT** — client required; embedded broker / in-process server capability planned for hub scenarios (MQTT first; consider OPC UA for similar hub concepts). Some hub designs will use protocols already suited to that role.
 5. **Modbus and OPC UA** — each ships **both client and server** in the first usable build.
 6. **Platforms** — Linux **and** Windows in the first build.
-7. **Mappings** — type-preserving copy only at first (no scale / endian / word-swap yet).
+7. **Binds** — type-preserving copy only at first (no scale / endian / word-swap yet).
 8. **Testing** — scripts → hub store → outputs, then a second hub importing those outputs; many-to-many and multi-hub with bi-directional protocols (see [Multi-hub test approach](#multi-hub-test-approach)).
 9. **Pack architecture + entitlements** — core loads **signed protocol packs** via a **stable C-style plugin ABI** into `pb-engine` (in-process `cdylib` packs) inside the **service**. Packs download from the **license server** after purchase / entitlement. **No fixed free protocol list** — the license is entitlement-driven and defines which protocols/packs the customer gets. Offline grace is about **~7 days** (phone-home to the license server; not a strict check on every operation). Paid protocol source stays in packs, not in the free/core binary. This is the settled product path for licensing and protocol source management — **not** sidecar processes, **not** an all-in-one license-gated binary. Details: [free-vs-paid-isolation.md](free-vs-paid-isolation.md), [protocol-pack-loading.md](protocol-pack-loading.md).
 10. **Modbus Bench** — Protocol Bench is a new, separate product; can be tested with Modbus Bench.
 11. **File parsers** — CSV and JSON lines stay the first-build set.
 12. **Language** — Protocol Bench service + UI remain Rust. Online license server can also be Rust; Cloudflare Workers + workers-rs is a viable host for a license API (see [Runtime](#runtime)).
 13. **Windows installer** — **MSI via WiX**, driven from the Rust repo with **`cargo-wix`** (not Inno Setup). Chosen for IT-friendly deploys (GPO / SCCM / silent install, standard Add/Remove Programs). Layout installs **service + UI + module dir**; upgrades must **preserve config, licenses, and packs**. Product **updates** stay on the Rust **license server** path (manifest + signed downloads) — the installer choice does not replace that. **Linux installer** is later / TBD and is not blocking.
-14. **MCP on the service** — the always-on **service** hosts an **MCP server** so an agent can manage setup (channels, points, mappings, hubs, and related product actions). Not in the UI process. Built with 11 tools (see [MCP server on the service](#mcp-server-on-the-service)).
+14. **MCP on the service** — the always-on **service** hosts an **MCP server** so an agent can manage setup (channels, points, binds, hubs, and related product actions). Not in the UI process. Built with 11 tools (see [MCP server on the service](#mcp-server-on-the-service)).
 15. **Hub graph model** — **Hub** = conversion / routing point (multiple hubs allowed for multiple conversion points). **Aggregator** and **Calculation** are edge transforms on the data path between nodes (sources → optional edge transforms → hub → optional edge transforms → outputs), not independent sibling hub-step nodes. UI adds them on a selected / right-clicked connection. **Calculation** = single-stream; **Aggregator** = N≥2 member combine (or one point over a window) → `agg_N` (see [Calculations vs Aggregators](#calculations-vs-aggregators)).
 16. **Hub protocol** — every hub is **one protocol**; **Split** hubs are removed. Only **server-capable** protocols may be hubs (Modbus server, MQTT broker/server-oriented, OPC UA server). Sources and outputs define other protocols on the diagram.
 
@@ -235,7 +235,7 @@ Recorded 2026-11-13 from Mike’s answers (numbering matches the former Open dec
 
 ## Polish still in front of us
 
-Done since the first draft: live link state / quality / last error per endpoint, projects that restore endpoints and mappings, File follow offsets across restart and rotation, every protocol on its own engine thread, reopen-last-project after a restart, File → New project.
+Done since the first draft: live link state / quality / last error per endpoint, projects that restore endpoints and binds, File follow offsets across restart and rotation, every protocol on its own engine thread, reopen-last-project after a restart, File → New project.
 
 - MCP edits are not pushed to an open UI (it sees them after reopening the project).
 - The protocol picker's list scrolls after ~10 entries instead of showing all 13.

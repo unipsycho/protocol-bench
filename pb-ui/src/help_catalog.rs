@@ -72,7 +72,7 @@ impl Category {
             Self::Points => "The shared values everything flows through: ids, quality and the Points panel.",
             Self::Hubs => "Hubs, the diagram, wiring, Input and Output nodes, starting and stopping hubs.",
             Self::Transforms => "Calculations on a wire (scale, deadband, averages…) and Aggregators.",
-            Self::Monitoring => "Web dashboards, data logging and history, what leaves where in Mappings, and what is live in Traffic.",
+            Self::Monitoring => "Web dashboards, data logging and history, and what is live in Traffic.",
             Self::Protocols => "Set up and bind MQTT, Modbus, OPC UA, Streams, HTTP, files, LAS, SNMP, WITS, WebSocket, Sparkplug B, DNP3, CAN and the Generator.",
             Self::Service => "Running the service, protocol packs, troubleshooting and security.",
             Self::Reference => "JSON paths, the glossary, and what is not built yet.",
@@ -206,7 +206,7 @@ Connections live in the protocol panels. Bind details live on hub nodes.
 
 Use **File → Save project**. The diagram layout is saved with the project.
 
-> Use the **Traffic** panel and the **Mappings** panel to confirm values are flowing and leaving where you expect.
+> Use the **Traffic** panel to confirm values are flowing and leaving where you expect.
 "#,
         related: &["concepts", "wiring", "modbus", "mqtt", "file-menu"],
     },
@@ -273,7 +273,7 @@ Every point carries a quality: *Good*, *Uncertain* or *Bad*. When a link dies, i
 
 Outputs can also drive devices: a Modbus Output writes coils and holding registers, so an MQTT message can drive a PLC coil through a hub.
 
-i> Mappings are **type-preserving copies** today. Scaling, offsets and unit conversion are done with a **Calculation** on the wire.
+i> Binds are **type-preserving copies** today. Scaling, offsets and unit conversion are done with a **Calculation** on the wire.
 "#,
         related: &["concepts", "calculations", "point-quality"],
     },
@@ -422,7 +422,6 @@ To work on two protocols side by side, click **Pop out**: the current protocol g
 | Hubs | The hub diagram and node properties |
 | Points | Every point with label, value, quality, source, update time |
 | Logging | Which points the data logger records, retention and monthly backups |
-| Mappings | Read-only list of every route |
 | Traffic | Listeners, connected clients and throughput |
 | Help | This guide |
 | Protocols | Connections for each protocol, chosen from a dropdown |
@@ -915,7 +914,7 @@ The point picker lists the hub's own points, points wired in from other hubs, an
 
 File follow, SNMP and Generator are Input only.
 "#,
-        related: &["wiring", "input-nodes", "mappings"],
+        related: &["wiring", "input-nodes"],
     },
     Article {
         id: "starting-hubs",
@@ -1220,28 +1219,6 @@ Every point on a chart is logged by the data logger automatically, which is wher
         related: &["dashboard", "data-logging", "point-ids"],
     },
     Article {
-        id: "mappings",
-        title: "Mappings",
-        category: Category::Monitoring,
-        accent: None,
-        tags: &["mappings", "routes", "point", "from", "to", "audit"],
-        summary: "A read-only list of every route in the project.",
-        body: r#"
-The **Mappings** panel lists every route, derived from hub Output binds:
-
-| Column | Meaning |
-|---|---|
-| **POINT** | The point id |
-| **FROM** | Where the point comes from |
-| **TO** | Where it leaves |
-
-Use it to check what leaves where without opening each hub.
-
-i> The list is read-only. To add a mapping, add a bind on a hub **Output** node.
-"#,
-        related: &["output-nodes", "traffic"],
-    },
-    Article {
         id: "traffic",
         title: "Traffic",
         category: Category::Monitoring,
@@ -1259,7 +1236,7 @@ It is not a message trace. To see raw values, use the **Points** panel, the MQTT
 
 > Use Traffic to confirm an Input is actually receiving and that a remote client really connected.
 "#,
-        related: &["mappings", "points-overview", "troubleshooting"],
+        related: &["points-overview", "troubleshooting"],
     },
     // ───────────────────────────── Protocols ─────────────────────────────
     Article {
@@ -2187,7 +2164,7 @@ Try byte order `cdab` (word swap). See **Modbus areas, types and byte order**.
 
 ## Nothing leaves on an Output
 
-- Is there a **wire** into it, or binds added by hand? Check **Mappings**.
+- Is there a **wire** into it, or binds added by hand? Check the Output node's binds.
 - Is the Output's connection connected?
 
 ## File follow / LAS shows no columns

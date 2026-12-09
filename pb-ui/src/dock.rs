@@ -15,6 +15,7 @@ pub enum DockPane {
     /// Removed from the rail; kept so older ui.toml layouts still deserialize.
     #[serde(alias = "Calculations")]
     Calculations,
+    /// Removed; kept so older ui.toml layouts still deserialize (sanitized out on load).
     Mappings,
     Traffic,
     Streams,
@@ -53,11 +54,10 @@ pub enum DockPane {
 impl DockPane {
     /// Rail order. Protocol panes are not on the rail: they live inside [`DockPane::Protocols`]
     /// and only enter the layout when popped out.
-    pub const ALL: [DockPane; 8] = [
+    pub const ALL: [DockPane; 7] = [
         DockPane::Project,
         DockPane::Hubs,
         DockPane::Points,
-        DockPane::Mappings,
         DockPane::Traffic,
         DockPane::Logging,
         DockPane::Protocols,

@@ -93,7 +93,7 @@ impl Default for LayoutNode {
 }
 
 impl LayoutNode {
-    /// Opening arrangement: hubs across the top; project, points and mappings as tabs on the left;
+    /// Opening arrangement: hubs across the top; project and points as tabs on the left;
     /// the Protocols pane in the middle; traffic on the right. Users can still drag tabs out.
     pub fn default_tree() -> Self {
         fn tabs(panes: &[DockPane]) -> LayoutNode {
@@ -109,7 +109,7 @@ impl LayoutNode {
             split(
                 SplitDir::Row,
                 0.30,
-                tabs(&[DockPane::Project, DockPane::Points, DockPane::Mappings, DockPane::Help]),
+                tabs(&[DockPane::Project, DockPane::Points, DockPane::Help]),
                 split(
                     SplitDir::Row,
                     0.76,
@@ -778,15 +778,15 @@ mod tests {
     #[test]
     fn reorder_tab_moves_within_strip_and_keeps_selection() {
         use DockPane::*;
-        let mut tree = split(SplitDir::Row, 0.5, tabs_leaf(&[Project, Points, Mappings], 1), leaf(Hubs));
+        let mut tree = split(SplitDir::Row, 0.5, tabs_leaf(&[Project, Points, Help], 1), leaf(Hubs));
         assert!(!tree.reorder_tab(Project, 0), "same slot is a no-op");
         assert!(!tree.reorder_tab(Project, 1), "slot right after itself is a no-op");
         assert!(tree.reorder_tab(Project, 3));
         let g = tree.group_of(Points).unwrap();
-        assert_eq!(g.tabs, vec![Points, Mappings, Project]);
+        assert_eq!(g.tabs, vec![Points, Help, Project]);
         assert_eq!(g.active_pane(), Points);
         assert!(tree.reorder_tab(Project, 0));
-        assert_eq!(tree.group_of(Points).unwrap().tabs, vec![Project, Points, Mappings]);
+        assert_eq!(tree.group_of(Points).unwrap().tabs, vec![Project, Points, Help]);
     }
 
     #[test]

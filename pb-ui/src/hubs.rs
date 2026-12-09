@@ -1009,7 +1009,7 @@ impl OpcUaCatalogEntry {
             .collect::<Vec<_>>()
             .join("/")
     }
-    /// `WellA/Tank1/Level` as shown in Mappings.
+    /// `WellA/Tank1/Level` as shown in Points.
     pub fn full_path(&self) -> String {
         let f = self.norm_path();
         if f.is_empty() { self.browse_name.clone() } else { format!("{f}/{}", self.browse_name) }

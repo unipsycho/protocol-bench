@@ -197,7 +197,7 @@ Offline after purchase: verify local signature + cached entitlement; phone-home 
 
 | In core (service + UI) | In pack |
 | --- | --- |
-| Points model, hub graph, mappings, project I/O (service) | Protocol wire + device session |
+| Points model, hub graph, binds, project I/O (service) | Protocol wire + device session |
 | Engine registry, command/snapshot boundary (service) | Pack-specific config schema + defaults |
 | egui UI, dock layout, **panel stubs / locked placeholders** for unavailable slots | **Panel hooks** (or pack-owned panel draw callbacks) once loaded / entitled |
 | License client, pack download + verify | Pack signing metadata / manifest |

@@ -50,7 +50,7 @@ WITS, WebSocket, Sparkplug B, DNP3 and CAN are "ext" protocols: one generic path
 1. **Address** — add an `ExtSpec` (section id, point prefix, leaf fields, required fields) to `EXT_PROTOCOLS` in `pb-points/src/addr.rs`.
 2. **Engine slot** — add an `EngineId` variant (`pb-engine`), its title, pack id and note.
 3. **Pack** — a crate with `pack.rs` holding `fn run(ctx: LinkCtx)` (the protocol), `endpoint` and `check`, then `pb_extkit::ext_pack_impl!` + `pb_abi::export_pack!`. `pb-extkit` owns workers, config diffing, output routing (`ctx.drain_writes()` / `ctx.latest`), quality helpers (`ctx.up / down / publish / publish_bad`) and the `seen` table the UI turns into one-click binds. Pure codecs go in `pb-proto` so tests and `pb-sim` can use them.
-4. **UI** — add an `ExtProto` variant with a `UiSpec` (connection / Input / Output fields) in `pb-ui/src/ext_proto.rs`, plus `DockPane` / `HubProto` variants. Panel, hub inspector, persistence (`<id>` section of `project.json`), point allocation, Points and Mappings rows come for free.
+4. **UI** — add an `ExtProto` variant with a `UiSpec` (connection / Input / Output fields) in `pb-ui/src/ext_proto.rs`, plus `DockPane` / `HubProto` variants. Panel, hub inspector, persistence (`<id>` section of `project.json`), point allocation, Points rows come for free.
 5. **Service** — nothing: `build_ext_configure` turns hub ports (`ext_connection`, `ext_interval_secs`, `ext_inputs`, `ext_outputs`) into `{connections, inputs, outputs}` for every spec.
 6. **Help** — an article in `help_catalog.rs`, and a device in `pb-sim` if the demos should use it.
 

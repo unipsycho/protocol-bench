@@ -33,7 +33,7 @@ impl PointValue {
     }
 }
 
-/// Point quality for UI / mappings.
+/// Point quality for UI / binds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Quality {
     Good,

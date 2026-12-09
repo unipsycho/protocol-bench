@@ -779,7 +779,7 @@ mod tests {
     fn strip_hit() -> PaneHit {
         PaneHit::area(
             DockPane::Points,
-            vec![DockPane::Project, DockPane::Points, DockPane::Mappings],
+            vec![DockPane::Project, DockPane::Points, DockPane::Help],
             Rect::from_min_max(pos2(0.0, 0.0), pos2(600.0, 420.0)),
         )
     }
@@ -789,9 +789,9 @@ mod tests {
         let hit = strip_hit();
         let y = hit.chips[0].center().y;
         // Before the first chip → slot 0.
-        let first = landing_at(DockPane::Mappings, &hit, pos2(hit.chips[0].min.x + 2.0, y));
+        let first = landing_at(DockPane::Help, &hit, pos2(hit.chips[0].min.x + 2.0, y));
         assert_eq!(first.kind, LandingKind::Insert);
-        assert!(matches!(first.commit, Some(DropCommit::Reorder { pane: DockPane::Mappings, index: 0 })));
+        assert!(matches!(first.commit, Some(DropCommit::Reorder { pane: DockPane::Help, index: 0 })));
         // Past the last chip → end slot.
         let end = landing_at(DockPane::Project, &hit, pos2(hit.chips[2].max.x - 2.0, y));
         assert!(matches!(end.commit, Some(DropCommit::Reorder { pane: DockPane::Project, index: 3 })));
@@ -819,18 +819,18 @@ mod tests {
     fn a_tab_strip_accepts_another_areas_pane() {
         let hit = PaneHit::area(
             DockPane::Points,
-            vec![DockPane::Points, DockPane::Mappings],
+            vec![DockPane::Points, DockPane::Help],
             Rect::from_min_max(pos2(0.0, 0.0), pos2(500.0, 420.0)),
         );
         let onto = landing_at(DockPane::Modbus, &hit, hit.strip.center());
         assert!(matches!(onto.commit, Some(DropCommit::TabAt { index: 1, .. })));
-        let already = landing_at(DockPane::Mappings, &hit, hit.strip.center());
+        let already = landing_at(DockPane::Help, &hit, hit.strip.center());
         assert!(already.commit.is_none());
-        let out = landing_at(DockPane::Mappings, &hit, pos2(250.0, 390.0));
+        let out = landing_at(DockPane::Help, &hit, pos2(250.0, 390.0));
         assert!(matches!(
             out.commit,
             Some(DropCommit::Dock {
-                moving: DockPane::Mappings,
+                moving: DockPane::Help,
                 target: DockPane::Points,
                 edge: TileEdge::South,
             })

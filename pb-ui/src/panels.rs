@@ -14,7 +14,6 @@ use crate::mqtt_panel::{self, MqttPanelState};
 use crate::opcua_panel::{self, OpcUaPanelState};
 use crate::point_rows::{self, PointsTableState};
 use crate::project::ProjectSettings;
-use crate::mappings_panel;
 use crate::files_panel::{self, FilesPanelState};
 use crate::modbus_panel::{self, ModbusPanelState, ModbusRole};
 use crate::snmp_panel::{self, SnmpPanelState};
@@ -415,10 +414,6 @@ pub fn paint(
             traffic_panel::paint(ui, host, mqtt, opcua, traffic, p);
             crate::hubs::HubChange::quiet()
         }
-        DockPane::Mappings => {
-            mappings_panel::paint(ui, host, hubs, p);
-            crate::hubs::HubChange::quiet()
-        }
         DockPane::Wits | DockPane::WebSocket | DockPane::Sparkplug | DockPane::Dnp3 | DockPane::Can | DockPane::Gen | DockPane::Dashboard => {
             let mut change = crate::hubs::HubChange::quiet();
             if let Some(e) = pane.ext() {
@@ -435,7 +430,7 @@ pub fn paint(
             crate::help_panel::paint(ui, p);
             crate::hubs::HubChange::quiet()
         }
-        DockPane::Calculations => {
+        DockPane::Calculations | DockPane::Mappings => {
             // Legacy leaf — sanitized out of the tree; keep match exhaustive.
             scaffold_panel(ui, pane, host, p);
             crate::hubs::HubChange::quiet()
@@ -624,7 +619,7 @@ fn blurb(pane: DockPane, host: &HostSnapshot) -> String {
         DockPane::Project => "Hubs, inputs, outputs, and edge transforms for this project.".into(),
         DockPane::Points => "Live values from every wired protocol input.".into(),
         DockPane::Calculations => "Moved into calculation node properties on the Hubs diagram.".into(),
-        DockPane::Mappings => "A point that arrives on one link can leave on another.".into(),
+        DockPane::Mappings => String::new(),
         DockPane::Traffic => {
             "Listeners, connected clients, and point throughput.".into()
         }
@@ -756,7 +751,6 @@ fn columns(pane: DockPane) -> &'static [(&'static str, f32)] {
             ("SOURCE", 0.22),
             ("UPDATED", 0.20),
         ],
-        DockPane::Mappings => &[("POINT", 0.26), ("FROM", 0.37), ("TO", 0.37)],
         DockPane::Traffic => &[
             ("TIME", 0.16),
             ("LINK", 0.22),
@@ -778,14 +772,13 @@ fn columns(pane: DockPane) -> &'static [(&'static str, f32)] {
         DockPane::Las => &[("NAME", 0.28), ("PATH", 0.48), ("ROLE", 0.24)],
         DockPane::Snmp => &[("NAME", 0.28), ("HOST", 0.44), ("VER", 0.28)],
         DockPane::Wits | DockPane::WebSocket | DockPane::Sparkplug | DockPane::Dnp3 | DockPane::Can | DockPane::Gen | DockPane::Dashboard => &[("NAME", 0.30), ("ENDPOINT", 0.50), ("STATE", 0.20)],
-        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols | DockPane::Logging => &[("NAME", 1.0)],
+        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Mappings | DockPane::Protocols | DockPane::Logging => &[("NAME", 1.0)],
     }
 }
 
 fn empty_message(pane: DockPane) -> &'static str {
     match pane {
         DockPane::Points => "No points yet",
-        DockPane::Mappings => "No mappings yet",
         DockPane::Traffic => "No frames yet",
         DockPane::Streams => "No endpoints yet",
         DockPane::Modbus => "No sessions yet",
@@ -796,7 +789,7 @@ fn empty_message(pane: DockPane) -> &'static str {
         DockPane::Las => "No endpoints yet",
         DockPane::Snmp => "No targets yet",
         DockPane::Wits | DockPane::WebSocket | DockPane::Sparkplug | DockPane::Dnp3 | DockPane::Can | DockPane::Gen | DockPane::Dashboard => "No connections yet",
-        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Protocols | DockPane::Logging => "",
+        DockPane::Project | DockPane::Hubs | DockPane::Help | DockPane::Calculations | DockPane::Mappings | DockPane::Protocols | DockPane::Logging => "",
     }
 }
 

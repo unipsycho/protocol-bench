@@ -25,7 +25,6 @@ mod layout;
 mod mqtt_panel;
 mod snmp_panel;
 mod modbus_panel;
-mod mappings_panel;
 mod file_pick;
 mod files_panel;
 mod form;

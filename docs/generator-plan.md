@@ -19,7 +19,7 @@ Demo: `protocol-bench-projects/generator-plant.json` (six generator nodes → MQ
 
 Original plan (2026-11-27):
 
-A **Generator** is a protocol-pack-style *source* that invents data instead of reading a device. It publishes ordinary points, so everything downstream (hub, Aggregator, Calculation, Output, Mappings, MQTT/OPC UA/Modbus egress) works unchanged.
+A **Generator** is a protocol-pack-style *source* that invents data instead of reading a device. It publishes ordinary points, so everything downstream (hub, Aggregator, Calculation, Output, MQTT/OPC UA/Modbus egress) works unchanged.
 
 ## Wiring rules (hub diagram)
 
@@ -97,7 +97,7 @@ Coupled boards (tank + pump) need signals to read each other: formulas reference
 
 * New `HubProto::Generator` (or a dedicated Input node kind) and `DockPane` entry; persistence as a `generator` section of `project.json`.
 * Generator panel: board picker ("Add board…"), signal table (name, type, model, parameters, trigger, live value, sparkline), formula field with inline error, Start/Stop, "fire once".
-* Hub inspector for the Generator node: pick which board/signals this Input exposes; each exposed signal becomes a bind row (same bind mechanics as other Inputs), so allocation of short point ids (`gen_1`), Points and Mappings rows come for free.
+* Hub inspector for the Generator node: pick which board/signals this Input exposes; each exposed signal becomes a bind row (same bind mechanics as other Inputs), so allocation of short point ids (`gen_1`), Points rows come for free.
 * Help article in `help_catalog.rs`.
 
 ### 5. Service
