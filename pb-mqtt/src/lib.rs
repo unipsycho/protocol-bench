@@ -666,6 +666,8 @@ impl PackState {
                     && broker.listen_addr().ip().is_unspecified())
             {
                 self.embedded_error.clear();
+                // Broker already up: still bring back any hub client that dropped.
+                self.start_followers();
                 return Ok(());
             }
         }

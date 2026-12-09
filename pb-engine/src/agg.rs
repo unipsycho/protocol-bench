@@ -99,12 +99,16 @@ pub struct AggRuntime {
     hist: HashMap<u64, VecDeque<AggSample>>,
     /// Fixed-window state per aggregator id.
     buckets: HashMap<u64, Bucket>,
+    /// Last member stamp sampled, per aggregator id → member name. Windows only take a
+    /// sample when a member actually updated, so they follow the source rate, not the tick.
+    seen: HashMap<u64, HashMap<String, u64>>,
 }
 
 impl AggRuntime {
     pub fn clear(&mut self) {
         self.hist.clear();
         self.buckets.clear();
+        self.seen.clear();
     }
 }
 
@@ -374,6 +378,7 @@ fn step_fixed(
     b: &mut Bucket,
     cfg: &AggConfig,
     readings: &[MemberReading],
+    fresh: &[MemberReading],
     t: u64,
     len_ms: u64,
     offset_ms: i64,
@@ -396,7 +401,7 @@ fn step_fixed(
         b.start = start;
     }
     let keep = cfg.mode == "median";
-    for m in readings {
+    for m in fresh {
         if let Some(v) = parse_num(&m.value) {
             b.acc.add(v, m.quality, keep);
         }
@@ -430,10 +435,21 @@ fn evaluate_all_at(
         if readings.len() < need {
             continue;
         }
+        // Members that updated since the last tick (all of them the first time).
+        let seen = rt.seen.entry(cfg.id).or_default();
+        seen.retain(|k, _| members.contains(k));
+        let fresh: Vec<MemberReading> = readings
+            .iter()
+            .filter(|m| seen.get(&m.name) != Some(&m.updated_ms))
+            .cloned()
+            .collect();
+        for m in &fresh {
+            seen.insert(m.name.clone(), m.updated_ms);
+        }
         if let Some(len_ms) = fixed_window_ms(&cfg.window) {
             rt.hist.remove(&cfg.id);
             let b = rt.buckets.entry(cfg.id).or_default();
-            if let Some((v, q)) = step_fixed(b, cfg, &readings, t, len_ms, offset_ms) {
+            if let Some((v, q)) = step_fixed(b, cfg, &readings, &fresh, t, len_ms, offset_ms) {
                 out.push(AggOutput { name: agg_point_name(cfg.id), value: fmt_num(v), quality: q });
             }
             continue;
@@ -454,7 +470,12 @@ fn evaluate_all_at(
                 }
             }
         } else {
-            push_window(hist, &readings, t, max_n, max_age);
+            // Sliding: one sample per member update, and a new result only then —
+            // a single-channel window runs at that channel's rate.
+            if fresh.is_empty() {
+                continue;
+            }
+            push_window(hist, &fresh, t, max_n, max_age);
         }
         let samples: Vec<AggSample> = hist.iter().copied().collect();
         if let Some((v, q)) = combine(&cfg.mode, &samples, &readings) {
@@ -536,13 +557,51 @@ pub fn peek_one(
 mod tests {
     use super::*;
 
+    /// Every read is a fresh update (new stamp), like a source that changes each tick.
     fn reading(name: &str, v: f64, q: Quality) -> MemberReading {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static STAMP: AtomicU64 = AtomicU64::new(1);
         MemberReading {
             name: name.into(),
             value: PointValue::F64(v),
             quality: q,
-            updated_ms: 1,
+            updated_ms: STAMP.fetch_add(1, Ordering::Relaxed),
         }
+    }
+
+    #[test]
+    fn sliding_window_follows_member_rate() {
+        use std::cell::Cell;
+        // One member updating every 2 s; engine ticks every 100 ms.
+        let val = Cell::new(0.0);
+        let stamp = Cell::new(0u64);
+        let map = |n: &str| {
+            Some(MemberReading {
+                name: n.into(),
+                value: PointValue::F64(val.get()),
+                quality: Quality::Good,
+                updated_ms: stamp.get(),
+            })
+        };
+        let cfgs = [cfg(11, "mean", "t:15", &["a"])];
+        let mut rt = AggRuntime::default();
+        let base = 1_800_000_000_000u64;
+        let mut results = Vec::new();
+        for tick in 0..60u64 {
+            let t = base + tick * 100;
+            if tick % 20 == 0 {
+                val.set((tick / 20 + 1) as f64 * 10.0);
+                stamp.set(t);
+            }
+            for o in evaluate_all_at(&cfgs, &mut rt, &map, t, 0) {
+                results.push((tick, o.value));
+            }
+        }
+        // Three member updates → three results, each the mean of real samples only.
+        assert_eq!(
+            results,
+            vec![(0, "10".into()), (20, "15".into()), (40, "20".into())]
+        );
     }
 
     #[test]

@@ -404,16 +404,23 @@ impl ProtocolBenchApp {
                         }
                         // IPC: local PointStore is a mirror — promote hub binds and push to service.
                         Self::push_hub_binds_to_service(&engine, &mut ui_state.hubs);
-                        // Attached to live hubs: never auto-start over them.
-                        let auto_start = auto_run && !attached;
+                        // Attached to a live service: auto-start each embedded hub that is
+                        // not already up (another live pack must not block the broker).
+                        let mqtt_up = probe.as_ref().is_some_and(|s| s.mqtt_hub_running);
+                        let opcua_up = probe.as_ref().is_some_and(|s| s.opcua_hub_running);
+                        mqtt.broker_running = mqtt_up;
                         mqtt_panel::maybe_auto_start_embedded(
                             &engine,
                             &mut mqtt,
                             &mut ui_state.hubs,
-                            auto_start,
+                            auto_run && !mqtt_up,
                         );
                         opcua_panel::apply_opcua_session(&engine, &mut opcua, &ui_state.hubs);
-                        opcua_panel::maybe_auto_start_embedded(&engine, &mut opcua, auto_start);
+                        opcua_panel::maybe_auto_start_embedded(
+                            &engine,
+                            &mut opcua,
+                            auto_run && !opcua_up,
+                        );
                         status = format!("Connected · project {}", project_path.display());
                     }
                     Err(err) => status = format!("Project decode: {err}"),
