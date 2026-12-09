@@ -8103,6 +8103,15 @@ fn edit_mqtt_port_binds(
             // following row shift further right.)
             let any_auto = port.mqtt_outputs.iter().any(|b| b.auto);
             for (i, bind) in port.mqtt_outputs.iter_mut().enumerate() {
+                // Live check: current point value; hover shows the last publish.
+                let live = host
+                    .points
+                    .iter()
+                    .find(|pt| pt.name == bind.point.trim())
+                    .map(|pt| crate::point_rows::display_value(&pt.value));
+                let (status, published_ok) =
+                    output_status_line(live.as_deref(), published.get(bind.topic.trim()), now);
+                let live_text = live.filter(|v| !v.trim().is_empty()).unwrap_or_else(|| "—".into());
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     if any_auto {
@@ -8156,6 +8165,15 @@ fn edit_mqtt_port_binds(
                             bind.qos = qos;
                             change.dirty = true;
                         }
+                        let (rect, resp) = ui.allocate_exact_size(vec2(64.0, 20.0), Sense::hover());
+                        ui.painter().with_clip_rect(rect).text(
+                            rect.right_center(),
+                            egui::Align2::RIGHT_CENTER,
+                            &live_text,
+                            font_ui(11.5),
+                            if published_ok { p.live } else { p.muted },
+                        );
+                        resp.on_hover_text(&status);
                         let topic_w = ui.available_width().max(80.0);
                         if let Some(next) = buffered_line_edit(
                             ui,
@@ -8168,21 +8186,6 @@ fn edit_mqtt_port_binds(
                             change.dirty = true;
                         }
                     });
-                });
-                // Live check: current point value and what the broker last got for this topic.
-                let live = host
-                    .points
-                    .iter()
-                    .find(|pt| pt.name == bind.point.trim())
-                    .map(|pt| crate::point_rows::display_value(&pt.value));
-                let (line, ok) = output_status_line(live.as_deref(), published.get(bind.topic.trim()), now);
-                ui.horizontal(|ui| {
-                    ui.add_space(if any_auto { 34.0 } else { 0.0 });
-                    ui.label(
-                        egui::RichText::new(line)
-                            .font(font_ui(10.5))
-                            .color(if ok { p.live } else { p.muted }),
-                    );
                 });
                 ui.add_space(2.0);
             }
