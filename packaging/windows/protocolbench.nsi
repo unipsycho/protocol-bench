@@ -5,7 +5,8 @@
 ; Install scope: per-user by default (%LOCALAPPDATA%\Programs\Protocol Bench, no admin prompt) because
 ; the service and UI are plain exes the user may want to replace without admin rights.
 ; The first page lets the user pick "all users" (UAC) if IT wants it.
-; User data (project, ipc.json) lives under %USERPROFILE%\.config\protocolbench and is kept on uninstall.
+; User data is kept on uninstall: settings / ipc.json in the per-user config folder, projects in
+; Documents\Protocol Bench (the templates are copied there on first start).
 
 Unicode true
 !ifndef APP_VERSION
@@ -91,17 +92,27 @@ FunctionEnd
 ; --- install ----------------------------------------------------------------------------------
 Section "${APP_NAME}" SecMain
   SectionIn RO
+  ; A running service holds pb-service.exe and the pack DLLs open: stop it before replacing them.
+  nsExec::Exec 'taskkill /F /IM ${SERVICE_EXE}'
   SetOutPath "$INSTDIR"
   File "${STAGE_DIR}\${APP_EXE}"
   File "${STAGE_DIR}\${SERVICE_EXE}"
   File "${STAGE_DIR}\protocol-bench-start.cmd"
-  File "app.ico"
-  ; Protocol packs (loaded by the service from <install>\modules).
+  File "${STAGE_DIR}\app.ico"
+  ; What this install holds (SHA-256 per file): the in-app updater compares it with each release.
+  File "${STAGE_DIR}\manifest.json"
+  ; Protocol packs (loaded by the service from <install>\modules). Packs a release dropped go.
+  RMDir /r "$INSTDIR\modules"
   SetOutPath "$INSTDIR\modules"
   File "${STAGE_DIR}\modules\*.dll"
-  ; Demo projects.
-  SetOutPath "$INSTDIR\projects"
-  File /r "${STAGE_DIR}\projects\*.*"
+  ; Project templates (File > New from template; copied to Documents\Protocol Bench on first start).
+  RMDir /r "$INSTDIR\templates"
+  SetOutPath "$INSTDIR\templates"
+  File "${STAGE_DIR}\templates\*.json"
+  ; Leftovers: demo projects shipped by earlier installers, and old update backups.
+  RMDir /r "$INSTDIR\projects"
+  RMDir /r "$INSTDIR\.update-staging"
+  Delete "$INSTDIR\*.bak"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
@@ -127,7 +138,7 @@ Section "Desktop shortcut" SecDesktop
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}    "Protocol Bench, the service, protocol packs and demo projects."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecMain}    "Protocol Bench, the service, the protocol packs and the project templates."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Add a shortcut to the desktop."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -139,8 +150,12 @@ Section "Uninstall"
   Delete "$INSTDIR\${SERVICE_EXE}"
   Delete "$INSTDIR\protocol-bench-start.cmd"
   Delete "$INSTDIR\app.ico"
+  Delete "$INSTDIR\manifest.json"
+  Delete "$INSTDIR\*.bak"
   RMDir /r "$INSTDIR\modules"
+  RMDir /r "$INSTDIR\templates"
   RMDir /r "$INSTDIR\projects"
+  RMDir /r "$INSTDIR\.update-staging"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 

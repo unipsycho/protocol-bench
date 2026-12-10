@@ -19,6 +19,7 @@ pb-modbus = { workspace = true }
 pb-signal = { workspace = true }
 pb-expr = { workspace = true }
 pb-historian = { workspace = true }
+pb-release = { workspace = true }
 eframe = { workspace = true }
 egui = { workspace = true }
 serde = { workspace = true }

@@ -792,12 +792,218 @@ pub fn can_loopback() -> ProjectFile {
     f
 }
 
+// ---------------------------------------------------------------------------
+// Modbus loopback (no devices: generators → hub Modbus server → Modbus client → read-back)
+// ---------------------------------------------------------------------------
+
+/// Port the loopback server listens on (localhost only, so no firewall prompt).
+pub const MODBUS_LOOPBACK_PORT: u16 = 1503;
+
+/// The register map, served by the hub and polled back by the client: (name, area, address,
+/// type, word order, scale, units, generator point). Kept contiguous: the client reads each
+/// area as one block, and a server answers a block with a gap in it with "illegal address".
+const MODBUS_ROWS: [(&str, &str, u16, &str, &str, f64, &str, &str); 9] = [
+    ("Tank level", "holding", 0, "u16", "abcd", 0.1, "%", "tank_level"),
+    ("Temperature", "holding", 1, "i16", "abcd", 0.1, "°C", "temperature"),
+    ("Discharge pressure", "holding", 2, "u16", "abcd", 0.1, "kPa", "pressure"),
+    ("Motor current", "holding", 3, "u16", "abcd", 0.01, "A", "motor_amps"),
+    ("Flow rate", "holding", 4, "f32", "abcd", 1.0, "m³/h", "flow"),
+    ("Energy", "holding", 6, "f32", "cdab", 1.0, "kWh", "energy_kwh"),
+    ("Heartbeat", "holding", 8, "u32", "abcd", 1.0, "", "heartbeat"),
+    ("Pump running", "coil", 0, "bool", "abcd", 1.0, "", "pump_run"),
+    ("Alarm", "discrete", 0, "bool", "abcd", 1.0, "", "alarm"),
+];
+
+/// Holding register the client writes the valve command to; the server serves it as `valve_sp`.
+const MODBUS_VALVE_REG: u16 = 20;
+
+pub fn modbus_loopback() -> ProjectFile {
+    let mut f = blank_project();
+    f.settings.name = "Modbus loopback".into();
+    f.settings.description = "Modbus TCP test with no devices. Generator signals feed a Modbus hub whose server \
+        (127.0.0.1:1503, unit 1) serves them from a hand-made register map: u16 / i16 with scaling, u32, float32 in \
+        both word orders, a coil and a discrete input. A Modbus client connection on the same machine polls the map \
+        back into rx_<signal> points, and writes a valve command into holding register 20, which the server serves \
+        back as valve_sp. A browser dashboard (http://localhost:8781/) shows the read-back values. \
+        Point the client at a real device (Modbus panel) to reuse the map, or let another Modbus master poll :1503."
+        .into();
+    f.next_point_seq = 200;
+    f.mqtt.embedded.enabled = false;
+    f.mqtt.clients.clear();
+    f.mqtt.selected_id.clear();
+    let mut server = ModbusConn::default_server();
+    server.id = "srv".into();
+    server.label = "Loopback server".into();
+    server.host = "127.0.0.1".into();
+    server.port = MODBUS_LOOPBACK_PORT;
+    let mut map: Vec<ModbusBind> = MODBUS_ROWS.iter().map(|r| reg(r.0, r.1, r.2, r.3, r.4, r.5, r.6, r.7)).collect();
+    map.push(reg("Valve setpoint", "holding", MODBUS_VALVE_REG, "u16", "abcd", 1.0, "%", "valve_sp"));
+    server.map = map;
+    f.modbus.connections = vec![server, client("dev", "Loopback client", MODBUS_LOOPBACK_PORT)];
+    f.modbus.selected_id = "srv".into();
+    f.ext.gen.connections = vec![ext_conn(json!({"id":"loop","label":"Loopback generators","seed":42,"speed":1}))];
+    f.ext.gen.selected_id = "loop".into();
+
+    let n = |v: f64| json!(v);
+    let node = |id: u64, label: &str, signals: Vec<Map<String, Value>>| {
+        let mut p = gen_node(id, label, signals);
+        p.ext_connection = "loop".into();
+        p
+    };
+    let mut sources = vec![
+        node(
+            2,
+            "Pump skid",
+            vec![
+                gen_signal("Tank level", "tank_level", &[]),
+                gen_signal("Pump running", "pump_run", &[]),
+                gen_signal("Motor current", "motor_amps", &[]),
+                gen_signal("Random alarm", "alarm", &[]),
+            ],
+        ),
+        node(
+            3,
+            "Process",
+            vec![
+                // Swings below zero so the signed register is exercised.
+                gen_signal("sine", "temperature", &[("low", n(-15.0)), ("high", n(45.0)), ("period", n(60.0)), ("noise", n(0.2)), ("decimals", n(1.0))]),
+                gen_signal("Discharge pressure", "pressure", &[]),
+                gen_signal("Flow rate", "flow", &[]),
+                gen_signal("Energy", "energy_kwh", &[]),
+            ],
+        ),
+        node(
+            4,
+            "Commands & counters",
+            vec![
+                gen_signal("Heartbeat", "heartbeat", &[]),
+                gen_signal("triangle", "valve_cmd", &[("low", n(0.0)), ("high", n(100.0)), ("period", n(40.0)), ("decimals", n(0.0)), ("every", n(2.0))]),
+            ],
+        ),
+    ];
+    let mut rx = port(5, HubProto::Modbus, "Read back (Modbus client)");
+    rx.modbus_connection = "dev".into();
+    rx.modbus_interval_secs = 1.0;
+    let mut rx_rows: Vec<ModbusBind> = MODBUS_ROWS.iter().map(|r| reg(r.0, r.1, r.2, r.3, r.4, r.5, r.6, &format!("rx_{}", r.7))).collect();
+    rx_rows.push(reg("Valve setpoint", "holding", MODBUS_VALVE_REG, "u16", "abcd", 1.0, "%", "rx_valve_sp"));
+    rx.modbus_inputs = rx_rows;
+    sources.push(rx);
+
+    let mut wr = port(6, HubProto::Modbus, "Valve command (Modbus write)");
+    wr.modbus_connection = "dev".into();
+    wr.modbus_outputs = vec![reg("Valve setpoint", "holding", MODBUS_VALVE_REG, "u16", "abcd", 1.0, "%", "valve_cmd")];
+    let mut d = port(7, HubProto::Dashboard, "Read-back dashboard");
+    d.dash_title = "Modbus loopback".into();
+    d.dash_port = 8781;
+    let mut rx_names: Vec<String> = MODBUS_ROWS.iter().map(|r| format!("rx_{}", r.7)).collect();
+    rx_names.push("rx_valve_sp".into());
+    d.ext_outputs = crate::ext_proto::dashboard_auto_binds(&[], &rx_names);
+
+    let mut h = hub("Modbus loopback", HubProto::Modbus, sources, vec![wr, d]);
+    h.modbus_server = "srv".into();
+    let hub_id = h.id;
+    let mut m = model(h);
+    m.feeds.push(crate::hubs::HubFeed { from_hub: hub_id, from_node: 5, to_hub: hub_id, to_node: 7 });
+    crate::ext_proto::sync_dashboard_conns(&mut m, &mut f.ext.dashboard.connections);
+    f.hubs = Some(m);
+    f
+}
+
+/// The templates shipped in `templates/` (and by the installers), by file name.
+pub fn templates() -> Vec<(&'static str, ProjectFile)> {
+    vec![("generator-plant.json", generator_plant()), ("modbus-loopback.json", modbus_loopback()), ("can-loopback.json", can_loopback())]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn all() -> Vec<(&'static str, ProjectFile)> {
-        vec![("frac-spread.json", frac_spread("/tmp/pb-data")), ("bottling-line.json", bottling_line()), ("water-lift-station.json", water_lift_station()), ("generator-plant.json", generator_plant()), ("can-loopback.json", can_loopback())]
+        vec![
+            ("frac-spread.json", frac_spread("/tmp/pb-data")),
+            ("bottling-line.json", bottling_line()),
+            ("water-lift-station.json", water_lift_station()),
+            ("generator-plant.json", generator_plant()),
+            ("can-loopback.json", can_loopback()),
+            ("modbus-loopback.json", modbus_loopback()),
+        ]
+    }
+
+    fn templates_dir() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../templates")
+    }
+
+    /// `templates/*.json` are exactly what the builders make. `PB_WRITE_TEMPLATES=1` rewrites them.
+    #[test]
+    fn shipped_templates_match_builders() {
+        let dir = templates_dir();
+        let write = std::env::var_os("PB_WRITE_TEMPLATES").is_some();
+        for (name, f) in templates() {
+            let text = serde_json::to_string_pretty(&f).unwrap() + "\n";
+            let path = dir.join(name);
+            if write {
+                std::fs::write(&path, &text).unwrap();
+                continue;
+            }
+            let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+            assert!(on_disk == text, "{name} is stale: run PB_WRITE_TEMPLATES=1 cargo test -p pb-ui shipped_templates_match_builders");
+        }
+        // Nothing else in the folder pretends to be a template.
+        let mut extra: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".json") && !templates().iter().any(|(t, _)| t == n))
+            .collect();
+        extra.sort();
+        assert!(extra.is_empty(), "unexpected templates: {extra:?}");
+    }
+
+    /// Templates must run on a clean machine: no file paths, no ports below 1024, no public binds.
+    #[test]
+    fn templates_are_self_contained() {
+        for (name, f) in templates() {
+            let text = serde_json::to_string(&f).unwrap();
+            assert!(!text.contains("/home/") && !text.contains(":\\\\"), "{name} has a machine path");
+            assert!(f.files.sources.is_empty() && f.las.endpoints.is_empty() && f.streams.endpoints.is_empty(), "{name} needs files or serial");
+            assert!(f.http.clients.is_empty() && f.opcua.clients.is_empty() && f.snmp.targets.is_empty(), "{name} needs outside services");
+            for c in &f.modbus.connections {
+                assert_eq!(c.host, "127.0.0.1", "{name}: {} is not local", c.id);
+            }
+            for c in &f.mqtt.clients {
+                assert!(f.mqtt.embedded.enabled && c.port == f.mqtt.embedded.port, "{name}: MQTT client {} needs an outside broker", c.id);
+            }
+        }
+    }
+
+    /// The Modbus loopback reads back every served row, and the client write lands on a served row.
+    #[test]
+    fn modbus_loopback_is_consistent() {
+        use crate::modbus_panel::ModbusRole;
+        let f = modbus_loopback();
+        let srv = f.modbus.connections.iter().find(|c| c.role == ModbusRole::Server).unwrap();
+        let cli = f.modbus.connections.iter().find(|c| c.role == ModbusRole::Client).unwrap();
+        assert_eq!((srv.port, cli.port), (MODBUS_LOOPBACK_PORT, MODBUS_LOOPBACK_PORT));
+        let hub = &f.hubs.as_ref().unwrap().hubs[0];
+        assert_eq!(hub.protocol, HubProto::Modbus);
+        assert_eq!(hub.modbus_server, srv.id);
+        let rx = hub.sources.iter().find(|s| s.protocol == HubProto::Modbus).unwrap();
+        assert_eq!(rx.modbus_connection, cli.id);
+        assert_eq!(rx.modbus_inputs.len(), srv.map.len());
+        for (served, read) in srv.map.iter().zip(&rx.modbus_inputs) {
+            assert_eq!((&served.area, served.address, &served.dtype, &served.order, served.scale), (&read.area, read.address, &read.dtype, &read.order, read.scale));
+            assert_eq!(read.point, format!("rx_{}", served.point));
+            assert!(served.problem(true).is_none() && read.problem(false).is_none(), "{}", served.describe());
+        }
+        // Each polled block has no holes (a server answers a gap with "illegal data address").
+        let mut holding: Vec<(u16, u16)> = MODBUS_ROWS.iter().filter(|r| r.1 == "holding").map(|r| (r.2, reg(r.0, r.1, r.2, r.3, r.4, r.5, r.6, r.7).width())).collect();
+        holding.sort();
+        for w in holding.windows(2) {
+            assert_eq!(w[0].0 + w[0].1, w[1].0, "gap after holding {}", w[0].0);
+        }
+        let wr = hub.outputs.iter().find(|o| o.protocol == HubProto::Modbus).unwrap();
+        let w = &wr.modbus_outputs[0];
+        assert!(srv.map.iter().any(|b| b.area == w.area && b.address == w.address && b.point == "valve_sp"));
     }
 
     /// Every demo serializes, reloads unchanged, and every Output point is produced by an Input.

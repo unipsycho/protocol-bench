@@ -1,0 +1,12 @@
+#!/bin/sh
+# Protocol Bench launcher: start the always-on service once (with the protocol modules next to
+# it), then the bench. `protocol-bench --update` goes straight to the bench's updater.
+here=$(dirname "$(readlink -f "$0")")
+if [ "${1:-}" = "--update" ]; then exec "$here/protocol-bench" "$@"; fi
+if ! pgrep -u "$(id -u)" -x pb-service >/dev/null 2>&1; then
+  cfg="${XDG_CONFIG_HOME:-$HOME/.config}/protocolbench"
+  mkdir -p "$cfg"
+  PB_MODULES="${PB_MODULES:-$here/modules}" setsid "$here/pb-service" >"$cfg/service.log" 2>&1 </dev/null &
+  sleep 1
+fi
+exec "$here/protocol-bench" "$@"

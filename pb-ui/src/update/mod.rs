@@ -1,5 +1,11 @@
-//! Protocol Bench self-update via clients.agileautomation.ca (latest.json + SHA256SUMS),
-//! same scheme as Chart Bench.
+//! Protocol Bench self-update via clients.agileautomation.ca, same portal as Chart Bench.
+//!
+//! A release publishes `latest.json` plus a manifest per platform listing every file of an
+//! install — the bench, the service, the protocol modules and the templates — with SHA-256s.
+//! A check compares that manifest with the files on disk and offers whatever differs; one
+//! Install downloads it all, stops the service, swaps every file at once (rolling back on any
+//! failure), restarts the service and relaunches the bench. Releases without a manifest fall
+//! back to replacing the bench binary alone.
 
 mod auth_embed;
 mod clients;
@@ -41,10 +47,18 @@ pub fn auto_check_due() -> bool {
     true
 }
 
+/// What a check found.
+#[derive(Debug, Clone)]
+struct Checked {
+    info: LatestInfo,
+    /// Whole-install update: the release manifest and what it changes here.
+    release: Option<(pb_release::Manifest, pb_release::Plan)>,
+}
+
 /// Message from a background update thread to the UI.
 #[derive(Debug)]
 enum UpdateEvent {
-    Checked(Result<LatestInfo, String>),
+    Checked(Result<Box<Checked>, String>),
     /// Binary swapped on disk — UI should shut down cleanly and relaunch this path.
     Installed(Result<PathBuf, String>),
 }
@@ -56,7 +70,9 @@ pub enum UpdateStatus {
     Idle,
     Checking,
     UpToDate { latest: String },
-    Available { latest: String, notes: String },
+    /// `summary`: what the update replaces ("Protocol Bench, the service and 2 protocol
+    /// modules · 14.2 MB"); `blocked`: why it cannot be installed from here, if so.
+    Available { latest: String, notes: String, summary: String, blocked: Option<String> },
     Installing,
     /// Swap done; app is closing to relaunch.
     Restarting,
@@ -76,7 +92,7 @@ pub struct UpdateService {
     rx: Receiver<UpdateEvent>,
     pub status: UpdateStatus,
     /// Last successful check (what Install downloads).
-    latest: Option<LatestInfo>,
+    latest: Option<Checked>,
     /// Quiet checks (launch) don't surface errors in the status bar.
     quiet: bool,
 }
@@ -113,7 +129,7 @@ impl UpdateService {
         let _ = thread::Builder::new()
             .name("protocolbench-update-check".into())
             .spawn(move || {
-                let _ = tx.send(UpdateEvent::Checked(clients::fetch_latest()));
+                let _ = tx.send(UpdateEvent::Checked(check().map(Box::new)));
             });
     }
 
@@ -122,7 +138,7 @@ impl UpdateService {
         if self.status.busy() {
             return;
         }
-        let Some(info) = self.latest.clone() else {
+        let Some(checked) = self.latest.clone() else {
             self.status = UpdateStatus::InstallFailed("check for updates first".into());
             return;
         };
@@ -131,7 +147,11 @@ impl UpdateService {
         let _ = thread::Builder::new()
             .name("protocolbench-update-install".into())
             .spawn(move || {
-                let _ = tx.send(UpdateEvent::Installed(install::apply_update(&info)));
+                let result = match &checked.release {
+                    Some((manifest, plan)) => install::apply_release(&checked.info, manifest, plan),
+                    None => install::apply_update(&checked.info),
+                };
+                let _ = tx.send(UpdateEvent::Installed(result));
             });
     }
 
@@ -141,23 +161,32 @@ impl UpdateService {
             return UpdatePoll::Nothing;
         };
         match ev {
-            UpdateEvent::Checked(Ok(info)) => {
-                let msg = if is_newer(&info.version, env!("CARGO_PKG_VERSION")) {
-                    self.status = UpdateStatus::Available {
-                        latest: info.version.clone(),
-                        notes: info.notes.clone(),
-                    };
-                    Some(format!(
-                        "Protocol Bench {} is available — open About to install",
-                        info.version
-                    ))
-                } else {
-                    self.status = UpdateStatus::UpToDate {
-                        latest: info.version.clone(),
-                    };
-                    None
+            UpdateEvent::Checked(Ok(checked)) => {
+                let info = &checked.info;
+                let newer = is_newer(&info.version, env!("CARGO_PKG_VERSION"));
+                let offer = match &checked.release {
+                    // Whole install: anything that differs is worth installing, even at the
+                    // same version (a module left behind by a failed copy, say).
+                    Some((_, plan)) if install::installed_manifest().is_some() => {
+                        (!plan.is_empty()).then(|| (plan_text(plan), None))
+                    }
+                    Some((_, plan)) => (newer && !plan.is_empty()).then(|| {
+                        (plan_text(plan), Some("This copy was not installed by the Protocol Bench installer, so it cannot update itself. Install the latest release instead.".to_string()))
+                    }),
+                    None => newer.then(|| ("Protocol Bench".to_string(), None)),
                 };
-                self.latest = Some(info);
+                let msg = match offer {
+                    Some((summary, blocked)) => {
+                        let msg = format!("Protocol Bench {} is available — open About to install", info.version);
+                        self.status = UpdateStatus::Available { latest: info.version.clone(), notes: info.notes.clone(), summary, blocked };
+                        Some(msg)
+                    }
+                    None => {
+                        self.status = UpdateStatus::UpToDate { latest: info.version.clone() };
+                        None
+                    }
+                };
+                self.latest = Some(*checked);
                 UpdatePoll::Changed(msg)
             }
             UpdateEvent::Checked(Err(e)) => {
@@ -182,6 +211,83 @@ impl Default for UpdateService {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Background check: latest.json, the release manifest, and what it would change here.
+fn check() -> Result<Checked, String> {
+    let (info, manifest) = clients::fetch_latest_and_manifest()?;
+    let release = match (manifest, install::install_root()) {
+        (Some(m), Some(root)) => {
+            let local = install::installed_manifest();
+            let plan = pb_release::plan(&root, &m, local.as_ref());
+            Some((m, plan))
+        }
+        _ => None,
+    };
+    Ok(Checked { info, release })
+}
+
+/// "Protocol Bench, the service and 2 protocol modules (can, mqtt) · 14.2 MB".
+fn plan_text(plan: &pb_release::Plan) -> String {
+    let mb = plan.download_bytes() as f64 / 1_048_576.0;
+    if mb >= 0.05 {
+        format!("{} · {mb:.1} MB", plan.summary())
+    } else {
+        plan.summary()
+    }
+}
+
+/// `protocol-bench --update`: check, and install whatever the release changes, without the
+/// window (scripted installs, testing). Exit code 0 = up to date or updated.
+pub fn run_cli() -> i32 {
+    let checked = match check() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("protocol-bench: update check failed: {e}");
+            return 1;
+        }
+    };
+    let Some((manifest, plan)) = &checked.release else {
+        eprintln!("protocol-bench: release {} has no install manifest; update from the app's About box", checked.info.version);
+        return 1;
+    };
+    if plan.is_empty() {
+        println!("Up to date (release {}).", checked.info.version);
+        return 0;
+    }
+    println!("Release {}: updating {}", checked.info.version, plan_text(plan));
+    match install::apply_release(&checked.info, manifest, plan) {
+        Ok(_) => {
+            println!("Updated to {}.", checked.info.version);
+            0
+        }
+        Err(e) => {
+            eprintln!("protocol-bench: update failed: {e}");
+            1
+        }
+    }
+}
+
+/// Remove `.bak` files a previous update left in the install (the old bench could not be
+/// deleted while it was running). Cheap; call once at start.
+pub fn cleanup_after_update() {
+    if let Some(root) = install::install_root().filter(|r| r.join(pb_release::MANIFEST_FILE).is_file()) {
+        pb_release::cleanup_backups(&root);
+    }
+}
+
+/// "Release 0.66.0 · service, 15 protocol modules, 3 templates" for About, when installed.
+pub fn installed_text() -> Option<String> {
+    // Read once: an update relaunches the program, so this never goes stale.
+    static TEXT: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    TEXT.get_or_init(|| {
+        let m = install::installed_manifest()?;
+        let count = |f: fn(&pb_release::Component) -> bool| m.files.iter().filter(|e| f(&pb_release::component_of(&e.path))).count();
+        let modules = count(|c| matches!(c, pb_release::Component::Module(_)));
+        let templates = count(|c| matches!(c, pb_release::Component::Template(_)));
+        Some(format!("Installed release {} · {modules} protocol modules · {templates} templates", m.version))
+    })
+    .clone()
 }
 
 /// Compare dotted numeric versions (ignores pre-release suffixes after `-`).

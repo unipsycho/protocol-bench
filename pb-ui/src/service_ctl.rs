@@ -87,13 +87,13 @@ impl ServiceCtl {
 }
 
 /// True when something answers on the port in `ipc.json`.
-fn service_reachable() -> bool {
+pub(crate) fn service_reachable() -> bool {
     let Ok(ep) = pb_ipc::read_endpoint() else { return false };
     let Ok(mut addrs) = (ep.host.as_str(), ep.port).to_socket_addrs() else { return false };
     addrs.next().is_some_and(|a| TcpStream::connect_timeout(&a, Duration::from_millis(300)).is_ok())
 }
 
-fn wait_gone() -> Result<(), String> {
+pub(crate) fn wait_gone() -> Result<(), String> {
     let until = Instant::now() + Duration::from_secs(6);
     while Instant::now() < until {
         if !service_reachable() {
@@ -118,7 +118,7 @@ fn service_exe() -> Result<PathBuf, String> {
     }
 }
 
-fn spawn_service() -> Result<String, String> {
+pub(crate) fn spawn_service() -> Result<String, String> {
     let exe = service_exe()?;
     let log_path = pb_ipc::config_dir().ok_or("no config folder")?.join("service.log");
     if let Some(dir) = log_path.parent() {

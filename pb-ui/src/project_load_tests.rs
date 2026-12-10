@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::files_panel::FilesPanelState;
 use crate::http_panel::HttpPanelState;
@@ -70,6 +70,8 @@ fn demo_projects() -> Vec<(&'static str, ProjectFile)> {
         ("bottling_line", crate::demos::bottling_line()),
         ("water_lift_station", crate::demos::water_lift_station()),
         ("generator_plant", crate::demos::generator_plant()),
+        ("modbus_loopback", crate::demos::modbus_loopback()),
+        ("can_loopback", crate::demos::can_loopback()),
         ("default", ProjectFile::default()),
     ]
 }
@@ -133,9 +135,9 @@ fn file_text_roundtrip_is_lossless() {
         let text = serde_json::to_string_pretty(&file).unwrap();
         let back: ProjectFile = serde_json::from_str(&text).unwrap();
         // Compare what is saved: transient UI state (hub selection) is not written on purpose.
-        let again: Value = serde_json::to_value(&back).unwrap();
-        let first: Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(first, again, "{name}");
+        // Text to text: going through `Value` widens f32 fields (0.1 → 0.10000000149011612).
+        let again = serde_json::to_string_pretty(&back).unwrap();
+        assert_eq!(text, again, "{name}");
     }
 }
 

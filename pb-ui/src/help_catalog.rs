@@ -350,12 +350,13 @@ The strip sits in the free space of the bar and reports, for example, *2 hubs ru
         title: "File menu: open and save projects",
         category: Category::Workspace,
         accent: None,
-        tags: &["file", "new", "open", "save", "save as", "recent", "quit", "project"],
-        summary: "New project…, Open project…, Save, Save as…, Open recent and Quit.",
+        tags: &["file", "new", "open", "save", "save as", "recent", "quit", "project", "template", "templates", "starter"],
+        summary: "New project…, New from template, Open project…, Save, Save as…, Open recent and Quit.",
         body: r#"
 | Item | What it does |
 |---|---|
 | **New project…** | Choose a file name; creates an empty project (no connections, no hubs) and opens it. |
+| **New from template** | Copies a ready-made project into `Documents/Protocol Bench/` and opens the copy (the template itself is never changed). Hover a template for what it does. |
 | **Open project…** | Native file dialog; the service switches to the chosen project. A file that is not a valid project is refused and the current project stays open. |
 | **Open recent** | Up to 15 recent projects, plus a clear option. |
 | **Save project** | Writes the current project (hubs, connections, binds, layout). |
@@ -365,6 +366,18 @@ The strip sits in the free space of the bar and reports, for example, *2 hubs ru
 !> Opening a project **stops the live hubs** of the current one. The UI lists them and asks first.
 
 i> The file dialog runs on a worker thread so the window never freezes while it is open.
+
+## Templates
+
+Every template runs on this computer alone — no devices, simulators or outside services:
+
+| Template | What it shows |
+|---|---|
+| **Generator plant** | Six generator nodes (every signal type and trigger) into an MQTT hub with an embedded broker on `:1887`, topics `plant/gen/<signal>`, and a browser dashboard on `:8780`. |
+| **Modbus loopback** | Generators served by a Modbus hub on `127.0.0.1:1503` from a hand-made register map (scaled u16 / i16, u32, float32 in both word orders, coil, discrete input), polled back by a Modbus client into `rx_<signal>`, plus a client write into holding register 20. Dashboard on `:8781`. |
+| **CAN loopback** | Twenty generator signals sent as CAN frames on the built-in virtual bus and read back (11 / 29-bit, Intel / Motorola, J1939 by PGN), published on the embedded broker `:1888`. |
+
+On the very first start Protocol Bench copies the templates into `Documents/Protocol Bench/` and opens **Generator plant**. Templates are read from the `templates` folder next to the program (kept current by updates) and from `<config dir>/templates`; drop your own project there to have it listed.
 "#,
         related: &["project-file", "switching-projects", "service-and-ui"],
     },
@@ -552,9 +565,9 @@ A project is **one JSON file**. It holds:
 | `~/.config/protocolbench/ipc.json` | How the UI finds the service |
 | `<config dir>/file-follow/<source>.json` | File follow byte offsets |
 
-## Samples
+## Templates
 
-Sample projects live in `../protocol-bench-projects/`: `modbus-plant.json`, `modbus-hub.json`, `edge-logger.json` and others.
+**File › New from template** copies a ready-made project (Generator plant, Modbus loopback, CAN loopback) into `Documents/Protocol Bench/`. See **File menu** for what each one shows.
 
 !> Passwords and tokens are stored **in plain text** in the project JSON (no keyring yet). Treat project files as sensitive.
 "#,

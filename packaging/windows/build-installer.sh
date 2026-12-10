@@ -4,6 +4,7 @@
 #
 # Host needs: rustup target x86_64-pc-windows-gnu, MinGW-w64 (~/.local/opt/mingw-w64),
 # NSIS (yay -S nsis); rsvg-convert + ImageMagick only if app.ico / wizard art are missing.
+#   SKIP_BUILD=1   reuse target/x86_64-pc-windows-gnu/release
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
@@ -18,15 +19,21 @@ command -v x86_64-w64-mingw32-gcc >/dev/null || { echo "MinGW-w64 gcc not on PAT
 [[ -f "$here/app.ico" && -f "$here/wizard-sidebar-100.bmp" ]] || "$here/make-assets.sh"
 
 packs=$(grep -l cdylib pb-*/Cargo.toml | xargs -n1 dirname | sed 's/^/-p /' | tr '\n' ' ')
-echo "==> cargo build --release --target $target (ui, service, packs)"
-# shellcheck disable=SC2086
-cargo build --release --target "$target" -p pb-ui -p pb-service $packs
+if [[ -z "${SKIP_BUILD:-}" ]]; then
+  echo "==> cargo build --release --target $target (ui, service, packs)"
+  # shellcheck disable=SC2086
+  cargo build --release --target "$target" -p pb-ui -p pb-service $packs
+  # The manifest tool runs here, on the build host.
+  cargo build --release -p pb-release
+fi
 
+# The staging folder is exactly what gets installed (and what manifest.json describes).
 stage="$repo/dist/win-staging"
-rm -rf "$stage"; mkdir -p "$stage/modules" "$stage/projects"
+rm -rf "$stage"; mkdir -p "$stage/modules" "$stage/templates"
 cp "$rel/protocol-bench.exe" "$rel/pb-service.exe" "$stage/"
 cp "$rel"/pb_*.dll "$stage/modules/"
-cp -r "$repo"/../protocol-bench-projects/. "$stage/projects/"
+cp "$repo"/templates/*.json "$stage/templates/"
+cp "$here/app.ico" "$stage/"
 cat > "$stage/protocol-bench-start.cmd" <<'CMD'
 @echo off
 rem Starts the always-on pb-service (once) with the protocol packs, then the UI.
@@ -35,7 +42,8 @@ tasklist /FI "IMAGENAME eq pb-service.exe" 2>nul | find /I "pb-service.exe" >nul
 timeout /t 2 /nobreak >nul
 start "" "%~dp0protocol-bench.exe"
 CMD
-echo "packs staged: $(ls "$stage/modules" | wc -l)"
+target/release/pb-release manifest "$stage" --version "$ver" --platform windows-x64
+echo "packs staged: $(ls "$stage/modules" | wc -l), templates: $(ls "$stage/templates" | wc -l)"
 
 echo "==> makensis"
 mkdir -p "$repo/dist"

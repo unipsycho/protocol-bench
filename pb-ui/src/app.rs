@@ -166,6 +166,8 @@ enum MenuAction {
     SaveProject,
     SaveAsProject,
     OpenRecent(PathBuf),
+    /// Copy this template into the projects folder and open the copy.
+    NewFromTemplate(PathBuf),
     ClearRecent,
     ResetLayout,
     Quit,
@@ -295,8 +297,12 @@ impl ProtocolBenchApp {
         let default_path = project::default_project_path().unwrap_or_else(|| {
             PathBuf::from("protocol-bench-project.json")
         });
-        // Reopen the project used last (newest recent entry that still exists).
-        let last_used = persist::existing_recent_projects(&ui_state).into_iter().next();
+        // First start: copy the templates into the projects folder and open the starter one.
+        let first_start = crate::templates::first_start_project(!ui_state.recent_projects.is_empty());
+        // Otherwise reopen the project used last (newest recent entry that still exists).
+        let last_used = first_start
+            .clone()
+            .or_else(|| persist::existing_recent_projects(&ui_state).into_iter().next());
         let mut project_path = last_used.clone().unwrap_or_else(|| default_path.clone());
         let mut mqtt = MqttPanelState::default();
         let mut opcua = OpcUaPanelState::default();
@@ -478,6 +484,7 @@ impl ProtocolBenchApp {
                 Err(e) => format!("Not licensed: {}", e.customer_reason()),
             },
             update: {
+                crate::update::cleanup_after_update();
                 let mut u = crate::update::UpdateService::new();
                 // Quiet launch check, at most once a day; PB_NO_UPDATE_CHECK disables it.
                 if std::env::var_os("PB_NO_UPDATE_CHECK").is_none()
@@ -541,6 +548,10 @@ impl ProtocolBenchApp {
         };
         if persist::note_recent_project(&mut app.ui_state, &app.project_path) {
             app.mark_dirty();
+        }
+        if first_start.as_deref().is_some_and(|p| same_file(p, &app.project_path)) {
+            let folder = app.project_path.parent().map(|d| d.display().to_string()).unwrap_or_default();
+            app.status = format!("Welcome — opened a starter project. The other templates are in {folder} and under File › New from template.");
         }
         if seed_layout {
             let _ = app.save_project_now();
@@ -820,6 +831,26 @@ impl ProtocolBenchApp {
             }
         } else {
             self.pending_switch = Some(PendingSwitch { path, running });
+        }
+    }
+
+    /// File › New from template: copy the template into the projects folder and open the copy
+    /// (the template itself is never edited).
+    fn new_from_template(&mut self, template: &Path) {
+        let Some(t) = crate::templates::list().into_iter().find(|t| t.path == template) else {
+            self.status = format!("Template not found: {}", template.display());
+            return;
+        };
+        let Some(dir) = crate::templates::projects_dir() else {
+            self.status = "No folder for new projects (no home folder)".into();
+            return;
+        };
+        match crate::templates::create_from(&t, &dir) {
+            Ok(path) => {
+                self.status = format!("New project from the {} template: {}", t.name, path.display());
+                self.request_project_open(path);
+            }
+            Err(err) => self.status = format!("New from template failed: {err}"),
         }
     }
 
@@ -1154,6 +1185,7 @@ impl ProtocolBenchApp {
             },
             MenuAction::SaveAsProject => self.begin_file_pick(FilePickKind::SaveAs),
             MenuAction::OpenRecent(path) => self.request_project_open(path),
+            MenuAction::NewFromTemplate(path) => self.new_from_template(&path),
             MenuAction::ClearRecent => {
                 if persist::clear_recent_projects(&mut self.ui_state) {
                     self.mark_dirty();
@@ -1599,10 +1631,17 @@ impl ProtocolBenchApp {
             if menu_row(ui, "New project…", None, p).clicked() {
                 *action = Some(MenuAction::NewProject);
             }
+            // Both submenu rows get the same width so their arrows line up.
+            let text_w = |ui: &mut egui::Ui, s: &str| ui.fonts_mut(|f| f.layout_no_wrap(s.to_owned(), font_ui(13.0), p.text).size().x);
+            let (w_template, w_recent) = (text_w(ui, "New from template"), text_w(ui, "Open recent"));
+            let widest = w_template.max(w_recent);
+            let from_template = menu_row_padded(ui, "New from template", None, 18.0 + widest - w_template, p);
+            submenu_arrow(ui.painter(), from_template.rect, p);
+            template_submenu(ui.ctx(), from_template.rect, from_template.hovered(), p, action);
             if menu_row(ui, "Open project…", None, p).clicked() {
                 *action = Some(MenuAction::OpenProject);
             }
-            let recent = menu_row_padded(ui, "Open recent", None, 18.0, p);
+            let recent = menu_row_padded(ui, "Open recent", None, 18.0 + widest - w_recent, p);
             submenu_arrow(ui.painter(), recent.rect, p);
             recent_submenu(
                 ui.ctx(),
@@ -1628,7 +1667,10 @@ impl ProtocolBenchApp {
         });
         // Choosing anything closes the menu, so the submenu must not reopen on the next visit.
         if action.is_some() {
-            ctx.data_mut(|d| d.insert_temp(recent_open_key(), false));
+            ctx.data_mut(|d| {
+                d.insert_temp(submenu_open_key(RECENT_SUBMENU), false);
+                d.insert_temp(submenu_open_key(TEMPLATE_SUBMENU), false);
+            });
         }
     }
 
@@ -2103,8 +2145,9 @@ impl ProtocolBenchApp {
                     line(ui, format!("You're up to date (latest release {latest})."), ok);
                 }
             }
-            UpdateStatus::Available { latest, notes } => {
+            UpdateStatus::Available { latest, notes, summary, blocked } => {
                 line(ui, format!("Version {latest} is available."), warn);
+                line(ui, format!("Updates {summary}."), p.muted);
                 if !notes.trim().is_empty() {
                     ui.add_space(4.0);
                     egui::ScrollArea::vertical()
@@ -2112,14 +2155,16 @@ impl ProtocolBenchApp {
                         .show(ui, |ui| line(ui, notes.trim().to_string(), p.muted));
                 }
                 ui.add_space(6.0);
-                if ui
+                if let Some(why) = blocked {
+                    line(ui, why, bad);
+                } else if ui
                     .add(
                         egui::Button::new(
                             egui::RichText::new(format!("Install {latest} and restart")).size(13.0),
                         )
                         .min_size(Vec2::new(200.0, 30.0)),
                     )
-                    .on_hover_text("Downloads, verifies and replaces Protocol Bench, then restarts it. Your project is saved first.")
+                    .on_hover_text("Downloads and verifies the new files, stops the service, replaces Protocol Bench, the service and the protocol modules together (all or nothing), then restarts both. Your project is saved first; live hubs stop for a moment and hubs set to auto-run start again.")
                     .clicked()
                 {
                     self.update.start_install();
@@ -2207,6 +2252,9 @@ impl ProtocolBenchApp {
                             .font(font_ui(13.0))
                             .color(p.muted),
                     );
+                    if let Some(installed) = crate::update::installed_text() {
+                        ui.label(egui::RichText::new(installed).font(font_ui(11.5)).color(p.muted));
+                    }
                     ui.add_space(4.0);
                     ui.label(
                         egui::RichText::new(&self.license_line)
@@ -3022,15 +3070,19 @@ fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-fn recent_open_key() -> Id {
-    Id::unique("pb_file_recent_open")
+const RECENT_SUBMENU: &str = "recent";
+const TEMPLATE_SUBMENU: &str = "template";
+
+/// Whether a File submenu (`RECENT_SUBMENU`, `TEMPLATE_SUBMENU`) is showing.
+fn submenu_open_key(which: &str) -> Id {
+    Id::unique(("pb_file_submenu_open", which))
 }
 
 /// Time (egui seconds) the pointer was last inside the parent row, the submenu, or the gap
 /// between them. The submenu stays open for a short grace period after that so a slow or
 /// diagonal move toward it does not close it.
-fn recent_hover_time_key() -> Id {
-    Id::unique("pb_file_recent_hover_time")
+fn submenu_hover_time_key(which: &str) -> Id {
+    Id::unique(("pb_file_submenu_hover_time", which))
 }
 
 const RECENT_CLOSE_GRACE: f64 = 0.35;
@@ -3046,8 +3098,72 @@ fn submenu_arrow(painter: &egui::Painter, row: Rect, p: &ThemePalette) {
     painter.add(egui::Shape::convex_polygon(pts, p.muted, Stroke::NONE));
 }
 
-/// Hover submenu listing recent projects, opened to the right of its parent row. It stays open
-/// while the pointer is over either the parent row or the submenu itself.
+/// Hover submenu opened to the right of its parent row. It stays open while the pointer is over
+/// either the parent row or the submenu itself (plus a short grace period).
+fn hover_submenu(ctx: &egui::Context, row: Rect, row_hovered: bool, which: &str, p: &ThemePalette, body: impl FnOnce(&mut egui::Ui)) {
+    let was_open = ctx.data(|d| d.get_temp::<bool>(submenu_open_key(which))).unwrap_or(false);
+    if !row_hovered && !was_open {
+        return;
+    }
+    // Only one submenu at a time: hovering this row closes its siblings.
+    if row_hovered {
+        for other in [RECENT_SUBMENU, TEMPLATE_SUBMENU].into_iter().filter(|o| *o != which) {
+            ctx.data_mut(|d| {
+                d.insert_temp(submenu_open_key(other), false);
+                d.remove::<f64>(submenu_hover_time_key(other));
+            });
+        }
+    }
+    let pointer = ctx.input(|i| i.pointer.hover_pos());
+    let now = ctx.input(|i| i.time);
+    let inner = egui::Area::new(Id::unique(("pb_menu_file_submenu", which)))
+        .order(egui::Order::Foreground)
+        .fixed_pos(Pos2::new(row.max.x + 4.0, row.min.y - 8.0))
+        .interactable(true)
+        .show(ctx, |ui| {
+            menu_frame(p).show(ui, body);
+        });
+    let sub = inner.response.rect;
+    // Bridge across the gap (parent frame padding + offset) between the row and the submenu.
+    let bridge = Rect::from_min_max(
+        Pos2::new(row.min.x, row.min.y),
+        Pos2::new(sub.min.x + 1.0, row.max.y),
+    );
+    let in_zone = row_hovered
+        || pointer.is_some_and(|pos| sub.contains(pos) || bridge.contains(pos));
+    if in_zone {
+        ctx.data_mut(|d| d.insert_temp(submenu_hover_time_key(which), now));
+    }
+    let last = ctx.data(|d| d.get_temp::<f64>(submenu_hover_time_key(which))).unwrap_or(now);
+    let open = in_zone || now - last < RECENT_CLOSE_GRACE;
+    if open && !in_zone {
+        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+    }
+    ctx.data_mut(|d| d.insert_temp(submenu_open_key(which), open));
+}
+
+/// File › New from template: the templates found on disk, description on hover.
+fn template_submenu(ctx: &egui::Context, row: Rect, row_hovered: bool, p: &ThemePalette, action: &mut Option<MenuAction>) {
+    hover_submenu(ctx, row, row_hovered, TEMPLATE_SUBMENU, p, |ui| {
+        let list = crate::templates::list();
+        if list.is_empty() {
+            let _ = menu_row(ui, "(no templates installed)", None, p);
+        }
+        for t in &list {
+            let resp = menu_row(ui, &t.name, None, p);
+            let tip = if t.description.is_empty() { t.path.display().to_string() } else { t.description.clone() };
+            resp.clone().on_hover_ui(|ui| {
+                ui.set_max_width(360.0);
+                ui.label(tip);
+            });
+            if resp.clicked() {
+                *action = Some(MenuAction::NewFromTemplate(t.path.clone()));
+            }
+        }
+    });
+}
+
+/// Hover submenu listing recent projects.
 #[allow(clippy::too_many_arguments)]
 fn recent_submenu(
     ctx: &egui::Context,
@@ -3059,69 +3175,40 @@ fn recent_submenu(
     p: &ThemePalette,
     action: &mut Option<MenuAction>,
 ) {
-    let was_open = ctx.data(|d| d.get_temp::<bool>(recent_open_key())).unwrap_or(false);
-    if !row_hovered && !was_open {
-        return;
-    }
-    let pointer = ctx.input(|i| i.pointer.hover_pos());
-    let now = ctx.input(|i| i.time);
-    let inner = egui::Area::new(Id::unique("pb_menu_file_recent"))
-        .order(egui::Order::Foreground)
-        .fixed_pos(Pos2::new(row.max.x + 4.0, row.min.y - 8.0))
-        .interactable(true)
-        .show(ctx, |ui| {
-            menu_frame(p).show(ui, |ui| {
-                if recents.is_empty() {
-                    let _ = menu_row(ui, "(no recent projects)", None, p);
-                }
-                // Two projects can share a file name (e.g. two folders each holding project.json):
-                // show the full path for those so the entries can be told apart.
-                let stem_of = |path: &Path| {
-                    path.file_stem()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("project")
-                        .to_string()
-                };
-                for path in recents {
-                    let stem = stem_of(path);
-                    let clashes = recents.iter().filter(|other| stem_of(other) == stem).count() > 1;
-                    let name = if clashes {
-                        format!("{stem} — {}", path.parent().map_or(String::new(), |d| d.display().to_string()))
-                    } else {
-                        stem
-                    };
-                    let is_current = same_file(path, current);
-                    let resp = menu_row(ui, &name, is_current.then_some(true), p);
-                    resp.clone().on_hover_text(path.display().to_string());
-                    if resp.clicked() && !is_current {
-                        *action = Some(MenuAction::OpenRecent(path.clone()));
-                    }
-                }
-                if has_entries {
-                    menu_sep(ui, p);
-                    if menu_row(ui, "Clear recent projects", None, p).clicked() {
-                        *action = Some(MenuAction::ClearRecent);
-                    }
-                }
-            });
-        });
-    let sub = inner.response.rect;
-    // Bridge across the gap (parent frame padding + offset) between the row and the submenu.
-    let bridge = Rect::from_min_max(
-        Pos2::new(row.min.x, row.min.y),
-        Pos2::new(sub.min.x + 1.0, row.max.y),
-    );
-    let in_zone = row_hovered
-        || pointer.is_some_and(|pos| sub.contains(pos) || bridge.contains(pos));
-    if in_zone {
-        ctx.data_mut(|d| d.insert_temp(recent_hover_time_key(), now));
-    }
-    let last = ctx.data(|d| d.get_temp::<f64>(recent_hover_time_key())).unwrap_or(now);
-    let open = in_zone || now - last < RECENT_CLOSE_GRACE;
-    if open && !in_zone {
-        ctx.request_repaint_after(std::time::Duration::from_millis(50));
-    }
-    ctx.data_mut(|d| d.insert_temp(recent_open_key(), open));
+    hover_submenu(ctx, row, row_hovered, RECENT_SUBMENU, p, |ui| {
+        if recents.is_empty() {
+            let _ = menu_row(ui, "(no recent projects)", None, p);
+        }
+        // Two projects can share a file name (e.g. two folders each holding project.json):
+        // show the full path for those so the entries can be told apart.
+        let stem_of = |path: &Path| {
+            path.file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("project")
+                .to_string()
+        };
+        for path in recents {
+            let stem = stem_of(path);
+            let clashes = recents.iter().filter(|other| stem_of(other) == stem).count() > 1;
+            let name = if clashes {
+                format!("{stem} — {}", path.parent().map_or(String::new(), |d| d.display().to_string()))
+            } else {
+                stem
+            };
+            let is_current = same_file(path, current);
+            let resp = menu_row(ui, &name, is_current.then_some(true), p);
+            resp.clone().on_hover_text(path.display().to_string());
+            if resp.clicked() && !is_current {
+                *action = Some(MenuAction::OpenRecent(path.clone()));
+            }
+        }
+        if has_entries {
+            menu_sep(ui, p);
+            if menu_row(ui, "Clear recent projects", None, p).clicked() {
+                *action = Some(MenuAction::ClearRecent);
+            }
+        }
+    });
 }
 
 fn menu_row(

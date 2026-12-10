@@ -39,6 +39,7 @@ mod project;
 mod project_load_tests;
 mod register_map;
 mod streams_panel;
+mod templates;
 mod service_ctl;
 mod theme;
 mod topic_tree;
@@ -48,6 +49,9 @@ mod update;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--update") {
+        std::process::exit(update::run_cli());
+    }
     // Nothing of the app is built without a valid license; the shared gate window stands in.
     let licensed = aai_license::check(&aai_license::products::PROTOCOL_BENCH);
     if let Err(e) = &licensed {

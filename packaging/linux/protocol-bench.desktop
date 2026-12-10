@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Protocol Bench
+GenericName=Industrial protocol workbench
+Comment=Bridge, simulate and inspect Modbus, MQTT, OPC UA, CAN and more
+Exec=@LAUNCHER@
+Icon=protocol-bench
+Terminal=false
+Categories=Development;Engineering;Network;
+StartupWMClass=protocol-bench

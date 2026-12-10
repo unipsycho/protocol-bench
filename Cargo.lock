@@ -4088,6 +4088,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pb-release"
+version = "0.65.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "pb-service"
 version = "0.65.0"
 dependencies = [
@@ -4184,6 +4193,7 @@ dependencies = [
  "pb-ipc",
  "pb-modbus",
  "pb-points",
+ "pb-release",
  "pb-signal",
  "rfd",
  "serde",
