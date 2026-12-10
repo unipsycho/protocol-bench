@@ -21,7 +21,6 @@ mod logging_panel;
 mod hubs;
 mod http_panel;
 mod las_panel;
-mod license;
 mod layout;
 mod mqtt_panel;
 mod snmp_panel;
@@ -48,6 +47,11 @@ mod update;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    // Nothing of the app is built without a valid license; the shared gate window stands in.
+    let licensed = aai_license::check(&aai_license::products::PROTOCOL_BENCH);
+    if let Err(e) = &licensed {
+        eprintln!("protocolbench: license: {e}");
+    }
     let viewport = egui::ViewportBuilder::default()
         .with_inner_size([1600.0, 980.0])
         .with_min_inner_size([1200.0, 760.0])
@@ -68,6 +72,20 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "protocol-bench",
         options,
-        Box::new(|cc| Ok(Box::new(app::ProtocolBenchApp::new(cc)))),
+        Box::new(move |cc| {
+            Ok(match licensed {
+                Ok(_) => Box::new(app::ProtocolBenchApp::new(cc)) as Box<dyn eframe::App>,
+                Err(e) => Box::new(aai_license::gate::GateApp::new(
+                    &aai_license::products::PROTOCOL_BENCH,
+                    e,
+                    || {
+                        rfd::FileDialog::new()
+                            .set_title("Install Protocol Bench license")
+                            .add_filter("License", &["json", "lic"])
+                            .pick_file()
+                    },
+                )),
+            })
+        }),
     )
 }

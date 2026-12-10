@@ -51,8 +51,8 @@ pub struct ProtocolBenchApp {
     pane_hits: Vec<PaneHit>,
     pending: Option<DropCommit>,
     about_open: bool,
-    /// Startup license check; warns when unlicensed, status in About.
-    license: crate::license::LicenseGate,
+    /// About line for the license (the app is only built when licensed; main.rs gates it).
+    license_line: String,
     /// About → Check for Updates (clients.agileautomation.ca).
     update: crate::update::UpdateService,
     /// Set after an install so on_exit starts the new binary once state is saved.
@@ -463,7 +463,16 @@ impl ProtocolBenchApp {
             pane_hits: Vec::new(),
             pending: None,
             about_open: false,
-            license: crate::license::LicenseGate::check(),
+            license_line: match aai_license::check(&aai_license::products::PROTOCOL_BENCH) {
+                Ok(f) => {
+                    let who = f.payload.licensee.unwrap_or_else(|| "this computer".into());
+                    match f.payload.expires {
+                        Some(d) => format!("Licensed to {who} (until {d})"),
+                        None => format!("Licensed to {who}"),
+                    }
+                }
+                Err(e) => format!("Not licensed: {}", e.customer_reason()),
+            },
             update: {
                 let mut u = crate::update::UpdateService::new();
                 // Quiet launch check, at most once a day; PB_NO_UPDATE_CHECK disables it.
@@ -1292,11 +1301,6 @@ impl eframe::App for ProtocolBenchApp {
         self.settings_drawer(root, &p, &host_for_panes);
         self.poll_update(ctx);
         self.about_window(ctx, &p);
-        self.license.block_input(ctx);
-        if self.license.show(ctx, &p) {
-            self.quit_confirmed = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        }
         self.poll_file_pick(ctx);
         // Window X / Alt+F4 / compositor close: hold it until the user has been told what keeps running.
         if ctx.input(|i| i.viewport().close_requested()) && !self.quit_confirmed {
@@ -2128,15 +2132,11 @@ impl ProtocolBenchApp {
                             .color(p.muted),
                     );
                     ui.add_space(4.0);
-                    let lic = self.license.summary();
-                    let color = if self.license.licensed() { p.muted } else { Color32::from_rgb(230, 170, 80) };
-                    let resp = ui.add(
-                        egui::Label::new(egui::RichText::new(lic).font(font_ui(12.0)).color(color))
-                            .sense(Sense::click()),
+                    ui.label(
+                        egui::RichText::new(&self.license_line)
+                            .font(font_ui(12.0))
+                            .color(p.muted),
                     );
-                    if resp.on_hover_text("License details, machine ID and Install license…").clicked() {
-                        self.license.open_warning();
-                    }
                     ui.add_space(8.0);
                     self.about_update_section(ui, p);
                 });
