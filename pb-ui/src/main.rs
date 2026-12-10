@@ -39,6 +39,7 @@ mod project;
 mod project_load_tests;
 mod register_map;
 mod streams_panel;
+mod service_ctl;
 mod theme;
 mod topic_tree;
 mod traffic_panel;

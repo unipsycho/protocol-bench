@@ -155,6 +155,11 @@ impl RemoteHandle {
         self.call(METHOD_PING, serde_json::Value::Null).map(|_| ())
     }
 
+    /// Ask the service to stop its hubs and exit. It answers before exiting.
+    pub fn quit_service(&self) -> Result<(), String> {
+        self.call(METHOD_QUIT, serde_json::Value::Null).map(|_| ())
+    }
+
     /// Stop every embedded hub and disconnect every client the service is running.
     pub fn stop_all_hubs(&self) -> Result<(), String> {
         self.call(METHOD_STOP_ALL, serde_json::Value::Null).map(|_| ())

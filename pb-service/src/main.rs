@@ -50,11 +50,10 @@ pub(crate) fn run_foreground() -> Result<(), String> {
     match aai_license::check(&aai_license::products::PROTOCOL_BENCH) {
         Ok(found) => eprintln!("pb-service: licensed ({})", found.path.display()),
         Err(e) => {
+            // Detail first; the last line stays short (the UI's Start service shows it).
+            eprintln!("pb-service: license: {e}");
             let id = aai_license::machine_id::current_neutral().unwrap_or_else(|e| e);
-            return Err(format!(
-                "not licensed: {} ({e}). Machine ID {id}; install the license from the Protocol Bench window or with `aai-license-request install license.json`.",
-                e.customer_reason()
-            ));
+            return Err(format!("not licensed: {}. Machine ID {id}", e.customer_reason()));
         }
     }
     let modules = std::env::var_os("PB_MODULES").map(PathBuf::from);

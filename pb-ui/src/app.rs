@@ -51,6 +51,8 @@ pub struct ProtocolBenchApp {
     pane_hits: Vec<PaneHit>,
     pending: Option<DropCommit>,
     about_open: bool,
+    /// Status-bar chip menu: start / restart / stop the service.
+    service_ctl: crate::service_ctl::ServiceCtl,
     /// About line for the license (the app is only built when licensed; main.rs gates it).
     license_line: String,
     /// About → Check for Updates (clients.agileautomation.ca).
@@ -463,6 +465,7 @@ impl ProtocolBenchApp {
             pane_hits: Vec::new(),
             pending: None,
             about_open: false,
+            service_ctl: crate::service_ctl::ServiceCtl::new(),
             license_line: match aai_license::check(&aai_license::products::PROTOCOL_BENCH) {
                 Ok(f) => {
                     let who = f.payload.licensee.unwrap_or_else(|| "this computer".into());
@@ -1300,6 +1303,13 @@ impl eframe::App for ProtocolBenchApp {
         self.pane_rail(root, &p);
         self.settings_drawer(root, &p, &host_for_panes);
         self.poll_update(ctx);
+        if self.service_ctl.busy().is_some() {
+            ctx.request_repaint_after(Duration::from_millis(150));
+        }
+        if let Some((msg, _)) = self.service_ctl.poll() {
+            self.status = msg;
+            self.force_service_probe();
+        }
         self.about_window(ctx, &p);
         self.poll_file_pick(ctx);
         // Window X / Alt+F4 / compositor close: hold it until the user has been told what keeps running.
@@ -1764,13 +1774,9 @@ impl ProtocolBenchApp {
                         )
                         .truncate(),
                     );
-                    // Click forces an immediate probe; auto-probe also runs ~1.5s.
-                    if service_connection_chip(ui, self.service_connected, p).clicked() {
-                        self.last_service_poll = Instant::now()
-                            .checked_sub(Duration::from_secs(10))
-                            .unwrap_or_else(Instant::now);
-                        self.poll_service_link();
-                    }
+                    // Click opens the service menu; auto-probe also runs ~1.5s.
+                    let chip = service_connection_chip(ui, self.service_connected, self.service_ctl.busy(), p);
+                    self.service_menu(&chip);
                 });
                 let clip = ui.clip_rect();
                 ui.painter().line_segment(
@@ -1965,6 +1971,62 @@ impl ProtocolBenchApp {
                     );
                 }
             });
+    }
+
+    fn force_service_probe(&mut self) {
+        self.last_service_poll = Instant::now()
+            .checked_sub(Duration::from_secs(10))
+            .unwrap_or_else(Instant::now);
+        self.poll_service_link();
+    }
+
+    /// Menu under the status-bar service chip.
+    fn service_menu(&mut self, chip: &egui::Response) {
+        let busy = self.service_ctl.busy().is_some();
+        let connected = self.service_connected;
+        egui::Popup::menu(chip).show(|ui| {
+            ui.set_min_width(220.0);
+            if connected {
+                let running = self.running_hubs();
+                let warn = if running.is_empty() {
+                    String::new()
+                } else {
+                    format!(" Stops: {}.", running.join(", "))
+                };
+                if ui
+                    .add_enabled(!busy, egui::Button::new("Restart service"))
+                    .on_hover_text(format!("Stop the service and start it again (e.g. after installing a license).{warn}"))
+                    .clicked()
+                {
+                    self.service_ctl.restart(&self.engine);
+                    ui.close();
+                }
+                if ui
+                    .add_enabled(!busy, egui::Button::new("Stop service"))
+                    .on_hover_text(format!("Stop all hubs and quit the service.{warn}"))
+                    .clicked()
+                {
+                    self.service_ctl.stop(&self.engine);
+                    ui.close();
+                }
+            } else if ui
+                .add_enabled(!busy, egui::Button::new("Start service"))
+                .on_hover_text("Start pb-service from the Protocol Bench folder")
+                .clicked()
+            {
+                self.service_ctl.start();
+                ui.close();
+            }
+            if ui.button("Check connection").clicked() {
+                self.force_service_probe();
+                ui.close();
+            }
+            if let Some((msg, ok)) = &self.service_ctl.last {
+                ui.separator();
+                let color = if *ok { Color32::from_rgb(110, 190, 130) } else { Color32::from_rgb(220, 110, 110) };
+                ui.label(egui::RichText::new(msg).size(12.0).color(color));
+            }
+        });
     }
 
     /// Drain background update work; a finished install closes the window to relaunch.
@@ -3155,11 +3217,16 @@ fn rail_button(ui: &mut egui::Ui, pane: DockPane, on: bool, p: &ThemePalette) ->
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 
-fn service_connection_chip(ui: &mut egui::Ui, connected: bool, p: &ThemePalette) -> egui::Response {
-    let (label, ink) = if connected {
-        ("Service: Connected", p.ok)
-    } else {
-        ("Service: Disconnected", p.err)
+fn service_connection_chip(
+    ui: &mut egui::Ui,
+    connected: bool,
+    busy: Option<&'static str>,
+    p: &ThemePalette,
+) -> egui::Response {
+    let (label, ink) = match (busy, connected) {
+        (Some(b), _) => (b, p.muted),
+        (None, true) => ("Service: Connected", p.ok),
+        (None, false) => ("Service: Disconnected", p.err),
     };
     let galley = ui.fonts_mut(|fonts| {
         fonts.layout_no_wrap(label.to_owned(), font_ui(12.0), p.text)
@@ -3176,7 +3243,7 @@ fn service_connection_chip(ui: &mut egui::Ui, connected: bool, p: &ThemePalette)
     ui.painter().circle_filled(dot, 3.5, ink);
     ui.painter()
         .galley(Pos2::new(rect.min.x + 16.0, rect.center().y - galley.size().y * 0.5), galley, p.text);
-    resp.on_hover_text("Backend service IPC — click to re-check")
+    resp.on_hover_text("Background service — click to start, restart or stop it")
 }
 
 fn paint_about_wordmark(ui: &mut egui::Ui, p: &ThemePalette) {

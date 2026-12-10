@@ -167,6 +167,8 @@ pub const METHOD_IMPORT_BINDINGS: &str = "import_bindings";
 pub const METHOD_PING: &str = "ping";
 /// Stop every embedded hub and disconnect every client (project file is left as is).
 pub const METHOD_STOP_ALL: &str = "stop_all";
+/// Stop every hub, answer, then exit the service process (UI Stop / Restart service).
+pub const METHOD_QUIT: &str = "quit";
 /// Data logger status (`pb_historian::HistorianStatus` as JSON).
 pub const METHOD_HISTORY_STATUS: &str = "history_status";
 /// Back up one month now: params `{"month": "YYYY-MM"}`.
