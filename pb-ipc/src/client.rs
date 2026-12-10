@@ -26,6 +26,8 @@ pub struct RemoteHandle {
     calc_rt: Arc<Mutex<CalcRuntime>>,
     agg_rt: Arc<Mutex<AggRuntime>>,
     pub last_status: Mutex<ServiceStatus>,
+    /// `project_rev` returned by this client's own put / open calls.
+    own_rev: AtomicU64,
 }
 
 impl RemoteHandle {
@@ -38,6 +40,7 @@ impl RemoteHandle {
             calc_rt: Arc::new(Mutex::new(CalcRuntime::default())),
             agg_rt: Arc::new(Mutex::new(AggRuntime::default())),
             last_status: Mutex::new(ServiceStatus::default()),
+            own_rev: AtomicU64::new(0),
         }
     }
 
@@ -263,7 +266,7 @@ impl RemoteHandle {
             })
             .map_err(|e| e.to_string())?,
         )
-        .map(|_| ())
+        .map(|v| self.note_rev(&v))
     }
 
     /// Ask the service to load a project file from its own disk and apply it.
@@ -276,7 +279,25 @@ impl RemoteHandle {
             })
             .map_err(|e| e.to_string())?,
         )
-        .map(|_| ())
+        .map(|v| self.note_rev(&v))
+    }
+
+    /// Remember the project revision a put / open reply carried.
+    fn note_rev(&self, reply: &serde_json::Value) {
+        if let Some(rev) = reply.get("rev").and_then(|r| r.as_u64()) {
+            self.own_rev.fetch_max(rev, Ordering::SeqCst);
+        }
+    }
+
+    /// True when the service's project changed since this client last put or opened it
+    /// (for example an MCP agent edited it).
+    pub fn project_changed_elsewhere(&self, st: &ServiceStatus) -> bool {
+        st.project_rev > self.own_rev.load(Ordering::SeqCst)
+    }
+
+    /// Accept the service's current revision as seen (after reloading it).
+    pub fn accept_rev(&self, rev: u64) {
+        self.own_rev.fetch_max(rev, Ordering::SeqCst);
     }
 
     /// Seed the service point store with saved short-id bindings and the next sequence number.

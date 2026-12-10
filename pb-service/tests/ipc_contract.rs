@@ -133,3 +133,27 @@ fn switching_projects_drops_the_old_points() {
     svc.kill();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn project_rev_tells_a_ui_about_edits_made_elsewhere() {
+    let root = scratch("rev");
+    let svc = Service::start(&root.join("xdg"), None);
+    let ui = svc.connect();
+    let other = svc.connect(); // stands in for an MCP agent: both end in Runtime::put_project
+    let a = root.join("a.json");
+    write_project(&a, "alpha");
+    ui.open_project(&a.display().to_string(), false).unwrap();
+    assert!(!ui.project_changed_elsewhere(&ui.status().unwrap()), "own open is not news");
+
+    let doc = ui.get_project_json().unwrap();
+    ui.put_project_json(doc.clone(), false, None).unwrap();
+    assert!(!ui.project_changed_elsewhere(&ui.status().unwrap()), "own save is not news");
+
+    other.put_project_json(doc, false, None).unwrap();
+    let st = ui.status().unwrap();
+    assert!(ui.project_changed_elsewhere(&st), "someone else's save is");
+    ui.accept_rev(st.project_rev);
+    assert!(!ui.project_changed_elsewhere(&ui.status().unwrap()), "settled after reload");
+    svc.kill();
+    let _ = std::fs::remove_dir_all(&root);
+}

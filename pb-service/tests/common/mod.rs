@@ -16,6 +16,16 @@ impl Service {
     pub fn start(xdg: &Path, env_project: Option<&Path>) -> Self {
         let cfg = xdg.join("protocolbench");
         let _ = std::fs::remove_file(cfg.join("ipc.json"));
+        // The service refuses to start unlicensed. Licenses are bound to the machine, so
+        // copy this machine's installed one into the throwaway config dir (read only).
+        let home_cfg = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+        if let Some(src) = home_cfg.map(|c| c.join("protocol-bench").join("license.json")).filter(|p| p.is_file()) {
+            let dst = xdg.join("protocol-bench");
+            let _ = std::fs::create_dir_all(&dst);
+            let _ = std::fs::copy(&src, dst.join("license.json"));
+        }
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_pb-service"));
         cmd.env("XDG_CONFIG_HOME", xdg)
             .env("PB_NO_TRAY", "1")

@@ -571,6 +571,8 @@ impl ProtocolBenchApp {
                 }
                 if !self.project_synced {
                     self.sync_project_after_connect(&st);
+                } else if self.engine.project_changed_elsewhere(&st) {
+                    self.reload_changed_project(&st);
                 }
             }
             Err(_) => {
@@ -586,6 +588,18 @@ impl ProtocolBenchApp {
                     }
                 }
             }
+        }
+    }
+
+    /// Someone else (an MCP agent, another UI) changed the service's project: take on the
+    /// service copy. The UI autosaves within half a second, so at most a moment of local
+    /// edits is replaced; the status line says so.
+    fn reload_changed_project(&mut self, st: &pb_ipc::ServiceStatus) {
+        self.engine.accept_rev(st.project_rev);
+        let path = PathBuf::from(&st.project_path);
+        match self.adopt_project(path, false) {
+            Ok(()) => self.status = "Project updated outside this window (agent or another client): reloaded".into(),
+            Err(err) => self.status = format!("Project changed outside this window but could not reload: {err}"),
         }
     }
 

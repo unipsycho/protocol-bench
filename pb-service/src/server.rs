@@ -165,7 +165,7 @@ fn dispatch(
                     if named {
                         let _ = pb_ipc::write_last_project(&rt.project_path);
                     }
-                    Response::ok(id, serde_json::json!({ "ok": true }))
+                    Response::ok(id, serde_json::json!({ "ok": true, "rev": rt.project_rev }))
                 }
                 Err(e) => Response::err(id, e),
             }
@@ -188,7 +188,7 @@ fn dispatch(
                     let _ = pb_ipc::write_last_project(&path);
                     Response::ok(
                         id,
-                        serde_json::json!({ "ok": true, "path": path.display().to_string() }),
+                        serde_json::json!({ "ok": true, "path": path.display().to_string(), "rev": rt.project_rev }),
                     )
                 }
                 Err(e) => Response::err(id, e),

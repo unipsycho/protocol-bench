@@ -35,7 +35,7 @@ Reviewed 2026-11-19, updated 2026-11-26 against the working tree. `[x]` done, `[
 
 - [ ] Modbus Bench pass and real hardware for every protocol (all new packs are tested against in-repo fakes / simulators only; CAN only if `vcan0` exists).
 - [ ] DNP3 over serial, DNP3 outstation role, secure authentication. Sparkplug DataSets / Templates / primary-host STATE. SNMPv3 / SET / traps. WITSML.
-- [ ] MCP edits are not pushed to an open UI (it keeps its own copy until the project is reopened).
+- [x] MCP edits are not pushed to an open UI (it keeps its own copy until the project is reopened). Fixed: the service reports a `project_rev` in status; the UI reloads when it changes for a reason other than its own save or open.
 - [ ] Windows: new packs untested there (CAN reports "needs Linux"); MSI not started.
 - [ ] Two-serial + two-TCP acceptance test has no automated coverage; restart now restores the same project (tested), bridge traffic after restart is not asserted.
 

@@ -19,6 +19,8 @@ pub struct Runtime {
     pub historian: Historian,
     /// Chart points the logger was last configured with (to spot dashboard edits).
     logged_chart_points: Vec<String>,
+    /// See [`pb_ipc::ServiceStatus::project_rev`].
+    pub project_rev: u64,
 }
 
 impl Runtime {
@@ -46,6 +48,7 @@ impl Runtime {
             auto_run_hubs: false,
             historian,
             logged_chart_points: Vec::new(),
+            project_rev: 0,
         };
         // Headless / demo hosts: start embedded brokers and servers without a UI attaching.
         let auto_run = std::env::var("PB_AUTO_RUN_HUBS").is_ok_and(|v| matches!(v.trim(), "1" | "true" | "yes" | "on"));
@@ -70,6 +73,7 @@ impl Runtime {
             &self.project_path.display().to_string(),
             &self.last_error,
         );
+        st.project_rev = self.project_rev;
         // Prefer detail_json flags when packs expose them.
         if let Some(slot) = host.slot(EngineId::Mqtt) {
             // Pack reports state "broker" while rumqttd is accepting; detail also
@@ -190,6 +194,7 @@ impl Runtime {
         auto_run_hubs: bool,
     ) -> Result<(), String> {
         self.project_json = value.clone();
+        self.project_rev += 1;
         // Points bindings from project.points[], then Hub Input/agg binds (IPC wipe recovery).
         let next = value
             .get("next_point_seq")

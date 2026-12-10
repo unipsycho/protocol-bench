@@ -50,6 +50,10 @@ pub struct ServiceStatus {
     pub uptime_ms: u64,
     pub last_error: String,
     pub slots: Vec<SlotStatus>,
+    /// Bumped every time the service applies a project (open, UI save, MCP edit). A UI that
+    /// sees a number it did not cause itself reloads the project.
+    #[serde(default)]
+    pub project_rev: u64,
 }
 
 impl ServiceStatus {
@@ -197,6 +201,7 @@ pub fn status_from_host(host: &HostSnapshot, project_path: &str, last_error: &st
         point_count: host.point_count,
         uptime_ms: host.uptime_ms,
         last_error: last_error.into(),
+        project_rev: 0,
         slots: host
             .slots
             .iter()
@@ -226,6 +231,7 @@ mod running_hubs_tests {
             uptime_ms: 0,
             last_error: String::new(),
             slots,
+            project_rev: 0,
         }
     }
 
