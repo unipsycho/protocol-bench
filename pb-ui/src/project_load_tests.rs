@@ -343,6 +343,9 @@ fn untouched_sample_connections_are_dropped_on_load() {
     let mut file: ProjectFile = serde_json::from_str("{}").unwrap();
     assert!(!file.snmp.targets.is_empty(), "serde default still seeds samples");
     file.drop_untouched_samples();
+    assert!(!file.snmp.targets.is_empty(), "no hubs in the file: ui.toml hubs may use them, keep all");
+    file.hubs = Some(crate::hubs::HubModel::empty());
+    file.drop_untouched_samples();
     assert!(file.mqtt.clients.is_empty());
     assert!(file.http.clients.is_empty());
     assert!(file.snmp.targets.is_empty());
@@ -355,6 +358,7 @@ fn untouched_sample_connections_are_dropped_on_load() {
 #[test]
 fn edited_or_referenced_samples_survive() {
     let mut file = ProjectFile::default();
+    file.hubs = Some(crate::hubs::HubModel::empty());
     file.snmp.targets[0].host = "10.0.0.9".into();
     file.points.push(PointBindingSerde { id: "p1".into(), source: "http/api::temp".into() });
     file.drop_untouched_samples();

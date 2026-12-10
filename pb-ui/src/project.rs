@@ -202,6 +202,11 @@ impl ProjectFile {
     /// serde's default, so they used to linger until deleted by hand. Anything edited or
     /// referenced is kept.
     pub fn drop_untouched_samples(&mut self) {
+        // No hubs in the file: the diagram comes from ui.toml and may use any sample, so
+        // nothing here can tell what is unused.
+        if self.hubs.is_none() {
+            return;
+        }
         let refs = format!(
             "{}{}{}",
             serde_json::to_string(&self.hubs).unwrap_or_default(),
