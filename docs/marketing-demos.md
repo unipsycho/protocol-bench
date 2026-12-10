@@ -64,8 +64,9 @@ Overview order: 1 → 2 → 3 → 4 → 5. Shorts (9:16): clip 1 and clip 2 cut 
    and docs; if a label on screen differs, follow the screen and tell me, and I'll fix the script.
 
 Pace: move the mouse deliberately, pause about 1 s on anything the viewer should read, stay silent.
-Callouts and captions go in during editing. The **Voiceover** column is optional narration: record it
-afterwards as one take per clip, read at a calm pace, and I'll fit the video to it.
+Callouts and captions go in during editing. **Voiceover: Mike.** The Voiceover column is the narration
+script: record it afterwards as one take per clip, at a calm pace, and I'll cut the video to it. A beat
+marked "—" has no line; let the picture carry it.
 
 ---
 
@@ -140,7 +141,7 @@ analyzer show up in any OPC UA client, and a web HMI can start a pump on the RTU
 |----|---------------------|-----------|
 | **Open recent → Water lift station.** Pan the diagram: Lift station RTU (DNP3), chlorine analyzer (Modbus) → OPC UA server hub `opc.tcp://:4855` → web HMI | "DNP3 + Modbus in · OPC UA server out" | "A wastewater lift station: the RTU speaks DNP3, the chlorine analyzer speaks Modbus." |
 | Start the hub. Points: wet well level, discharge pressure, pump states, chlorine | "Live" | "Protocol Bench turns both into one OPC UA server..." |
-| Open an OPC UA client (UaExpert, or Protocol Bench's own OPC UA panel → browse) on `opc.tcp://localhost:4855`. Browse the tree, add wet well level to the watch list, value moving | "Any OPC UA client sees it" | "...so the SCADA you already have just browses to it." |
+| OPC UA panel → add a client connection to `opc.tcp://localhost:4855` → **browse**. Expand the tree to the lift station's nodes, select wet well level, value moving | "Any OPC UA client sees it" | "...so the SCADA you already have just browses to it. Here, Protocol Bench's own OPC UA browser." |
 | Browser: the web HMI (`wat-main`). Press **Start pump 2** (hold-to-press or confirm) | "Two-way: web HMI → DNP3 command" | "And it works both ways." |
 | Back in the app: Traffic panel shows the DNP3 control (CROB) going to the RTU; pump 2 state flips to running; wet well level starts dropping | "Command sent as a DNP3 CROB · confirmed by the RTU" | "That button just sent a DNP3 control to the RTU, and the RTU confirmed it." |
 
@@ -163,7 +164,8 @@ The prompt shows on screen (as a caption, or in a terminal beside the app), for 
 | The UI picks up the edits as they land: a new connection in the Modbus panel, new points, the MQTT output on the diagram | "The app updates as the agent works" | "An AI agent sets it up through Protocol Bench's built-in MCP server, and you watch it happen." |
 | The agent's answer: the power reading, matching the Points panel | "Checked against the live point" | — |
 
-End card: **Protocol Bench · Your protocol hub for every stream · Agile Automation**, plus the URL.
+End card: **Protocol Bench · Your protocol hub for every stream · Agile Automation**, plus
+**agileautomation.ca/products/protocol-bench** (the product page on the Agile Automation site).
 Optional second line: "Linux and Windows · no tag counts".
 
 Note: the UI follows project edits made over MCP (status carries a project revision), so the app
@@ -177,15 +179,20 @@ redraws on its own. Dry-run this once to see how long each step takes; speed up 
 - Auto-zoom on clicks, plus manual zooms on the Points table, the WITS / LAS panels, the Traffic row
   detail and the dashboard pending → confirmed tile.
 - Callouts from the "On screen" column, one style preset shared with the Modbus Bench videos.
-- If there is a voiceover, cut each clip to its narration.
+- Cut each clip to Mike's voiceover take.
 - Export: each clip as MP4 16:9; one combined overview (4–5 min); 9:16 shorts of clips 1 and 2.
 
-## Open questions for Mike
+## Decisions and open questions
+
+Decided (2026-12-10):
+
+- Clip 4 uses Protocol Bench's own OPC UA browser, not UaExpert: the whole story stays in one product.
+- Mike records the voiceover; the clips are cut to it.
+- End card links the Protocol Bench product page: https://www.agileautomation.ca/products/protocol-bench
+
+Still open (Mike to review):
 
 1. Clip 1's build-from-scratch part: record it live, or skip straight to the finished template? Live
    is more convincing but takes more takes.
-2. Clip 4's OPC UA client: UaExpert (well known to SCADA people) or Protocol Bench's own browser
-   (keeps it all in one product)?
-3. Clip 2's CAN beat: worth setting up `vcan0` for, or leave CAN to a mention in a callout?
-4. Voiceover, or silent with captions like the Modbus Bench clips?
-5. End-card URL and whether to show price or "free tier" wording (see `docs/free-vs-paid-isolation.md`).
+2. Clip 2's CAN beat: set up `vcan0` for it, or leave CAN to a callout?
+3. Price or "free tier" wording on the end card (see `docs/free-vs-paid-isolation.md`).
