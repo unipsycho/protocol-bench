@@ -1165,10 +1165,8 @@ impl ProtocolBenchApp {
             MenuAction::About => self.about_open = true,
             MenuAction::Settings => self.settings_open = true,
             MenuAction::HelpTopics => {
-                if !self.ui_state.pane_visible(DockPane::Help) {
-                    self.ui_state.toggle_pane_visible(DockPane::Help);
-                    self.mark_dirty();
-                }
+                self.ui_state.open_pane(DockPane::Help);
+                self.mark_dirty();
                 self.status = "Showing Help".into();
             }
             MenuAction::DockBack(pane) => {
