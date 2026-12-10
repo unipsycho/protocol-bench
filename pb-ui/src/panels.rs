@@ -470,13 +470,7 @@ fn points_panel_body(
     state: &mut PointsPanelState,
     label_w: f32,
 ) {
-    ui.label(
-        egui::RichText::new(
-            "Live values from wired inputs — drag a row onto a Streams Output emit list.",
-        )
-        .font(font_ui(12.5))
-        .color(p.muted),
-    );
+    crate::theme::info_line(ui, p, "Live values", "Live values from wired inputs — drag a row onto a Streams Output emit list.");
     ui.add_space(8.0);
 
     // Search filters name OR source — MQTT-style label width + field gutters.

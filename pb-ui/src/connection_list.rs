@@ -18,6 +18,18 @@ pub fn heading_with_add(
     title_color: Color32,
     p: &ThemePalette,
 ) -> bool {
+    heading_with_add_tip(ui, title, add_label, title_color, p, None)
+}
+
+/// [`heading_with_add`] with an ⓘ after the title carrying the section's explanation.
+pub fn heading_with_add_tip(
+    ui: &mut egui::Ui,
+    title: &str,
+    add_label: &str,
+    title_color: Color32,
+    p: &ThemePalette,
+    tip: Option<&str>,
+) -> bool {
     let mut add = false;
     ui.horizontal(|ui| {
         ui.label(
@@ -25,6 +37,9 @@ pub fn heading_with_add(
                 .font(font_semi(15.0))
                 .color(title_color),
         );
+        if let Some(tip) = tip {
+            crate::theme::info_tip(ui, p, tip);
+        }
         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
             let resp = ui.add(
                 egui::Button::new(

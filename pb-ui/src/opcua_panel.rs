@@ -434,13 +434,7 @@ fn paint_body(
         .default_open(false)
         .show(ui, |ui| {
             apply_form_spacing(ui);
-            ui.label(
-                egui::RichText::new(
-                    "Protocol Bench listens as an OPC UA server and exposes the points named by the OPC UA hub catalog under Objects/Points.",
-                )
-                .font(font_ui(12.0))
-                .color(p.muted),
-            );
+            crate::theme::info_line(ui, p, "Embedded OPC UA server", "Protocol Bench listens as an OPC UA server and exposes the points named by the OPC UA hub catalog under Objects/Points.");
             ui.add_space(space::AFTER_BLURB);
             edit_embedded_fields(ui, state, engine, p);
         });
@@ -449,17 +443,10 @@ fn paint_body(
     }
     ui.add_space(space::SECTION);
     // Title + Add on one row (PB-105).
-    if connection_list::heading_with_add(ui, "External UA clients", "+ Add", p.live, p) {
+    if connection_list::heading_with_add_tip(ui, "External UA clients", "+ Add", p.live, p, Some("Outbound sessions to plant UA servers. Hub Inputs bind NodeIds via the shared browse tree.")) {
         add_opcua_client(state, engine, hubs);
     }
     ui.add_space(space::AFTER_HEADING);
-    ui.label(
-        egui::RichText::new(
-            "Outbound sessions to plant UA servers. Hub Inputs bind NodeIds via the shared browse tree.",
-        )
-        .font(font_ui(12.0))
-        .color(p.muted),
-    );
     ui.add_space(space::AFTER_BLURB);
     clients_list(ui, state, p);
     if let Some(i) = connection_list::confirm_delete(ui.ctx(), &mut state.pending_delete, p) {
@@ -585,15 +572,11 @@ fn edit_embedded(
     engine: &EngineHandle,
     p: &ThemePalette,
 ) {
-    panel_heading(ui, "Embedded UA server hub", p.accent, p);
+    ui.horizontal(|ui| {
+        panel_heading(ui, "Embedded UA server hub", p.accent, p);
+        crate::theme::info_tip(ui, p, "Protocol Bench listens as an OPC UA server and exposes the points named by the OPC UA hub catalog under Objects/Points.");
+    });
     ui.add_space(space::AFTER_HEADING);
-    ui.label(
-        egui::RichText::new(
-            "Protocol Bench listens as an OPC UA server and exposes the points named by the OPC UA hub catalog under Objects/Points.",
-        )
-        .font(font_ui(12.0))
-        .color(p.muted),
-    );
     ui.add_space(space::AFTER_BLURB);
     edit_embedded_fields(ui, state, engine, p);
 }
@@ -956,15 +939,11 @@ fn browse_preview(
     p: &ThemePalette,
     col_h: f32,
 ) {
-    panel_heading(ui, "Browse", p.live, p);
+    ui.horizontal(|ui| {
+        panel_heading(ui, "Browse", p.live, p);
+        crate::theme::info_tip(ui, p, "Objects → folders → variables. Expand folders to load children; click a Variable to select its NodeId.");
+    });
     ui.add_space(space::AFTER_HEADING);
-    ui.label(
-        egui::RichText::new(
-            "Objects → folders → variables. Expand folders to load children; click a Variable to select its NodeId.",
-        )
-        .font(font_ui(12.0))
-        .color(p.muted),
-    );
     ui.add_space(space::AFTER_BLURB);
     apply_form_spacing(ui);
     let id = state.selected().map(|c| c.id.clone()).unwrap_or_default();

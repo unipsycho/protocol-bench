@@ -403,6 +403,33 @@ pub fn form_inset(full: egui::Rect) -> egui::Rect {
     )
 }
 
+/// Muted ⓘ glyph; the explanation lives in its hover tip instead of a permanent sentence
+/// (Topic Bench `section_help`). Place it after a heading, inside a horizontal row.
+pub fn info_tip(ui: &mut egui::Ui, p: &ThemePalette, tip: &str) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
+    let hot = resp.hovered();
+    let c = if hot { p.text } else { p.muted };
+    let painter = ui.painter();
+    painter.circle_stroke(rect.center(), 6.0, Stroke::new(1.1, c));
+    painter.text(rect.center() + Vec2::new(0.0, 0.5), egui::Align2::CENTER_CENTER, "i", font_semi(9.5), c);
+    if hot {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Help);
+    }
+    resp.on_hover_text(tip)
+}
+
+/// One quiet row: ⓘ and a short caption; the full explanation is the hover tip.
+pub fn info_line(ui: &mut egui::Ui, p: &ThemePalette, caption: &str, tip: &str) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.0;
+        let r = info_tip(ui, p, tip);
+        let l = ui.add(egui::Label::new(egui::RichText::new(caption).font(font_ui(11.5)).color(p.muted)).sense(egui::Sense::hover()));
+        if l.hovered() && !r.hovered() {
+            l.on_hover_text(tip);
+        }
+    });
+}
+
 /// Placeholder (hint) text: dimmed, italic muted. The theme sets
 /// `override_text_color`, which would otherwise paint hints at full strength.
 pub fn hint(ui: &egui::Ui, text: impl Into<String>) -> egui::RichText {

@@ -566,17 +566,10 @@ fn paint_body(
     dirty |= edit_embedded_broker(ui, state, engine, hubs, p);
     ui.add_space(space::SECTION + 2.0);
     // Title + Add on one row (PB-105).
-    if connection_list::heading_with_add(ui, "External brokers", "+ Add", p.live, p) {
+    if connection_list::heading_with_add_tip(ui, "External brokers", "+ Add", p.live, p, Some("Outbound clients for subscribe / Input traffic and Output publish. Point binds live on hub nodes.")) {
         dirty |= add_mqtt_client(state, engine, hubs);
     }
     ui.add_space(space::AFTER_HEADING);
-    ui.label(
-        egui::RichText::new(
-            "Outbound clients for subscribe / Input traffic and Output publish. Point binds live on hub nodes.",
-        )
-        .font(font_ui(12.0))
-        .color(p.muted),
-    );
     ui.add_space(space::AFTER_BLURB);
 
     clients_list(ui, state, p);
@@ -782,14 +775,11 @@ fn wide_subscribe_section(
     hubs: &mut HubModel,
     p: &ThemePalette,
 ) -> bool {
-    section(ui, "WIDE SUBSCRIBE — traffic / bring-up", p);
-    ui.label(
-        egui::RichText::new(
-            "Optional broker filters (e.g. pb/#). Traffic may be broad; only hub Input node paths become points.",
-        )
-        .font(font_ui(12.0))
-        .color(p.muted),
-    );
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new("WIDE SUBSCRIBE — traffic / bring-up").font(font_ui(10.5)).color(p.muted));
+        crate::theme::info_tip(ui, p, "Optional broker filters (e.g. pb/#). Traffic may be broad; only hub Input node paths become points.");
+    });
+    ui.add_space(space::AFTER_HEADING);
     ui.add_space(6.0);
 
     let mut remove_sub = None;

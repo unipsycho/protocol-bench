@@ -1249,13 +1249,13 @@ pub fn edit_port(
                     }
                     ui.label(RichText::new(format!("ws://<this machine>:{}/", (*ws.port).max(1))).font(font_mono(11.0)).color(p.muted));
                 });
-                ui.label(RichText::new("To read what browsers send back, add a WebSocket Input and pick this node as its connection.").font(font_ui(11.0)).color(p.muted));
+                crate::theme::info_line(ui, p, "Reading replies", "To read what browsers send back, add a WebSocket Input and pick this node as its connection.");
             }
             "url" => {
-                ui.label(RichText::new("For a server you can't reach by listening — behind a firewall, or a cloud / Node-RED ingest endpoint.").font(font_ui(11.0)).color(p.muted));
+                crate::theme::info_line(ui, p, "When to dial out", "For a server you can't reach by listening — behind a firewall, or a cloud / Node-RED ingest endpoint.");
             }
             _ => {
-                ui.label(RichText::new("Shares a connection from the WebSocket panel — use this to send and receive on one socket you set up there.").font(font_ui(11.0)).color(p.muted));
+                crate::theme::info_line(ui, p, "Shared connection", "Shares a connection from the WebSocket panel — use this to send and receive on one socket you set up there.");
             }
         }
     } else {

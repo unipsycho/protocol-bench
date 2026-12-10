@@ -227,13 +227,7 @@ pub fn paint(ui: &mut egui::Ui, p: &ThemePalette, state: &mut StreamsPanelState)
 fn paint_body(ui: &mut egui::Ui, p: &ThemePalette, state: &mut StreamsPanelState) -> bool {
     apply_form_spacing(ui);
     let mut dirty = false;
-    ui.label(
-        RichText::new(
-            "Serial and TCP text streams for hub Inputs (scan) and Outputs (emit). Listeners broadcast to all peers.",
-        )
-        .font(font_ui(12.5))
-        .color(p.muted),
-    );
+    crate::theme::info_line(ui, p, "Serial and TCP text streams", "Serial and TCP text streams for hub Inputs (scan) and Outputs (emit). Listeners broadcast to all peers.");
     ui.add_space(space::AFTER_BLURB);
 
     if connection_list::heading_with_add(ui, "Endpoints", "+ Add", p.live, p) {

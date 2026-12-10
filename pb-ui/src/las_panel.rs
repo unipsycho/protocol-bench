@@ -217,13 +217,7 @@ fn paint_body(ui: &mut egui::Ui, p: &ThemePalette, state: &mut LasPanelState, ho
     apply_form_spacing(ui);
     let (live, pack_loaded) = live_from_host(host);
     let mut dirty = false;
-    ui.label(
-        RichText::new(
-            "Log ASCII files for hub Inputs (follow) and Outputs (write). LAS 2.0 primary; 1.x accepted.",
-        )
-        .font(font_ui(12.5))
-        .color(p.muted),
-    );
+    crate::theme::info_line(ui, p, "LAS well-log files", "Log ASCII files for hub Inputs (follow) and Outputs (write). LAS 2.0 primary; 1.x accepted.");
     ui.add_space(space::AFTER_BLURB);
 
     if connection_list::heading_with_add(ui, "Endpoints", "+ Add", p.live, p) {

@@ -764,13 +764,7 @@ fn detail_editor(
             dirty = true;
         }
         ui.add_space(4.0);
-        ui.label(
-            RichText::new(
-                "x (or A) is the edge value, B is Param B, prev the last output, t / dt seconds, n a count. Functions: sin cos abs sqrt pow ln min max clamp round if(c,a,b), rand() randn() noise(x).",
-            )
-            .font(font_ui(11.0))
-            .color(p.muted),
-        );
+        crate::theme::info_line(ui, p, "Variables and functions", "x (or A) is the edge value, B is Param B, prev the last output, t / dt seconds, n a count. Functions: sin cos abs sqrt pow ln min max clamp round if(c,a,b), rand() randn() noise(x).");
     }
     // Unknown stored choices fall back to the first option.
     for param in &params {

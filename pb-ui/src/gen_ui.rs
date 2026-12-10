@@ -649,7 +649,7 @@ fn paint_catalog(ui: &mut Ui, o: &mut Obj, tab: &mut usize, used: &[String], por
             o.insert("name".into(), Value::from(unique_name(&base, &taken)));
         }
         ui.add_space(2.0);
-        ui.label(RichText::new("Presets fill in a realistic signal — adjust anything after.").font(font_ui(10.5)).color(p.muted));
+        crate::theme::info_line(ui, p, "Presets", "Presets fill in a realistic signal — adjust anything after.");
     } else {
         let cat = TABS[*tab];
         let list: Vec<&ModelUi> = MODELS.iter().filter(|m| m.category == cat).collect();
@@ -698,8 +698,11 @@ fn paint_catalog(ui: &mut Ui, o: &mut Obj, tab: &mut usize, used: &[String], por
 /// "Signal types" reference on the Generator panel: every family with its models.
 pub fn types_reference(ui: &mut Ui, p: &ThemePalette) {
     let ink = if p.is_light { ExtProto::Gen.ink_deep() } else { ExtProto::Gen.ink_core() };
-    ext_proto::section(ui, "SIGNAL TYPES", p);
-    ui.label(RichText::new("Add signals on a hub Input node set to Generator — pick a type or a real-world preset and the shape previews as you edit.").font(font_ui(11.5)).color(p.muted));
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("SIGNAL TYPES").font(font_ui(10.5)).color(p.muted));
+        crate::theme::info_tip(ui, p, "Add signals on a hub Input node set to Generator — pick a type or a real-world preset and the shape previews as you edit.");
+    });
+    ui.add_space(crate::theme::space::AFTER_HEADING);
     ui.add_space(6.0);
     for cat in &TABS[1..] {
         ui.label(RichText::new(cat.to_ascii_uppercase()).font(font_ui(10.0)).color(ink));

@@ -212,13 +212,7 @@ fn paint_body(ui: &mut egui::Ui, p: &ThemePalette, state: &mut SnmpPanelState, h
     apply_form_spacing(ui);
     let (live, pack_loaded) = live_from_host(host);
     let mut dirty = false;
-    ui.label(
-        RichText::new(
-            "SNMP agents for hub Inputs (GET poll). v2c first; OID binds live on hub nodes.",
-        )
-        .font(font_ui(12.5))
-        .color(p.muted),
-    );
+    crate::theme::info_line(ui, p, "SNMP agents", "SNMP agents for hub Inputs (GET poll). v2c first; OID binds live on hub nodes.");
     ui.add_space(space::AFTER_BLURB);
 
     if connection_list::heading_with_add(ui, "Targets", "+ Add", p.live, p) {

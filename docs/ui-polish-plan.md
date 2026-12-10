@@ -57,7 +57,7 @@ Today there are three copies: `tile_splitter` ([app.rs:2988](../pb-ui/src/app.rs
 
 - Hover-only row actions (the delete icon on Connections rows, `connection_list.rs:144`).
 - "Connecting" status chip with a pulsing dot (`chips.rs`).
-- Move always-visible hint lines into ⓘ hover tips.
+- Move always-visible hint lines into ⓘ hover tips. Done: `theme::info_tip` (glyph after a heading) and `theme::info_line` (ⓘ + short caption); empty-state messages and warnings stay visible.
 - Optional: animated collapsibles, value-change flashes on point rows, sparkline gradient and latest-value dot, accent-tinted section headers (`88da19f`).
 
 ## Phase 6: Parity and tests

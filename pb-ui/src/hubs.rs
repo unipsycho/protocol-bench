@@ -4991,13 +4991,7 @@ fn edit_port(
         );
     } else {
         ui.add_space(space::AFTER_FIELD);
-        ui.label(
-            egui::RichText::new(
-                "One Output accepts many inbound edges — Alt-drag Input/Calc/Agg here.",
-            )
-            .font(font_ui(11.0))
-            .color(p.muted),
-        );
+        crate::theme::info_line(ui, p, "Many inputs", "One Output accepts many inbound edges — Alt-drag Input/Calc/Agg here.");
         let port = port_field(model, hub_id, port_id);
         if port.protocol.auto_binds() {
             let mut on = port.auto_bind_on();
@@ -5297,13 +5291,7 @@ fn edit_opcua_input_binds(
             .data_mut(|d| d.insert_temp(draft_id, (draft_node.clone(), draft_point.clone())));
     }
     after_field(ui);
-    ui.label(
-        egui::RichText::new(
-            "Tip: expand folders in the tree above, or paste a NodeId manually.",
-        )
-        .font(font_ui(11.0))
-        .color(p.muted),
-    );
+    crate::theme::info_line(ui, p, "Finding a NodeId", "Tip: expand folders in the tree above, or paste a NodeId manually.");
     change
 }
 
@@ -5999,13 +5987,7 @@ fn edit_streams_port_binds(
         }
 
         ui.add_space(space::AFTER_FIELD);
-        ui.label(
-            egui::RichText::new(
-                "Drag points from the Points panel. Drag rows here to reorder.",
-            )
-            .font(font_ui(11.0))
-            .color(p.muted),
-        );
+        crate::theme::info_line(ui, p, "Adding points", "Drag points from the Points panel. Drag rows here to reorder.");
         ui.add_space(4.0);
 
         change.dirty |= paint_stream_emit_dnd(ui, model, hub_id, port_id, &host.points, p);
@@ -8072,19 +8054,10 @@ fn edit_mqtt_port_binds(
             }
         }
         ui.add_space(10.0);
-        ui.label(
-            egui::RichText::new("OUTPUT BINDS — point → publish topic")
-                .font(font_ui(10.5))
-                .color(p.muted),
-        );
-        ui.add_space(2.0);
-        ui.label(
-            egui::RichText::new(
-                "Auto-filled from connected edges; edit topics as needed. One Output publishes many points.",
-            )
-            .font(font_ui(11.0))
-            .color(p.muted),
-        );
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("OUTPUT BINDS — point → publish topic").font(font_ui(10.5)).color(p.muted));
+            crate::theme::info_tip(ui, p, "Auto-filled from connected edges; edit topics as needed. One Output publishes many points.");
+        });
         ui.add_space(6.0);
         let mut remove = None;
         let mut add = false;
