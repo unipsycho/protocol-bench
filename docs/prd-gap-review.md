@@ -13,7 +13,7 @@ Reviewed 2026-11-19, updated 2026-11-26 against the working tree. `[x]` done, `[
 
 ### Still open after this pass
 
-- [ ] Saved projects that went through the old UI keep their placeholder connections (`com1`, `meter`, `api`, `plant`, `switch` in most samples) until deleted by hand.
+- [x] Saved projects that went through the old UI keep their placeholder connections (`com1`, `meter`, `api`, `plant`, `switch` in most samples) until deleted by hand. Fixed: on load, sample connections still exactly as shipped and not referenced by any hub or point are dropped (`ProjectFile::drop_untouched_samples`).
 - [ ] Protocol picker list scrolls after ~10 entries (egui popup height); every protocol is still reachable.
 
 ## 2026-11-25 pass — register maps, five new protocols, MCP, demo plants

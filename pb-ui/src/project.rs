@@ -195,6 +195,36 @@ impl ProjectFile {
         f.settings.name = name.trim().to_string();
         f
     }
+
+    /// Remove sample connections (`com1`, `meter`, `api`, `switch`…) that are still exactly
+    /// as `Default` made them and that nothing in the hubs or points refers to. Older UIs
+    /// saved these into every project, and a project without a section gets them again from
+    /// serde's default, so they used to linger until deleted by hand. Anything edited or
+    /// referenced is kept.
+    pub fn drop_untouched_samples(&mut self) {
+        let refs = format!(
+            "{}{}{}",
+            serde_json::to_string(&self.hubs).unwrap_or_default(),
+            serde_json::to_string(&self.points).unwrap_or_default(),
+            serde_json::to_string(&self.ext).unwrap_or_default(),
+        );
+        let used = |id: &str| refs.contains(&format!("\"{id}\"")) || refs.contains(&format!("/{id}::"));
+        fn prune<T: PartialEq>(list: &mut Vec<T>, samples: &[T], sel: &mut String, id: impl Fn(&T) -> &str, used: &dyn Fn(&str) -> bool) {
+            list.retain(|c| !(samples.contains(c) && !used(id(c))));
+            if !list.iter().any(|c| id(c) == sel.as_str()) {
+                *sel = list.first().map(|c| id(c).to_string()).unwrap_or_default();
+            }
+        }
+        let d = Self::default();
+        prune(&mut self.mqtt.clients, &d.mqtt.clients, &mut self.mqtt.selected_id, |c| &c.id, &used);
+        prune(&mut self.opcua.clients, &d.opcua.clients, &mut self.opcua.selected_client_id, |c| &c.id, &used);
+        prune(&mut self.http.clients, &d.http.clients, &mut self.http.selected_id, |c| &c.id, &used);
+        prune(&mut self.streams.endpoints, &d.streams.endpoints, &mut self.streams.selected_id, |c| &c.id, &used);
+        prune(&mut self.las.endpoints, &d.las.endpoints, &mut self.las.selected_id, |c| &c.id, &used);
+        prune(&mut self.snmp.targets, &d.snmp.targets, &mut self.snmp.selected_id, |c| &c.id, &used);
+        prune(&mut self.modbus.connections, &d.modbus.connections, &mut self.modbus.selected_id, |c| &c.id, &used);
+        prune(&mut self.files.sources, &d.files.sources, &mut self.files.selected_id, |c| &c.id, &used);
+    }
 }
 
 /// LAS well-log file endpoints.

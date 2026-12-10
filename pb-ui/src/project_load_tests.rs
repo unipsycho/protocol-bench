@@ -337,3 +337,29 @@ fn empty_hub_model_survives_sanitize_and_adds_from_id_one() {
     m.add_hub();
     assert_eq!(m.hubs.len(), 1);
 }
+
+#[test]
+fn untouched_sample_connections_are_dropped_on_load() {
+    let mut file: ProjectFile = serde_json::from_str("{}").unwrap();
+    assert!(!file.snmp.targets.is_empty(), "serde default still seeds samples");
+    file.drop_untouched_samples();
+    assert!(file.mqtt.clients.is_empty());
+    assert!(file.http.clients.is_empty());
+    assert!(file.snmp.targets.is_empty());
+    assert!(file.modbus.connections.is_empty());
+    assert!(file.files.sources.is_empty());
+    assert!(file.streams.endpoints.is_empty());
+    assert!(file.snmp.selected_id.is_empty());
+}
+
+#[test]
+fn edited_or_referenced_samples_survive() {
+    let mut file = ProjectFile::default();
+    file.snmp.targets[0].host = "10.0.0.9".into();
+    file.points.push(PointBindingSerde { id: "p1".into(), source: "http/api::temp".into() });
+    file.drop_untouched_samples();
+    assert_eq!(file.snmp.targets.len(), 1, "edited sample is kept");
+    assert_eq!(file.snmp.selected_id, "switch");
+    assert_eq!(file.http.clients.len(), 1, "sample a point reads from is kept");
+    assert!(file.mqtt.clients.is_empty(), "untouched, unused sample is dropped");
+}

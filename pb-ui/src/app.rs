@@ -362,7 +362,8 @@ impl ProtocolBenchApp {
             }
             match engine.get_project_json() {
                 Ok(value) => match serde_json::from_value::<ProjectFile>(value) {
-                    Ok(file) => {
+                    Ok(mut file) => {
+                        file.drop_untouched_samples();
                         file.mqtt.apply_to_panel(&mut mqtt);
                         file.opcua.apply_to_panel(&mut opcua);
                         file.http.apply_to_panel(&mut http);
@@ -903,7 +904,8 @@ impl ProtocolBenchApp {
         }
         self.project_synced = true;
         let value = self.engine.get_project_json()?;
-        let file: ProjectFile = serde_json::from_value(value).map_err(|e| e.to_string())?;
+        let mut file: ProjectFile = serde_json::from_value(value).map_err(|e| e.to_string())?;
+        file.drop_untouched_samples();
         self.adopt_file(file, path, open);
         Ok(())
     }
