@@ -959,8 +959,9 @@ fn browse_preview(
         }
     }
     let tree = state.trees.entry(id.clone()).or_default().clone();
-    // Header + blurb ~56px; keep the tree on the remaining flex height (PB-90).
-    let tree_h = (col_h - 56.0).max(200.0);
+    // Header + blurb ~56px, and two lines under the tree for the picked node and its value;
+    // the tree gets the rest (PB-90). Without that room the picked node was clipped off.
+    let tree_h = (col_h - 56.0 - 48.0).max(200.0);
     let action =
         opcua_browse::paint(ui, &tree, "pb_opcua_browse", BrowseMode::PickNode, p, tree_h);
     match action {
@@ -993,7 +994,8 @@ fn browse_preview(
         }
         None => {}
     }
-    // Show last selected NodeId for bind copy/paste into Hub Input.
+    // Show last selected NodeId for bind copy/paste into Hub Input, and its live value (picking
+    // a Variable subscribes to it, which feeds a point with this source).
     if let Some(c) = state.selected() {
         if !c.draft_node_id.is_empty() {
             ui.add_space(space::AFTER_FIELD);
@@ -1002,6 +1004,15 @@ fn browse_preview(
                     .font(font_ui(12.0))
                     .color(p.live),
             );
+            let source = format!("opcua/{}/{}", c.id, c.draft_node_id);
+            if let Some(pt) = host.points.iter().find(|pt| pt.source == source) {
+                let v = if pt.value.is_empty() { "—" } else { pt.value.as_str() };
+                ui.label(
+                    egui::RichText::new(format!("Value {v}  ·  {}  ·  point {}", pt.quality, pt.name))
+                        .font(font_ui(12.5))
+                        .color(p.text),
+                );
+            }
         }
     }
 }

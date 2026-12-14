@@ -132,8 +132,54 @@ fn paint_body(
     paint_connected(ui, host, mqtt, opcua, p);
     ui.add_space(space::SECTION);
 
+    if paint_ext_links(ui, host, p) {
+        ui.add_space(space::SECTION);
+    }
+
     section(ui, "ACTIVITY", p);
     paint_activity(ui, host, state, p);
+}
+
+/// One row per WITS / WebSocket / Sparkplug / DNP3 / CAN / Dashboard link the service runs, with
+/// its endpoint, message counts and (for listeners) peers. Returns false, painting nothing, when
+/// there are none.
+fn paint_ext_links(ui: &mut egui::Ui, host: &HostSnapshot, p: &ThemePalette) -> bool {
+    use crate::ext_proto::{live_for, ExtProto};
+    let rows: Vec<(String, String, String, bool, String)> = ExtProto::ALL
+        .into_iter()
+        .filter(|e| *e != ExtProto::Gen)
+        .flat_map(|e| {
+            let (live, loaded) = live_for(host, e);
+            live.into_iter().filter(move |_| loaded).map(move |l| {
+                let mut bits = vec![l.endpoint.clone()];
+                if l.rx + l.tx > 0 {
+                    bits.push(format!("{} in · {} out", l.rx, l.tx));
+                }
+                if let Some(n) = l.peers {
+                    bits.push(format!("{n} peer{}", if n == 1 { "" } else { "s" }));
+                }
+                let bits: Vec<String> = bits.into_iter().filter(|b| !b.is_empty()).collect();
+                // The pack's state line repeats the endpoint ("listen 0.0.0.0:5100 — 1 peer"),
+                // which the row already shows: keep its first word.
+                let state = match l.state.split_whitespace().next() {
+                    Some("listen") => "listening".to_string(),
+                    Some(w) => w.to_string(),
+                    None if l.connected => "up".to_string(),
+                    None => "down".to_string(),
+                };
+                (format!("{} · {}", e.title(), l.id), bits.join("  ·  "), state, l.connected, l.error)
+            })
+        })
+        .collect();
+    if rows.is_empty() {
+        return false;
+    }
+    section(ui, "PROTOCOL LINKS", p);
+    for (title, detail, state, ok, err) in rows {
+        let err = (!err.is_empty()).then_some(err.as_str());
+        status_row(ui, &title, &detail, &state, ok, err, p);
+    }
+    true
 }
 
 fn section(ui: &mut egui::Ui, label: &str, p: &ThemePalette) {

@@ -166,7 +166,10 @@ pub fn banner_strip(
     const GAP: f32 = 10.0;
     let avail = ui.available_rect_before_wrap();
     let kinds = input.kinds;
-    if kinds.is_empty() || avail.width() < 120.0 {
+    // A project whose hubs are Modbus servers has no broker / server to start or stop here, but
+    // its name and point count still belong in the bar; only an empty project shows nothing.
+    let broker = !kinds.is_empty();
+    if (!broker && input.points == 0) || avail.width() < 120.0 {
         return None;
     }
     let any_up = kinds.iter().any(|k| k.running);
@@ -243,13 +246,18 @@ pub fn banner_strip(
 
     // Parts left to right: project | headline | chips | points | pill. Drop the least
     // important first (headline, points, project, then the pill) until it fits.
-    let chips_w: f32 = chips.iter().map(|c| c.w).sum::<f32>() + GAP * (chips.len() as f32 - 1.0);
+    let no_chips = chips.is_empty();
+    let chips_w: f32 = if no_chips {
+        0.0
+    } else {
+        chips.iter().map(|c| c.w).sum::<f32>() + GAP * (chips.len() as f32 - 1.0)
+    };
     let sep = GAP * 2.0 + 1.0;
     let width_of = |proj_on: bool, head_on: bool, pts_on: bool, pill_on: bool| -> f32 {
         let mut w = chips_w;
         if proj_on { w += proj_w + sep; }
         if head_on { w += head_w + sep; }
-        if pts_on { w += sep + pts_w; }
+        if pts_on { w += if no_chips { 0.0 } else { sep } + pts_w; }
         if pill_on { w += GAP + pill_w; }
         w
     };
@@ -262,6 +270,7 @@ pub fn banner_strip(
         (false, false, false, false),
     ]
     .into_iter()
+    .map(|(a, b, c, d)| (a, b && broker, c, d && broker))
     .find(|&(a, b, c, d)| width_of(a, b, c, d) <= room)?;
 
     let total = width_of(show_proj, show_head, show_pts, show_pill);
@@ -356,11 +365,15 @@ pub fn banner_strip(
         resp.on_hover_text(&chip.tip);
         x += chip.w + GAP;
     }
-    x -= GAP;
+    if !no_chips {
+        x -= GAP;
+    }
     if show_pts {
-        x += GAP;
-        divider(&painter, x);
-        x += GAP + 1.0;
+        if !no_chips {
+            x += GAP;
+            divider(&painter, x);
+            x += GAP + 1.0;
+        }
         painter.text(
             Pos2::new(x + pts_w, cy - 6.0),
             Align2::RIGHT_CENTER,

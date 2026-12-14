@@ -2322,13 +2322,37 @@ impl HubModel {
                 }
             }
         }
+        // Units an Input bind gives a point (a Modbus register's, a DNP3 / WITS / CAN signal's):
+        // a new Dashboard bind starts with them, so an auto-built tile reads "57.3 %", not "57.3".
+        let mut source_units: BTreeMap<String, String> = BTreeMap::new();
+        for port in self.hubs.iter().flat_map(|h| h.sources.iter()) {
+            for b in &port.modbus_inputs {
+                if !b.point.is_empty() && !b.units.trim().is_empty() {
+                    source_units.entry(b.point.clone()).or_insert_with(|| b.units.trim().to_string());
+                }
+            }
+            for b in &port.ext_inputs {
+                let (pt, u) = (crate::ext_proto::text_of(b, "point"), crate::ext_proto::text_of(b, "units"));
+                if !pt.is_empty() && !u.trim().is_empty() {
+                    source_units.entry(pt).or_insert_with(|| u.trim().to_string());
+                }
+            }
+        }
         for hub in &mut self.hubs {
             for port in &mut hub.outputs {
                 if port.protocol == HubProto::Dashboard {
                     // A Dashboard shows everything wired to it: one auto bind per wired point,
                     // units kept across rebuilds, binds for points no longer wired dropped.
                     let wired = by_out.get(&(hub.id, port.id)).cloned().unwrap_or_default();
-                    let next = crate::ext_proto::dashboard_auto_binds(&port.ext_outputs, &wired);
+                    let mut next = crate::ext_proto::dashboard_auto_binds(&port.ext_outputs, &wired);
+                    for b in next.iter_mut() {
+                        let auto = matches!(b.get("auto"), Some(serde_json::Value::Bool(true)));
+                        if auto && crate::ext_proto::text_of(b, "units").trim().is_empty() {
+                            if let Some(u) = source_units.get(&crate::ext_proto::text_of(b, "point")) {
+                                b.insert("units".into(), serde_json::Value::from(u.clone()));
+                            }
+                        }
+                    }
                     if next != port.ext_outputs {
                         port.ext_outputs = next;
                         changed = true;

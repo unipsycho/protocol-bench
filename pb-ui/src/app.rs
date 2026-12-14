@@ -145,6 +145,8 @@ struct PendingSwitch {
     path: PathBuf,
     /// What the service is running now and will stop on switch.
     running: Vec<String>,
+    /// The file was just copied from a template for this open: Cancel deletes it again.
+    fresh_copy: bool,
 }
 
 struct PendingFilePick {
@@ -824,13 +826,17 @@ impl ProtocolBenchApp {
 
     /// Open a project, warning first when the service has live hubs the switch will stop.
     fn request_project_open(&mut self, path: PathBuf) {
+        self.request_project_open_as(path, false);
+    }
+
+    fn request_project_open_as(&mut self, path: PathBuf, fresh_copy: bool) {
         let running = self.running_hubs();
         if running.is_empty() {
             if let Err(err) = self.load_project_from_path(path) {
                 self.status = format!("Open failed: {err}");
             }
         } else {
-            self.pending_switch = Some(PendingSwitch { path, running });
+            self.pending_switch = Some(PendingSwitch { path, running, fresh_copy });
         }
     }
 
@@ -848,7 +854,7 @@ impl ProtocolBenchApp {
         match crate::templates::create_from(&t, &dir) {
             Ok(path) => {
                 self.status = format!("New project from the {} template: {}", t.name, path.display());
-                self.request_project_open(path);
+                self.request_project_open_as(path, true);
             }
             Err(err) => self.status = format!("New from template failed: {err}"),
         }
@@ -870,6 +876,7 @@ impl ProtocolBenchApp {
         let p = self.theme.palette();
         if let Some(sw) = self.pending_switch.as_ref() {
             let path = sw.path.clone();
+            let fresh_copy = sw.fresh_copy;
             let spec = ConfirmSpec {
                 id: "pb_confirm_switch",
                 title: "Switch project?",
@@ -889,6 +896,10 @@ impl ProtocolBenchApp {
                 }
                 Some(Choice::Secondary) => {
                     self.pending_switch = None;
+                    if fresh_copy {
+                        // Nothing was opened, so don't leave the template copy behind.
+                        let _ = std::fs::remove_file(&path);
+                    }
                     self.status = "Cancelled".into();
                 }
                 Some(Choice::Danger) | None => {}
@@ -943,6 +954,9 @@ impl ProtocolBenchApp {
             return Err(format!("File not found: {}", path.display()));
         }
         let auto_run = self.ui_state.auto_run_embedded_hubs;
+        // An agent or another client may have switched the service to a different file: that is a
+        // project switch too, so the previous project's points must not ride along into it.
+        let switched = path != self.project_path;
         if open {
             self.engine
                 .open_project(&path.display().to_string(), auto_run)?;
@@ -951,7 +965,7 @@ impl ProtocolBenchApp {
         let value = self.engine.get_project_json()?;
         let mut file: ProjectFile = serde_json::from_value(value).map_err(|e| e.to_string())?;
         file.drop_untouched_samples();
-        self.adopt_file(file, path, open);
+        self.adopt_file(file, path, open || switched);
         Ok(())
     }
 
@@ -1056,6 +1070,7 @@ impl ProtocolBenchApp {
             &self.project_path,
             pb_ipc::config_dir().as_deref(),
         )
+        .or_else(|| crate::templates::projects_dir().filter(|d| d.is_dir()))
         .or_else(|| directories::UserDirs::new().map(|d| d.home_dir().to_path_buf()));
         let default_name = self
             .project_path
