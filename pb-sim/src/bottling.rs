@@ -162,9 +162,15 @@ pub fn start(stop: Arc<AtomicBool>) -> Vec<JoinHandle<()>> {
                     m("Gripper closed", 5, dt::BOOLEAN, MValue::Bool(r.4)),
                 ]
             };
-            send("NBIRTH", "", vec![Metric::new("bdSeq", dt::UINT64, MValue::UInt(bd_seq)), Metric::new("Line/Name", dt::STRING, MValue::Text("Line 2 — 500 ml PET".into()))], &mut seq);
-            let r = robot.lock().map(|r| r.clone()).unwrap_or_default();
-            send("DBIRTH", dev, metrics(&r, true), &mut seq);
+            // A host that connects after the BIRTH asks for it again (NCMD Node Control/Rebirth).
+            let _ = client.subscribe(spb::topic(group, "NCMD", edge, ""), QoS::AtMostOnce);
+            let birth = |seq: &mut u64| {
+                *seq = 0;
+                send("NBIRTH", "", vec![Metric::new("bdSeq", dt::UINT64, MValue::UInt(bd_seq)), Metric::new("Line/Name", dt::STRING, MValue::Text("Line 2 — 500 ml PET".into())), Metric::new("Node Control/Rebirth", dt::BOOLEAN, MValue::Bool(false))], seq);
+                let r = robot.lock().map(|r| r.clone()).unwrap_or_default();
+                send("DBIRTH", dev, metrics(&r, true), seq);
+            };
+            birth(&mut seq);
             let mut alive = true;
             while alive && !st.load(Ordering::SeqCst) {
                 let r = robot.lock().map(|r| r.clone()).unwrap_or_default();
@@ -172,6 +178,14 @@ pub fn start(stop: Arc<AtomicBool>) -> Vec<JoinHandle<()>> {
                 let end = Instant::now() + Duration::from_secs(1);
                 while Instant::now() < end {
                     match conn.recv_timeout(Duration::from_millis(100)) {
+                        Ok(Ok(rumqttc::Event::Incoming(rumqttc::Packet::Publish(p)))) => {
+                            let asked = spb::decode(&p.payload)
+                                .map(|m| m.metrics.iter().any(|x| x.name.as_deref() == Some("Node Control/Rebirth") && x.value == MValue::Bool(true)))
+                                .unwrap_or(false);
+                            if asked {
+                                birth(&mut seq);
+                            }
+                        }
                         Ok(Err(_)) | Err(rumqttc::RecvTimeoutError::Disconnected) => {
                             alive = false;
                             break;

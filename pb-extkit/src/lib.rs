@@ -719,7 +719,10 @@ macro_rules! ext_pack_impl {
                 self.0.shutdown()
             }
             fn write_point(&mut self, name: &str, _kind: i32, bytes: &[u8]) -> std::os::raw::c_int {
-                self.0.write_point(name, &pb_abi::value_text(bytes))
+                // The ABI's 0 means "ok"; PackState::write_point's 1 / 0 is how many links took
+                // it, and a point with no Output here is not an error either.
+                self.0.write_point(name, &pb_abi::value_text(bytes));
+                0
             }
             fn state_label(&self) -> String {
                 self.0.state_label()

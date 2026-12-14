@@ -7,7 +7,7 @@ use opcua::server::node_manager::memory::{
 };
 use opcua::crypto::SecurityPolicy;
 use opcua::server::{ServerBuilder, ServerHandle, ANONYMOUS_USER_TOKEN_ID};
-use opcua::types::{BuildInfo, DataValue, DateTime, MessageSecurityMode, NodeId, UAString};
+use opcua::types::{BuildInfo, DataValue, DateTime, MessageSecurityMode, NodeId, UAString, Variant};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -44,8 +44,24 @@ impl PointSnap {
             .collect::<Vec<_>>()
             .join("/")
     }
-    fn signature(&self) -> (String, String, String) {
-        (self.browse().to_string(), self.display().to_string(), self.folder_path())
+    fn signature(&self) -> Sig {
+        (self.browse().to_string(), self.display().to_string(), self.folder_path(), ua_value(&self.value).1)
+    }
+}
+
+/// BrowseName, DisplayName, folder path, value type: a change to any re-adds the node.
+type Sig = (String, String, String, &'static str);
+
+/// A point's text as a typed OPC UA value, so clients see a Double or a Boolean rather than a
+/// string they have to parse: numbers → Double, true / false → Boolean, anything else → String.
+fn ua_value(text: &str) -> (Variant, &'static str) {
+    let t = text.trim();
+    if t.eq_ignore_ascii_case("true") || t.eq_ignore_ascii_case("false") {
+        return (Variant::Boolean(t.eq_ignore_ascii_case("true")), "bool");
+    }
+    match t.parse::<f64>() {
+        Ok(f) if f.is_finite() => (Variant::Double(f), "double"),
+        _ => (Variant::from(UAString::from(text)), "string"),
     }
 }
 
@@ -54,7 +70,7 @@ struct LiveServer {
     manager: Arc<InMemoryNodeManager<SimpleNodeManagerImpl>>,
     ns: u16,
     folder: NodeId,
-    nodes: HashMap<String, (NodeId, (String, String, String))>,
+    nodes: HashMap<String, (NodeId, Sig)>,
     folders: HashMap<String, NodeId>,
 }
 
@@ -209,7 +225,7 @@ impl EmbeddedServer {
                 let parent = ensure_folders(&mut space, live.ns, &live.folder, &mut live.folders, &sig.2);
                 let nid = NodeId::new(live.ns, p.id.as_str());
                 let _ = space.add_variables(
-                    vec![Variable::new(&nid, &sig.0, &sig.1, UAString::from(p.value.as_str()))],
+                    vec![Variable::new(&nid, &sig.0, &sig.1, ua_value(&p.value).0)],
                     &parent,
                 );
                 live.nodes.insert(p.id.clone(), (nid, sig));
@@ -223,7 +239,7 @@ impl EmbeddedServer {
                 Some((
                     nid,
                     None,
-                    DataValue::new_now(UAString::from(p.value.as_str())),
+                    DataValue::new_now(ua_value(&p.value).0),
                 ))
             })
             .collect();
@@ -274,7 +290,7 @@ pub struct EmbeddedServerConfig {
 /// Delete cached folders that no live point sits in (or under), deepest first.
 fn prune_folders(
     space: &mut opcua::server::address_space::AddressSpace,
-    nodes: &HashMap<String, (NodeId, (String, String, String))>,
+    nodes: &HashMap<String, (NodeId, Sig)>,
     folders: &mut HashMap<String, NodeId>,
 ) {
     let mut needed = std::collections::HashSet::new();
@@ -499,5 +515,31 @@ mod listen_probe {
         let server = EmbeddedServer::start(cfg(port, "0.0.0.0", dir)).expect("start");
         assert!(connects(port), "listener on {port}");
         server.stop();
+    }
+}
+
+#[cfg(test)]
+mod value_tests {
+    use super::*;
+
+    #[test]
+    fn point_text_becomes_a_typed_value() {
+        assert_eq!(ua_value("9.41").0, Variant::Double(9.41));
+        assert_eq!(ua_value(" 7 ").1, "double");
+        assert_eq!(ua_value("TRUE").0, Variant::Boolean(true));
+        assert_eq!(ua_value("false").1, "bool");
+        assert_eq!(ua_value("RUN").1, "string");
+        assert_eq!(ua_value("NaN").1, "string", "not a finite number");
+        assert_eq!(ua_value("").1, "string");
+    }
+
+    #[test]
+    fn values_read_back_as_plain_text() {
+        use crate::session::variant_text;
+        assert_eq!(variant_text(&Variant::Double(9.41)), "9.41");
+        assert_eq!(variant_text(&Variant::Boolean(true)), "true");
+        assert_eq!(variant_text(&Variant::from(UAString::from("RUN"))), "RUN");
+        assert_eq!(variant_text(&Variant::from(UAString::null())), "");
+        assert_eq!(variant_text(&Variant::Empty), "");
     }
 }

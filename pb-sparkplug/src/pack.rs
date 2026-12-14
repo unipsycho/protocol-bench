@@ -110,6 +110,7 @@ fn run_host(mut ctx: LinkCtx) {
         // edge → (group, metric datatypes by (device, name)) for commands
         let mut known: HashMap<(String, String, String), u32> = HashMap::new();
         let mut last_edge_group: HashMap<String, String> = HashMap::new();
+        let mut rebirth_asked: HashMap<(String, String), Instant> = HashMap::new();
         let err = loop {
             if ctx.stopped() {
                 let _ = client.disconnect();
@@ -122,7 +123,13 @@ fn run_host(mut ctx: LinkCtx) {
                         continue;
                     }
                     last_edge_group.insert(t.edge.clone(), t.group.clone());
-                    on_host_message(&ctx, &t, &p.payload, &mut aliases, &mut known);
+                    if on_host_message(&ctx, &t, &p.payload, &mut aliases, &mut known) && rebirth_due(&mut rebirth_asked, &t.group, &t.edge, Instant::now()) {
+                        let ask = Payload { timestamp: Some(now_ms()), seq: None, metrics: vec![Metric::new("Node Control/Rebirth", dt::BOOLEAN, MValue::Bool(true))] };
+                        if client.try_publish(spb::topic(&t.group, "NCMD", &t.edge, ""), QoS::AtMostOnce, false, spb::encode(&ask)).is_ok() {
+                            ctx.status(|s| s.tx += 1);
+                            ctx.log(PB_LOG_INFO, &format!("Sparkplug host: asked {} to rebirth (data by unknown alias)", t.edge));
+                        }
+                    }
                 }
                 Ok(Ok(_)) => {}
                 Ok(Err(e)) => break Some(e.to_string()),
@@ -177,7 +184,7 @@ fn on_host_message(
     payload: &[u8],
     aliases: &mut HashMap<(String, String), HashMap<u64, (String, u32)>>,
     known: &mut HashMap<(String, String, String), u32>,
-) {
+) -> bool {
     let key = (t.edge.clone(), t.device.clone());
     match t.kind.as_str() {
         "NDEATH" | "DDEATH" => {
@@ -188,18 +195,21 @@ fn on_host_message(
                 }
             }
             ctx.status(|s| s.see(&format!("{}/{}", t.edge, t.device), Map::new(), format!("{} {} died", t.edge, t.device), "DEATH"));
-            return;
+            return false;
         }
         "NBIRTH" | "DBIRTH" | "NDATA" | "DDATA" => {}
-        _ => return,
+        _ => return false,
     }
     let Ok(p) = spb::decode(payload) else {
         ctx.status(|s| {
             s.errors += 1;
             s.error = format!("bad payload on {}", t.kind);
         });
-        return;
+        return false;
     };
+    // DATA by alias from a node whose BIRTH this host never saw (the host connected after
+    // it, or the broker restarted): its values cannot be named until the node births again.
+    let mut unknown_alias = false;
     ctx.status(|s| s.rx += 1);
     let birth = t.kind.ends_with("BIRTH");
     if birth {
@@ -215,7 +225,10 @@ fn on_host_message(
             }
             (None, Some(a)) => match aliases.get(&key).and_then(|m| m.get(&a)) {
                 Some((n, d)) => (n.clone(), *d),
-                None => continue,
+                None => {
+                    unknown_alias = true;
+                    continue;
+                }
             },
             _ => continue,
         };
@@ -236,6 +249,22 @@ fn on_host_message(
                 Some(v) => ctx.publish(b, &scaled(b, v)),
                 None => ctx.publish_bad(b),
             }
+        }
+    }
+    unknown_alias && !birth
+}
+
+/// Sparkplug host rule: ask a node whose metrics arrive by unknown alias to publish its BIRTH
+/// again (NCMD `Node Control/Rebirth`), at most once per node every few seconds.
+const REBIRTH_EVERY: Duration = Duration::from_secs(5);
+
+fn rebirth_due(asked: &mut HashMap<(String, String), Instant>, group: &str, edge: &str, now: Instant) -> bool {
+    let key = (group.to_string(), edge.to_string());
+    match asked.get(&key) {
+        Some(t) if now.duration_since(*t) < REBIRTH_EVERY => false,
+        _ => {
+            asked.insert(key, now);
+            true
         }
     }
 }
@@ -428,6 +457,16 @@ pb_abi::export_pack!(PackState);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rebirth_asked_once_per_node_per_interval() {
+        let mut asked = HashMap::new();
+        let t0 = Instant::now();
+        assert!(rebirth_due(&mut asked, "Bottling", "Line2", t0));
+        assert!(!rebirth_due(&mut asked, "Bottling", "Line2", t0 + Duration::from_secs(1)), "too soon");
+        assert!(rebirth_due(&mut asked, "Bottling", "Line3", t0), "other node");
+        assert!(rebirth_due(&mut asked, "Bottling", "Line2", t0 + REBIRTH_EVERY), "interval passed");
+    }
     use pb_extkit::{testhost, ExtPack};
     use rumqttd::protocol::v4::V4;
     use rumqttd::{ConnectionSettings, LinkType, Router, RouterConfig, Server, ServerSettings};

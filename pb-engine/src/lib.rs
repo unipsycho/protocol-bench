@@ -538,6 +538,9 @@ fn host_main(
     // Egress slots connected on the previous tick: a slot that just connected gets every
     // current value once (otherwise it would only see points that change later).
     let mut prev_egress: Vec<EngineId> = Vec::new();
+    // Slots reconfigured since the last tick: their workers may have restarted between two
+    // ticks without ever looking disconnected, so they get the full resend too.
+    let mut reconfigured: Vec<EngineId> = Vec::new();
 
     loop {
         let queued = match rx.recv_timeout(Duration::from_millis(200)) {
@@ -560,6 +563,9 @@ fn host_main(
             Err(RecvTimeoutError::Timeout) => None,
         };
         if let Some((id, command)) = queued {
+            if matches!(command, EngineCommand::Configure { .. }) && !reconfigured.contains(&id) {
+                reconfigured.push(id);
+            }
             if let Some(engine) = engines.iter_mut().find(|engine| engine.id() == id) {
                 let _ = engine.handle(command);
             }
@@ -637,7 +643,9 @@ fn host_main(
             .filter(|e| e.id().takes_egress() && e.snapshot().connected)
             .map(|e| e.id())
             .collect();
-        let fresh: Vec<EngineId> = egress.iter().copied().filter(|id| !prev_egress.contains(id)).collect();
+        let fresh: Vec<EngineId> =
+            egress.iter().copied().filter(|id| !prev_egress.contains(id) || reconfigured.contains(id)).collect();
+        reconfigured.clear();
         if !fresh.is_empty() {
             // Newly connected packs: send every current value (no deadband check).
             for (name, value) in &last_out {
@@ -649,7 +657,7 @@ fn host_main(
                 egress_payload.insert(name.clone(), value.clone());
             }
         }
-        let steady: Vec<EngineId> = egress.iter().copied().filter(|id| prev_egress.contains(id)).collect();
+        let steady: Vec<EngineId> = egress.iter().copied().filter(|id| !fresh.contains(id)).collect();
         if !steady.is_empty() {
             for (name, value) in dirty_out {
                 // Deadband hold: same payload as last publish → skip (no Explorer jitter).

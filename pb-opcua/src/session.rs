@@ -357,6 +357,16 @@ async fn browse_children(
     Ok(out)
 }
 
+/// A value as point text: `9.41`, `true`, `RUN` (not the variant's Debug form, which put
+/// `String(UAString { value: Some("9.41") })` into points read over OPC UA).
+pub(crate) fn variant_text(v: &opcua::types::Variant) -> String {
+    match v {
+        opcua::types::Variant::String(s) => s.value().clone().unwrap_or_default(),
+        opcua::types::Variant::Empty => String::new(),
+        other => other.to_string(),
+    }
+}
+
 async fn subscribe_nodes(
     session: &Arc<Session>,
     node_ids: &[String],
@@ -374,7 +384,7 @@ async fn subscribe_nodes(
             DataChangeCallback::new(move |dv, item| {
                 let nid = item.item_to_monitor().node_id.to_string();
                 let value = match &dv.value {
-                    Some(v) => format!("{v:?}"),
+                    Some(v) => variant_text(v),
                     None => dv
                         .status
                         .as_ref()
@@ -428,7 +438,7 @@ async fn read_and_emit(
         .map_err(|e| format!("{e}"))?;
     for (req, dv) in nodes.iter().zip(values.iter()) {
         let value = match &dv.value {
-            Some(v) => format!("{v:?}"),
+            Some(v) => variant_text(v),
             None => "null".into(),
         };
         let _ = ev_tx.send(SessionEvent::Data {
