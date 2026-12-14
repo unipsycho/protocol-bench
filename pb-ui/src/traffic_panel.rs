@@ -141,7 +141,8 @@ fn paint_body(
 }
 
 /// One row per WITS / WebSocket / Sparkplug / DNP3 / CAN / Dashboard link the service runs, with
-/// its endpoint, message counts and (for listeners) peers. Returns false, painting nothing, when
+/// its endpoint, message counts and (for listeners) peers, then LAS endpoints, followed files,
+/// SNMP targets and the HTTP clients. Returns false, painting nothing, when
 /// there are none.
 fn paint_ext_links(ui: &mut egui::Ui, host: &HostSnapshot, p: &ThemePalette) -> bool {
     use crate::ext_proto::{live_for, ExtProto};
@@ -171,6 +172,8 @@ fn paint_ext_links(ui: &mut egui::Ui, host: &HostSnapshot, p: &ThemePalette) -> 
             })
         })
         .collect();
+    let mut rows = rows;
+    rows.extend(other_link_rows(host));
     if rows.is_empty() {
         return false;
     }
@@ -180,6 +183,90 @@ fn paint_ext_links(ui: &mut egui::Ui, host: &HostSnapshot, p: &ThemePalette) -> 
         status_row(ui, &title, &detail, &state, ok, err, p);
     }
     true
+}
+
+/// `(title, detail, state, ok, error)` of one Traffic link row.
+type LinkRow = (String, String, String, bool, String);
+
+/// First word of a pack's state line ("following /var/log/x.las" → "following").
+fn state_word(state: &str, connected: bool) -> String {
+    match state.split_whitespace().next() {
+        Some("listen") => "listening".to_string(),
+        Some(w) => w.trim_end_matches([':', ',']).to_string(),
+        None if connected => "up".to_string(),
+        None => "down".to_string(),
+    }
+}
+
+fn plural(n: u64, one: &str) -> String {
+    format!("{n} {one}{}", if n == 1 { "" } else { "s" })
+}
+
+/// LAS endpoints, followed files, SNMP targets and the HTTP client pack, in the same shape as
+/// the extension packs' rows.
+fn other_link_rows(host: &HostSnapshot) -> Vec<LinkRow> {
+    let (las, las_ok) = crate::las_panel::live_from_host(host);
+    let (files, files_ok) = crate::files_panel::live_from_host(host);
+    let (snmp, snmp_ok) = crate::snmp_panel::live_from_host(host);
+    let http = host.slot(EngineId::Http).filter(|s| s.pack_loaded).map(|s| s.detail_json.clone());
+    link_rows(
+        if las_ok { &las } else { &[] },
+        if files_ok { &files } else { &[] },
+        if snmp_ok { &snmp } else { &[] },
+        http.as_deref(),
+    )
+}
+
+fn link_rows(
+    las: &[crate::las_panel::LiveEp],
+    files: &[crate::files_panel::LiveSrc],
+    snmp: &[crate::snmp_panel::LiveTarget],
+    http_detail: Option<&str>,
+) -> Vec<LinkRow> {
+    let mut rows = Vec::new();
+    for l in las {
+        let mut bits = vec![if l.role.is_empty() { "LAS".to_string() } else { l.role.clone() }];
+        if l.rows > 0 {
+            bits.push(plural(l.rows, "row"));
+        }
+        if l.bad_rows > 0 {
+            bits.push(format!("{} bad", l.bad_rows));
+        }
+        rows.push((format!("LAS · {}", l.id), bits.join("  ·  "), state_word(&l.state, l.connected), l.connected, l.error.clone()));
+    }
+    for f in files {
+        let mut bits = vec![plural(f.rows, "row")];
+        if f.bad_rows > 0 {
+            bits.push(format!("{} bad", f.bad_rows));
+        }
+        rows.push((format!("File follow · {}", f.id), bits.join("  ·  "), state_word(&f.state, f.connected), f.connected, f.error.clone()));
+    }
+    for t in snmp {
+        let mut bits = vec![t.endpoint.clone(), plural(t.polls, "poll")];
+        if t.errors > 0 {
+            bits.push(plural(t.errors, "error"));
+        }
+        let bits: Vec<String> = bits.into_iter().filter(|b| !b.is_empty()).collect();
+        rows.push((format!("SNMP · {}", t.id), bits.join("  ·  "), state_word(&t.state, t.connected), t.connected, t.error.clone()));
+    }
+    // HTTP reports one status for the pack (all clients together), not one per client.
+    if let Some(v) = http_detail.and_then(|d| serde_json::from_str::<serde_json::Value>(d).ok()) {
+        let clients = v.get("clients").and_then(|x| x.as_u64()).unwrap_or(0);
+        if clients > 0 {
+            let polls = v.get("poll_count").and_then(|x| x.as_u64()).unwrap_or(0);
+            let state = v.get("state").and_then(|x| x.as_str()).unwrap_or("");
+            let err = v.get("last_error").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let ok = err.is_empty() && polls > 0;
+            rows.push((
+                "HTTP / REST".to_string(),
+                format!("{}  ·  {}", plural(clients, "client"), plural(polls, "request")),
+                state_word(state, ok),
+                ok,
+                err,
+            ));
+        }
+    }
+    rows
 }
 
 fn section(ui: &mut egui::Ui, label: &str, p: &ThemePalette) {
@@ -551,4 +638,25 @@ fn mqtt_hub_error(host: &HostSnapshot) -> Option<String> {
 #[allow(dead_code)]
 fn _align_bits() {
     let _ = Align2::LEFT_CENTER;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn las_files_snmp_and_http_links_get_rows() {
+        let las = [crate::las_panel::LiveEp { id: "stage".into(), role: "outgoing".into(), state: "writing /tmp/s.las".into(), connected: true, rows: 12, ..Default::default() }];
+        let files = [crate::files_panel::LiveSrc { id: "csv".into(), state: "error".into(), error: "no such file".into(), ..Default::default() }];
+        let snmp = [crate::snmp_panel::LiveTarget { id: "ups".into(), endpoint: "10.0.0.5:161".into(), state: "answering".into(), connected: true, polls: 1, errors: 2, ..Default::default() }];
+        let http = r#"{"state":"polling","poll_count":7,"last_error":"","clients":2}"#;
+        let rows = link_rows(&las, &files, &snmp, Some(http));
+        assert_eq!(rows.len(), 4);
+        assert_eq!(rows[0], ("LAS · stage".into(), "outgoing  ·  12 rows".into(), "writing".into(), true, String::new()));
+        assert_eq!(rows[1], ("File follow · csv".into(), "0 rows".into(), "error".into(), false, "no such file".into()));
+        assert_eq!(rows[2].1, "10.0.0.5:161  ·  1 poll  ·  2 errors");
+        assert_eq!(rows[3], ("HTTP / REST".into(), "2 clients  ·  7 requests".into(), "polling".into(), true, String::new()));
+        // An HTTP pack with no clients shows nothing.
+        assert!(link_rows(&[], &[], &[], Some(r#"{"clients":0}"#)).is_empty());
+    }
 }
