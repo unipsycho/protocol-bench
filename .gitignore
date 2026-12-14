@@ -15,3 +15,7 @@ pb-dashboard/dist/.trunk-lock
 
 # Windows installer build output
 /dist/
+
+# Demo recordings (large media)
+demo/takes/
+demo/out/

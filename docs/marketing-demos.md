@@ -5,6 +5,45 @@ look and cut alike. Record each clip as its own OpenScreen take; edit afterwards
 
 Tagline: **Your protocol hub for every stream.**
 
+## Recorded takes (2026-12-13)
+
+All five clips are recorded, edited in OpenScreen (callouts, trims, a few manual zooms) and exported
+as 1920×1080 60 fps MP4 with no voiceover yet. Media is gitignored and stays on Mike's machine:
+
+| File (`demo/out/`) | Length | OpenScreen project |
+|---|---|---|
+| `clip1-zero-to-converter.mp4` | 0:39 | `proj_45128e82-…` |
+| `clip2-frac-spread.mp4` | 0:59 | `proj_c62336a3-…` |
+| `clip3-live-dashboard.mp4` | 1:06 | `proj_9de7c0cc-…` |
+| `clip4-opcua-both-ways.mp4` | 1:04 | `proj_608c0059-…` |
+| `clip5-mcp-closer.mp4` | 0:35 | `proj_a07b2ce1-…` |
+| `overview-all-clips.mp4` | 4:22 | the five clips back to back |
+
+Raw takes, pointer tracks and project ids are in `demo/takes/` (`*.mp4`, `*.json`,
+`*.project.json`), so any clip can be re-cut to the voiceover in OpenScreen. Screen capture was
+gpu-screen-recorder with the pointer track fed to OpenScreen, because OpenScreen's own recorder
+fails on this machine (no cursor metadata).
+
+What the takes show, where it differs from the scripts below:
+
+- **Clip 1** starts from the empty Pump skid project, then **File → New from template → Modbus
+  loopback**, adds a Vibration generator signal, shows the read-back register map and opens the
+  dashboard (Add all 10 points). The from-scratch hub build (open question 1) is not in it.
+- **Clip 2** includes the CAN J1939 beat (`vcan0` up, CAN enabled in the project), plus WITS to the
+  data van with one peer, the LAS stage log, the Points and Traffic panels and the Data Van dashboard.
+- **Clip 3** has no write-back beat: dashboard control widgets are not built yet (phase 5 of
+  `docs/dashboard-plan.md`). It shows the Line OEE and Drives dashboards, editing a tile into a gauge
+  with a range, drag-to-swap, the Midnight theme and kiosk mode.
+- **Clip 4** uses a small scratch web HMI page (WebSocket in and out of the hub) for the "Start
+  pump 2" button; it is not part of the product. The CROB beat is shown in the Pump commands node's
+  inspector, the end beat on the Operations dashboard.
+- **Clip 5** is real MCP calls against the service (`get_status`, `add_connection`,
+  `set_project_section` for MQTT and hubs, `start_hubs`, `list_points`, `read_point`), printed in a
+  terminal floating over the app while the app redraws on its own. It is a scripted agent session,
+  not a recorded Claude Code chat; swap in a real one later if wanted.
+- No 9:16 shorts: OpenScreen's 9:16 crop of these wide screens cut the callouts off and framed the UI
+  poorly. Shorts need their own takes (bigger UI zoom, smaller window) or manual crops.
+
 ## What the videos have to say
 
 One sentence: *one always-on service moves values between every industrial and oilfield protocol you
@@ -194,5 +233,5 @@ Still open (Mike to review):
 
 1. Clip 1's build-from-scratch part: record it live, or skip straight to the finished template? Live
    is more convincing but takes more takes.
-2. Clip 2's CAN beat: set up `vcan0` for it, or leave CAN to a callout?
+2. ~~Clip 2's CAN beat~~: recorded with `vcan0` (2026-12-13).
 3. Price or "free tier" wording on the end card (see `docs/free-vs-paid-isolation.md`).
