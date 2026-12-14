@@ -297,6 +297,9 @@ pub enum ServerMsg {
     Snap { title: String, points: BTreeMap<String, PointState> },
     /// Batched changes at the Output interval.
     Chg { points: BTreeMap<String, PointState> },
+    /// Saved layouts changed (another browser saved or deleted one, or a file changed on disk):
+    /// reload the list and the open dashboard. `rev` counts changes since the server started.
+    Layouts { rev: u64 },
 }
 
 /// Browser → server. (Control writes arrive with phase 5; reserved so old pages stay valid.)

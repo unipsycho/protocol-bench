@@ -25,6 +25,25 @@ impl Store {
         self.dir.as_ref().map(|d| d.join(format!("{name}.json")))
     }
 
+    /// What the saved layouts look like on disk (name, size, modified time); compared between
+    /// polls to notice files changed outside this server. `None` without a directory.
+    pub fn disk_signature(&self) -> Option<Vec<(String, u64, std::time::SystemTime)>> {
+        let d = self.dir.as_ref()?;
+        let mut v: Vec<(String, u64, std::time::SystemTime)> = std::fs::read_dir(d)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let n = e.file_name().to_string_lossy().into_owned();
+                let n = n.strip_suffix(".json")?.to_string();
+                let md = e.metadata().ok()?;
+                Some((n, md.len(), md.modified().ok()?))
+            })
+            .collect();
+        v.sort();
+        Some(v)
+    }
+
     /// Dashboard names, sorted.
     pub fn list(&self) -> Vec<String> {
         match &self.dir {

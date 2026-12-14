@@ -599,6 +599,7 @@ impl eframe::App for DashApp {
             self.edit = false;
         }
         let edit = self.edit && sh.can_edit;
+        sh.reload_if_changed(edit);
 
         // Keyboard.
         if edit && ctx.memory(|m| m.focused().is_none()) {

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -73,6 +74,8 @@ pub struct Shared {
     pub labels: std::collections::HashMap<String, String>,
     /// Span a history request without `from` covers (the in-memory history length).
     pub default_span_ms: i64,
+    /// Bumped on every saved-layout change; the worker tells open pages to reload.
+    pub layout_rev: AtomicU64,
 }
 
 /// Quote a CSV field when it holds a comma, quote or newline.
@@ -106,7 +109,10 @@ fn route(req: &Request, sh: &Shared) -> Response {
                 }
                 let text = String::from_utf8_lossy(&req.body).into_owned();
                 match sh.store.lock().map_err(|_| "busy".to_string()).and_then(|mut s| s.put(name, &text)) {
-                    Ok(()) => Response::json(200, r#"{"ok":true}"#),
+                    Ok(()) => {
+                        sh.layout_rev.fetch_add(1, Ordering::SeqCst);
+                        Response::json(200, r#"{"ok":true}"#)
+                    }
                     Err(e) => Response::bad_request(&e),
                 }
             }
@@ -115,6 +121,7 @@ fn route(req: &Request, sh: &Shared) -> Response {
                     return Response::text(403, "This dashboard is read-only");
                 }
                 if sh.store.lock().map(|mut s| s.delete(name)).unwrap_or(false) {
+                    sh.layout_rev.fetch_add(1, Ordering::SeqCst);
                     Response::json(200, r#"{"ok":true}"#)
                 } else {
                     Response::not_found()
@@ -184,6 +191,9 @@ fn route(req: &Request, sh: &Shared) -> Response {
     }
 }
 
+/// How often the layout directory is checked for files changed outside this server.
+const LAYOUT_POLL: Duration = Duration::from_secs(2);
+
 pub fn run(mut ctx: LinkCtx) {
     let host = ctx.conn.s("host", "0.0.0.0");
     let port = ctx.conn.n("port", 8780.0) as u16;
@@ -199,7 +209,12 @@ pub fn run(mut ctx: LinkCtx) {
         allowed: ctx.outputs.iter().map(|b| b.point.clone()).collect(),
         labels: ctx.outputs.iter().filter(|b| !b.text("label").is_empty()).map(|b| (b.point.clone(), b.text("label"))).collect(),
         default_span_ms: ctx.conn.n("history_minutes", 60.0).max(1.0) as i64 * 60_000,
+        layout_rev: AtomicU64::new(0),
     });
+    // Layout files edited outside this server (another tool, a restore) count as changes too.
+    let mut disk_sig = shared.store.lock().ok().and_then(|s| s.disk_signature());
+    let mut disk_checked = Instant::now();
+    let mut sent_rev = 0u64;
     while !ctx.stopped() {
         let listener = match TcpListener::bind((host.as_str(), port)) {
             Ok(l) => l,
@@ -276,6 +291,22 @@ pub fn run(mut ctx: LinkCtx) {
                     // Latest value per point wins within a batch (BTreeMap insert order = arrival).
                     pending.push(serde_json::to_string(&ServerMsg::Chg { points }).unwrap_or_default());
                 }
+            }
+            if disk_checked.elapsed() >= LAYOUT_POLL {
+                disk_checked = Instant::now();
+                let sig = shared.store.lock().ok().and_then(|s| s.disk_signature());
+                if sig != disk_sig {
+                    disk_sig = sig;
+                    shared.layout_rev.fetch_add(1, Ordering::SeqCst);
+                }
+            }
+            let rev = shared.layout_rev.load(Ordering::SeqCst);
+            if rev != sent_rev {
+                sent_rev = rev;
+                // Our own saves change the files too: take the new signature so they count once.
+                disk_sig = shared.store.lock().ok().and_then(|s| s.disk_signature());
+                let m = serde_json::to_string(&ServerMsg::Layouts { rev }).unwrap_or_default();
+                peers.retain_mut(|ws| ws.send(Message::text(m.clone())).is_ok());
             }
             if !pending.is_empty() && Instant::now() >= next {
                 next = Instant::now() + every;
@@ -448,6 +479,40 @@ mod tests {
         }
         let d: Value = serde_json::from_str(&p.detail_json()).unwrap();
         assert_eq!(d["connections"][0]["peers"], 1);
+    }
+
+    /// Next `Layouts` message on the socket (skipping point messages), or `None` after `secs`.
+    fn next_layouts(ws: &mut WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>, secs: u64) -> Option<u64> {
+        if let tungstenite::stream::MaybeTlsStream::Plain(s) = ws.get_ref() {
+            let _ = s.set_read_timeout(Some(Duration::from_millis(200)));
+        }
+        let end = Instant::now() + Duration::from_secs(secs);
+        while Instant::now() < end {
+            if let Ok(m) = ws.read() {
+                if let Ok(ServerMsg::Layouts { rev }) = serde_json::from_str(&m.into_text().unwrap_or_default()) {
+                    return Some(rev);
+                }
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn open_pages_hear_about_layout_changes_from_saves_and_from_disk() {
+        let dir = std::env::temp_dir().join(format!("pb-dash-live-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (port, _p) = started_with(serde_json::json!({"data_dir": dir.to_string_lossy()}), "[]");
+        let (mut ws, _) = tungstenite::connect(format!("ws://127.0.0.1:{port}/ws")).unwrap();
+        let _snap = ws.read().unwrap();
+        assert_eq!(http(port, "PUT", "/api/dashboards/Main", r#"{"v":1}"#).0, 200);
+        let first = next_layouts(&mut ws, 3).expect("a save is announced");
+        // Edited on disk by something else: noticed by the directory poll.
+        std::fs::write(dir.join("Main.json"), r#"{"v":1,"tiles":[]}"#).unwrap();
+        std::fs::write(dir.join("Spare.json"), r#"{"v":1}"#).unwrap();
+        let second = next_layouts(&mut ws, 6).expect("a file change is announced");
+        assert!(second > first);
+        assert_eq!(next_layouts(&mut ws, 3), None, "nothing more without changes");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

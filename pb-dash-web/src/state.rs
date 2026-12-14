@@ -66,6 +66,10 @@ pub struct Shared {
     pub ranged: BTreeMap<(String, u64), Ranged>,
     /// Filled by charts during painting; turned into commands by [`Shared::take_chart_requests`].
     pub chart_requests: std::cell::RefCell<Vec<ChartReq>>,
+    /// The server said saved layouts changed; reload once this page is not mid-edit.
+    pub layouts_changed: bool,
+    /// A reload's list is on its way: if the open dashboard is gone from it, open the first.
+    relisting: bool,
 }
 
 /// Chart windows longer than this (ms) draw logged history fetched from the server.
@@ -89,6 +93,7 @@ impl Shared {
                 self.merge_points(points);
             }
             Ok(ServerMsg::Chg { points }) => self.merge_points(points),
+            Ok(ServerMsg::Layouts { .. }) => self.layouts_changed = true,
             Err(e) => self.last_error = format!("bad message: {e}"),
         }
     }
@@ -201,6 +206,27 @@ impl Shared {
         self.can_edit = can_edit;
         if self.title.is_empty() {
             self.title = title;
+        }
+        // Reloading after a change elsewhere: the open dashboard was deleted or renamed there.
+        if std::mem::take(&mut self.relisting) && !self.current.is_empty() && !self.names.contains(&self.current) {
+            if let Some(first) = self.names.first().cloned() {
+                self.open(&first);
+            }
+        }
+    }
+
+    /// Saved layouts changed elsewhere (another browser, or the files on disk): list them again
+    /// and reload the open dashboard. Waits while this page is editing or has an unsaved change,
+    /// so nobody's work in progress is replaced; the reload happens once that is over.
+    pub fn reload_if_changed(&mut self, editing: bool) {
+        if !self.layouts_changed || editing || self.dirty_at.is_some() {
+            return;
+        }
+        self.layouts_changed = false;
+        self.relisting = true;
+        self.outbox.push(Cmd::List);
+        if !self.current.is_empty() {
+            self.outbox.push(Cmd::Load(self.current.clone()));
         }
     }
 
@@ -401,6 +427,30 @@ mod tests {
         s.apply(&snap(r#"{"p":{"v":5,"q":0,"ts":10000}}"#));
         s.on_history("p", vec![(1000, 1.0), (5000, 2.0), (10000, 99.0)]);
         assert_eq!(s.history["p"], vec![(1000, 1.0), (5000, 2.0), (10000, 5.0)]);
+    }
+
+    #[test]
+    fn layout_changes_elsewhere_reload_when_not_editing() {
+        let mut s = Shared::new();
+        s.on_list(vec!["Main".into(), "Pumps".into()], "T".into(), true);
+        s.open("Main");
+        s.on_layout("Main", Some(r#"{"v":1}"#));
+        s.outbox.clear();
+        s.apply(r#"{"t":"layouts","rev":3}"#);
+        s.reload_if_changed(true);
+        assert!(s.outbox.is_empty(), "not while editing");
+        s.reload_if_changed(false);
+        assert_eq!(s.outbox, vec![Cmd::List, Cmd::Load("Main".into())]);
+        s.outbox.clear();
+        s.reload_if_changed(false);
+        assert!(s.outbox.is_empty(), "once per change");
+        // Main deleted in another browser: the reload's list moves this page to what is left.
+        s.apply(r#"{"t":"layouts","rev":4}"#);
+        s.reload_if_changed(false);
+        s.outbox.clear();
+        s.on_list(vec!["Pumps".into()], "T".into(), true);
+        assert_eq!(s.current, "Pumps");
+        assert_eq!(s.outbox, vec![Cmd::Load("Pumps".into())]);
     }
 
     #[test]
