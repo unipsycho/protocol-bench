@@ -38,7 +38,7 @@ browser: wasm web app ◄──────────────────�
 - **Shared server code**: the HTTP-or-WS accept loop, peek-for-upgrade and static serving now in `pb-websocket/src/pack.rs` move to a plain rlib (`pb-webserve`), because two packs can't link into one binary. `pb-websocket` and `pb-dashboard` both use it. Needs a small HTTP/1.1 router (GET / PUT / DELETE, content-length bodies, 404 / 405) — hand-rolled on `TcpListener` like today, no new async runtime.
 - **Wire format** (server → browser): `{"t":"snap","points":{"psi":{"v":3400,"q":0,"u":"psi","ts":…}}}` on connect, then `{"t":"chg","points":{…}}` batched at the Output interval. Bind metadata (units, min / max, label) comes from the Output bind and seeds new tiles' defaults. The browser only ever sees points bound to that connection.
 - **Layout storage**: server-side JSON files, one per dashboard, so layouts survive browsers and are shared by everyone viewing. Written by the pack via the REST API (atomic temp-file + rename). Location: `<config dir>/dashboards/<connection id>/<name>.json`, the dir passed to the pack in its config (the pack has no `pb_ipc` access). Layout JSON = tile tree + per-tile widget config, versioned (`"v":1`).
-- **Write-back**: see the dedicated section below.
+- **Display only**: no write-back from the page (see below).
 
 ## Web front end: Rust → WASM (egui)
 
@@ -78,32 +78,12 @@ Purpose-built for widgets; it borrows the feel of the desktop dock but shares no
 
 **Rendering.** `egui_plot` (pure Rust, compiles to wasm) for axes / legend / hover, with the dashboard's own tile chrome and grid around it. Unit-testable pieces in plain Rust: ring buffer, thinning, min / max downsampling, axis auto-scale.
 
-## Write-back (control widgets)
+## Display only
 
-**Wiring.** A dashboard connection has both kinds of binds on the hub: **Output** binds (what tiles display) and **Input** binds (what the browser may write). An Input bind on the dashboard connection is the *only* thing a browser can ever write; the hub then routes that point wherever the user wired it (e.g. to a Modbus output). Nothing writable exists unless the user added the bind. A control tile has a **write target** (an Input bind) and an optional **feedback point** (an Output bind), the usual HMI split between command and status.
-
-**Control widgets.**
-
-| Widget | Sends |
-| --- | --- |
-| Toggle / switch | on / off values (configurable, e.g. `1` / `0`, `true` / `false`) |
-| Button | a value on press; optional "return to" value after N ms (momentary / pulse) |
-| Setpoint | number entry with ± step, clamped to min / max, explicit Send |
-| Slider | number in range, sends on release (or throttled while dragging, opt-in) |
-| Selector | one value from a labelled list (`0 = Auto`, `1 = Manual`) |
-| Text entry | a string, optional max length |
-
-**Protocol.** Browser → pack: `{"t":"set","id":17,"point":"pump_cmd","value":1}`. Pack → that browser: `{"t":"ack","id":17,"ok":true}` or `{"t":"ack","id":17,"ok":false,"err":"out of range 0–100"}`. An ack means "accepted into the point store", not "the device did it". The tile shows **pending** after sending and settles when the feedback point equals the commanded value, or shows **failed to confirm** after a timeout (default 3 s); with no feedback point it shows "sent" briefly. Display always comes from the feedback value, never a local echo, so every browser shows the same truth.
-
-**Authority and safety (all enforced in the pack, never trusted from the page).**
-
-- Three levels: **view**, **operate** (may write), **design** (may edit layouts). Connection fields `allow_write` and `allow_edit` (both default off on LAN hosts; loopback defaults on). Optional `operate_password` and `design_password`; login is `POST /api/login` → session cookie, which the WS and REST both check. Plain HTTP means passwords cross the LAN in clear, so the panel says so; TLS (rustls is already in the tree) is a later option.
-- The pack re-validates every `set`: the target is a real Input bind of *this* connection, the value type matches, numbers are clamped / rejected against the bind's min / max / allowed list (taken from the bind config, not from the tile), and per-client rate limit (default 10 sets/s) applies. Tile settings in the layout are presentation only.
-- **Confirm** option per control ("Are you sure?" dialog) and **hold-to-press** option for buttons (press and hold 1 s), for things like ESD or start / stop.
-- **Interlock**: optional `enable when` expression per control, evaluated in the browser with `pb-expr` (compiled to wasm too) over the live points, e.g. `mode == 1 && estop == 0`; a disabled control shows why. The pack evaluates the same expression before accepting, so a modified page can't bypass it.
-- A control is disabled (greyed, "no data") while its feedback point is BAD or stale: you can't command what you can't see. Controls are inert while the page is in Edit mode.
-- **Audit**: every set is logged via the host log (time, client address, role, point, old → new, accepted / rejected) and the Dashboard panel in Protocol Bench shows a "Recent writes" list from `detail_json`.
-- Several browsers at once: last write wins; all see the result through the feedback value.
+Dashboards show values; they never write to devices. Control widgets (toggles, buttons, setpoints,
+write-back from the page) are not planned: writing to plant equipment from a browser brings roles,
+passwords, interlocks and audit with it, and that is not where Protocol Bench is going. Writes stay
+in the hub wiring, where the user sets them up explicitly.
 
 ## Protocol Bench UI side
 
@@ -118,7 +98,6 @@ Purpose-built for widgets; it borrows the feel of the desktop dock but shares no
 2. **Read-only dashboard** — WS data feed + server-side history buffer, grid in view mode, Numeric / Text / Gauge / Indicator tiles, one layout, Protocol Bench panel + Open button.
 3. **Chart widget + editing + multiple dashboards** — chart first (history is already in the pack from phase 2), then the grid edit mode (corner resize, snapped move, swap / split drops, grip / pencil header, undo / redo), tile editor, layout REST + persistence, switcher bar, add / rename / duplicate / delete / default, `#/name`, `?kiosk`.
 4. **Polish** — Bar widget, zones / thresholds, quality / stale styling, light / dark, demo project, docs.
-5. **Control widgets** — protocol + pack validation, toggle / button / setpoint / slider / selector / text, pending / confirm logic, interlock expressions, roles + passwords, audit list, demo wired back to a device.
 
 ## Testing
 
@@ -130,8 +109,7 @@ Purpose-built for widgets; it borrows the feel of the desktop dock but shares no
 ## Risks
 
 - **Wasm size / build friction** — one-off toolchain setup; checked-in `dist/` keeps normal builds simple.
-- **Unauthenticated access on a LAN** — LAN hosts default to read-only until passwords are set (see write-back).
-- **Writing to plant equipment** — the pack-side validation, interlocks and audit are the point of that design; control widgets ship last and are off by default.
+- **Unauthenticated access on a LAN** — anyone on the LAN can view; layout editing is governed by `allow_edit`.
 - **egui on web** is canvas-rendered: no text selection / browser-native accessibility. Acceptable for a display dashboard; the cost of staying all-Rust.
 
 ## Decisions made
@@ -160,4 +138,4 @@ Purpose-built for widgets; it borrows the feel of the desktop dock but shares no
 - **Pack** (`pb-dashboard`): `GET /api/dashboards`, `GET|PUT|DELETE /api/dashboards/<name>` (validated, atomic file writes, names cannot escape the folder, 64 dashboards max), `GET /api/history?points=&since=&max=` (in-memory ring per numeric point, thinned to 1/s, min/max downsampling), `allow_edit` / `history_minutes` connection options. The service gives every dashboard node its own folder: `<config dir>/dashboards/<project name>/<connection id>/`.
 - **Page** (`pb-dash-web`): widgets Numeric, Text, Gauge (colour zones), Bar, Indicator, Chart (several points, two Y axes, line / step / area, hover readout, clickable legend, server history on load) and Label; Edit mode with grips, eight resize handles per tile, live preview of drops, swap / split drop zones, draw-a-tile on empty space, tile editor with a searchable point picker, undo / redo, compact toggle, auto-save (0.6 s debounce); dashboard switcher with New / Duplicate / Rename / Delete; `#/Name` deep links, `?kiosk`; single-column stack below 640 px.
 - **Development loop**: `cargo run -p pb-dash-web -- [--empty] [--read-only]` opens the whole page as a desktop window with synthetic data and an in-memory server, so it can be screenshotted under Xvfb without a browser.
-- **Not done yet**: chart pause button, control widgets / write-back and passwords (phase 5), `wasm-opt`, a demo project with a ready-made "Pump overview" layout saved on the server, gzip of the wasm.
+- **Not done yet**: chart pause button, `wasm-opt`, a demo project with a ready-made "Pump overview" layout saved on the server, gzip of the wasm.

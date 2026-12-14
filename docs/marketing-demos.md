@@ -32,9 +32,9 @@ What the takes show, where it differs from the scripts below:
   dashboard (Add all 10 points). The from-scratch hub build (open question 1) is not in it.
 - **Clip 2** includes the CAN J1939 beat (`vcan0` up, CAN enabled in the project), plus WITS to the
   data van with one peer, the LAS stage log, the Points and Traffic panels and the Data Van dashboard.
-- **Clip 3** has no write-back beat: dashboard control widgets are not built yet (phase 5 of
-  `docs/dashboard-plan.md`). It shows the Line OEE and Drives dashboards, editing a tile into a gauge
-  with a range, drag-to-swap, the Midnight theme and kiosk mode.
+- **Clip 3** shows the Line OEE and Drives dashboards, editing a tile into a gauge with a range,
+  drag-to-swap, the Midnight theme and kiosk mode. Dashboards are display only, so there is no
+  write-back beat.
 - **Clip 4** uses a small scratch web HMI page (WebSocket in and out of the hub) for the "Start
   pump 2" button; it is not part of the product. The CROB beat is shown in the Pump commands node's
   inspector, the end beat on the Operations dashboard.
@@ -164,14 +164,9 @@ history, controls that write back, with permissions and confirmations.
 | Page **Edit** on. Add a tile: Gauge, point "Motor current", set min/max and a warning zone. Drag it, resize it, drop it on another tile to split | "Drag, resize, snap. No code" | "Building a screen is drag, resize, done." |
 | Edit off. A chart tile: scroll back in time | "History from the built-in data logger" | "Charts come with history from the built-in data logger." |
 | Switch the dashboard theme (theme picker) | "Themes" | — |
-| Control tile: line run toggle (confirm dialog) or conveyor speed setpoint → Send. Tile shows **pending**, then settles when the PLC's feedback matches | "Write back: confirmed by the device, not the page" | "Controls write back to the line, and only show done when the device confirms it." |
 | Open the same dashboard with `?kiosk` | "Kiosk mode for a wall screen" | "Put it on a wall screen with kiosk mode." |
 
 End beat: kiosk view, numbers moving. Hold 2 s.
-
-Before recording: check which control widgets the bottling layout has; if it has none, add the run
-toggle and speed setpoint in a dry run and save the layout (the pack stores layouts server-side, so
-they persist).
 
 ## Clip 4: Feed the SCADA you already have (OPC UA, both ways)
 
@@ -219,7 +214,7 @@ redraws on its own. Dry-run this once to see how long each step takes; speed up 
 
 - Cut dead air, misclicks and waits (starts, connects); speed up what's left of them 2–4×.
 - Auto-zoom on clicks, plus manual zooms on the Points table, the WITS / LAS panels, the Traffic row
-  detail and the dashboard pending → confirmed tile.
+  detail and the dashboard tile editor.
 - Callouts from the "On screen" column, one style preset shared with the Modbus Bench videos.
 - Cut each clip to Mike's voiceover take.
 - Export: each clip as MP4 16:9 and one combined overview (4–5 min), with OpenScreen's cursor overlay
@@ -246,5 +241,4 @@ Still to do:
 
 - Mike: record the voiceover, one take per clip.
 - Claude: cut each clip to its take, add the end card to clip 5 and the overview, re-export.
-- Clip 3's write-back beat waits for dashboard control widgets (phase 5 of `docs/dashboard-plan.md`).
 - Optional: replace clip 5's scripted agent session with a recorded real one.
