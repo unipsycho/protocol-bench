@@ -8,7 +8,8 @@ Tagline: **Your protocol hub for every stream.**
 ## Recorded takes (2026-12-13)
 
 All five clips are recorded, edited in OpenScreen (callouts, trims, a few manual zooms) and exported
-as 1920×1080 60 fps MP4 with no voiceover yet. Media is gitignored and stays on Mike's machine:
+as 1920×1080 60 fps MP4 with no voiceover yet. They were re-exported without OpenScreen's drawn cursor
+overlay (`cursor.show` off): the cursor captured in the recording is the only one on screen. Media is gitignored and stays on Mike's machine:
 
 | File (`demo/out/`) | Length | OpenScreen project |
 |---|---|---|
@@ -41,25 +42,26 @@ What the takes show, where it differs from the scripts below:
   `set_project_section` for MQTT and hubs, `start_hubs`, `list_points`, `read_point`), printed in a
   terminal floating over the app while the app redraws on its own. It is a scripted agent session,
   not a recorded Claude Code chat; swap in a real one later if wanted.
-- No 9:16 shorts: OpenScreen's 9:16 crop of these wide screens cut the callouts off and framed the UI
-  poorly. Shorts need their own takes (bigger UI zoom, smaller window) or manual crops.
+- No 9:16 shorts: dropped (2026-12-13), Mike won't use them.
+- The gaps the takes showed are fixed since: an open dashboard now reloads layout changes made in
+  another browser or on disk, and the Traffic panel lists LAS, file follow, SNMP and HTTP links.
 
 ## What the videos have to say
 
 One sentence: *one always-on service moves values between every industrial and oilfield protocol you
 have, shows them live, and replaces the stack of gateways and single-protocol servers.*
 
-The four points every clip supports, taken from `docs/competitors.md`:
+The four points every clip supports. They say what Protocol Bench includes; the videos name no prices,
+tiers or competitors:
 
 1. **Any protocol in, any protocol out.** Modbus, DNP3, CAN J1939, WITS, LAS, Sparkplug B, MQTT,
-   OPC UA, HTTP, SNMP, WebSocket, serial/TCP, CSV follow, all in one box. Hardware gateways sell one
-   protocol pair per box; plant servers sell per driver.
-2. **Oilfield as a first-class citizen.** WITS and LAS built in. The only public WITS converter price
-   is about USD 4.6k (TOP Server WITS Suite) just for that one protocol.
+   OPC UA, HTTP, SNMP, WebSocket, serial/TCP, CSV follow, all in one box, wired together in one hub.
+2. **Oilfield as a first-class citizen.** WITS in and out and live LAS 2.0 logs are built in, next to
+   the plant protocols, not an add-on.
 3. **See it, not just route it.** Live points, a hub diagram that shows what goes where, a browser
    dashboard built in, a data logger with history. No Node-RED flows to maintain.
-4. **Linux and Windows, always-on service, no tag counts.** Most of the mid-price shelf (Kepware,
-   TOP Server, Softing, DataHub) is Windows-only.
+4. **Linux and Windows, always-on service.** The service keeps running without the app open; the app,
+   a browser or an AI agent over MCP can all set it up.
 
 Audience: integration engineers, OEM/skid builders, frac and wellsite data people, technicians who
 today keep a serial terminal, a Modbus master and an MQTT client open at the same time.
@@ -76,7 +78,7 @@ Four highlight clips and a short closer. Together about 4–5 minutes; each also
 | 4 | Feed the SCADA you already have (OPC UA, both ways) | ~50 s | `docs/dashboard-screenshots/projects/water-lift-station.json` | `pb-sim water` |
 | 5 | Closer: let an AI agent set it up | ~30 s | any of the above | same |
 
-Overview order: 1 → 2 → 3 → 4 → 5. Shorts (9:16): clip 1 and clip 2 cut to 20–25 s each.
+Overview order: 1 → 2 → 3 → 4 → 5. No 9:16 shorts.
 
 ---
 
@@ -205,7 +207,8 @@ The prompt shows on screen (as a caption, or in a terminal beside the app), for 
 
 End card: **Protocol Bench · Your protocol hub for every stream · Agile Automation**, plus
 **agileautomation.ca/products/protocol-bench** (the product page on the Agile Automation site).
-Optional second line: "Linux and Windows · no tag counts".
+Optional second line: "Linux and Windows". No price or tier wording (decided 2026-12-13). The end card
+is not in the exported clips yet; it goes on the end of clip 5 and the overview with the voiceover cut.
 
 Note: the UI follows project edits made over MCP (status carries a project revision), so the app
 redraws on its own. Dry-run this once to see how long each step takes; speed up the waits in edit.
@@ -219,7 +222,8 @@ redraws on its own. Dry-run this once to see how long each step takes; speed up 
   detail and the dashboard pending → confirmed tile.
 - Callouts from the "On screen" column, one style preset shared with the Modbus Bench videos.
 - Cut each clip to Mike's voiceover take.
-- Export: each clip as MP4 16:9; one combined overview (4–5 min); 9:16 shorts of clips 1 and 2.
+- Export: each clip as MP4 16:9 and one combined overview (4–5 min), with OpenScreen's cursor overlay
+  off (the recorded cursor is enough).
 
 ## Decisions and open questions
 
@@ -228,10 +232,19 @@ Decided (2026-12-10):
 - Clip 4 uses Protocol Bench's own OPC UA browser, not UaExpert: the whole story stays in one product.
 - Mike records the voiceover; the clips are cut to it.
 - End card links the Protocol Bench product page: https://www.agileautomation.ca/products/protocol-bench
+- No price or free-tier wording anywhere in the demos (2026-12-13): stay on what is offered and included.
+- No 9:16 shorts (2026-12-13).
 
 Still open (Mike to review):
 
 1. Clip 1's build-from-scratch part: record it live, or skip straight to the finished template? Live
    is more convincing but takes more takes.
 2. ~~Clip 2's CAN beat~~: recorded with `vcan0` (2026-12-13).
-3. Price or "free tier" wording on the end card (see `docs/free-vs-paid-isolation.md`).
+3. ~~Price or "free tier" wording on the end card~~: none (2026-12-13).
+
+Still to do:
+
+- Mike: record the voiceover, one take per clip.
+- Claude: cut each clip to its take, add the end card to clip 5 and the overview, re-export.
+- Clip 3's write-back beat waits for dashboard control widgets (phase 5 of `docs/dashboard-plan.md`).
+- Optional: replace clip 5's scripted agent session with a recorded real one.
