@@ -213,6 +213,7 @@ pub fn tools() -> Vec<Value> {
             &["protocol", "connection"],
         ),
         tool("open_project", "Stop what is running and open another project file.", json!({"path": {"type": "string"}, "auto_run_hubs": {"type": "boolean"}}), &["path"]),
+        tool("start_hubs", "Start the project's hubs: embedded MQTT broker / OPC UA server and every connection (the app's Start button).", json!({}), &[]),
         tool("stop_all_hubs", "Stop embedded brokers / servers and disconnect every client.", json!({}), &[]),
     ]
 }
@@ -354,6 +355,11 @@ pub fn call_tool(name: &str, args: &Value, rt: &Arc<Mutex<Runtime>>) -> Result<V
             rt.load_project_file(&path, auto)?;
             let _ = pb_ipc::write_last_project(&path);
             Ok(json!({"ok": true, "path": path.display().to_string()}))
+        }
+        "start_hubs" => {
+            let project = rt.project_json.clone();
+            rt.put_project(project, true, None)?;
+            Ok(json!({"ok": true}))
         }
         "stop_all_hubs" => {
             rt.stop_all_hubs();

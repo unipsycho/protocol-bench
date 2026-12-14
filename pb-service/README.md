@@ -51,7 +51,7 @@ The service also serves the Model Context Protocol (Streamable HTTP, `POST /mcp`
 | `PB_MCP=off` | Do not start the MCP server |
 | `PB_AUTO_RUN_HUBS=1` | Start embedded brokers / OPC UA servers at service start (headless demos) |
 
-Every request needs `Authorization: Bearer <ipc.token>`. Tools: `get_status`, `list_protocols`, `list_points`, `read_point`, `write_point`, `list_hubs`, `get_project`, `set_project_section`, `add_connection`, `open_project`, `stop_all_hubs` (see `src/mcp.rs`). Edits are applied and saved immediately; an open UI sees them after the project is reopened.
+Every request needs `Authorization: Bearer <ipc.token>`. Tools: `get_status`, `list_protocols`, `list_points`, `read_point`, `write_point`, `list_hubs`, `get_project`, `set_project_section`, `add_connection`, `open_project`, `start_hubs`, `stop_all_hubs` (see `src/mcp.rs`). Edits are applied and saved immediately, and an open UI picks them up on its own.
 
 ```bash
 claude mcp add --transport http protocol-bench http://127.0.0.1:7741/mcp \

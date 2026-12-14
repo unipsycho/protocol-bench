@@ -2131,7 +2131,7 @@ PB_MCP=off pb-service            # do not start it
 | `list_hubs` | Hubs with their Input / Output nodes and bind counts |
 | `get_project`, `set_project_section` | Read the project or replace one section (applied and saved) |
 | `add_connection` | Add or replace a connection in modbus / wits / websocket / sparkplug / dnp3 / can |
-| `open_project`, `stop_all_hubs` | Switch projects, stop everything |
+| `open_project`, `start_hubs`, `stop_all_hubs` | Switch projects, start or stop the hubs |
 
 ## Connecting an agent
 
