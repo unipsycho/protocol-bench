@@ -83,7 +83,8 @@ Purpose-built for widgets; it borrows the feel of the desktop dock but shares no
 Dashboards show values; they never write to devices. Control widgets (toggles, buttons, setpoints,
 write-back from the page) are not planned: writing to plant equipment from a browser brings roles,
 passwords, interlocks and audit with it, and that is not where Protocol Bench is going. Writes stay
-in the hub wiring, where the user sets them up explicitly.
+in the hub wiring, where the user sets them up explicitly. The shelved write-back design is kept in
+`docs/dashboard-writeback-plan.md` for reference.
 
 ## Protocol Bench UI side
 
